@@ -1,0 +1,7 @@
+# Chỉ deploy phần deck (index.html, app.js, styles.css, data/).
+# Các file dưới đây vẫn nằm trên GitHub nhưng không được phục vụ trên domain public.
+tools/
+docs/
+prompt.md
+PROJECT_CONTEXT.md
+README.md

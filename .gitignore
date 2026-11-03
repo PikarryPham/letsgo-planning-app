@@ -1,0 +1,14 @@
+# Trạng thái cục bộ của Claude Code
+.claude/
+
+# Vercel CLI
+.vercel
+
+# Python / Node
+__pycache__/
+*.pyc
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
