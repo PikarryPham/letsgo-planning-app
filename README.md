@@ -7,6 +7,15 @@ Mở trực tiếp bằng trình duyệt (không cần server, không cần buil
 | **`index.html`** | **Public** — bản deploy lên Vercel, gửi link cho người khác | Toàn bộ deck, **không có** chương "Hệ thống" |
 | **`index-internal.html`** | **Nội bộ** — chỉ mở trên máy, **không public, không gửi link** | Đầy đủ, thêm chương "Hệ thống" (địa điểm thiếu / chưa xác minh, cách mở rộng, trạng thái dự án) |
 
+| **`home.html`** | **Trang chủ** (public) | Câu trả lời nhanh về ngân sách (tính trực tiếp bằng mô hình) + lối vào hai module |
+| **`budget/index.html`** | **Ngân sách** (public) | Deck *Japan Travel Budget & Decision Support*: visa, vé máy bay, lưu trú, di chuyển, ăn uống, so sánh, mô phỏng, khuyến nghị, nguồn |
+
+Ba trang có chung thanh điều hướng **Trang chủ · Lịch trình · Ngân sách**. Tài liệu module ngân sách: `docs/budget/BUDGET_CONTEXT.md`. Build + kiểm tra dữ liệu ngân sách:
+```
+python -I tools/budget/build_budget_data.py
+node tools/budget/validate_budget.js --browser http://127.0.0.1:9333   # bỏ --browser nếu chỉ kiểm tra dữ liệu + mô hình
+```
+
 Hai file dùng chung `app.js`, `styles.css`, `data/`; khác nhau ở `<body data-edition="full">`. Sửa khung HTML thì sửa cả hai. `.vercelignore` loại `index-internal.html`, `data/project_state.js`, `tools/`, `docs/` và các file tài liệu khỏi bản deploy.
 
 Quy ước ngôn ngữ: slide và tài liệu bằng tiếng Việt; **tên địa danh / địa điểm / ga tàu / tuyến tàu giữ nguyên, không dịch** (kèm tên tiếng Nhật khi có).

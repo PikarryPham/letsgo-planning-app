@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ngân sách du lịch Nhật</title>
+  <meta name="description" content="Japan Travel Budget & Decision Support: dự toán, so sánh và mô phỏng ngân sách 30–35 triệu VND/người (chưa gồm visa) cho chuyến Kansai – Hokuriku đầu tháng 11.">
+  <script>
+    // Vercel có thể phục vụ /budget (không có "/" cuối) → mọi đường dẫn tương đối bị lệch về gốc.
+    // Chuẩn hóa về /budget/ trước khi tải bất kỳ tài nguyên nào.
+    (function () { var p = location.pathname; if (location.protocol !== "file:" && /\/budget$/.test(p)) location.replace(p + "/" + location.search + location.hash); })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="budget">
+  <!-- ============================================================
+       JAPAN TRAVEL BUDGET & DECISION SUPPORT — deck ngân sách (PUBLIC)
+         DATA     budget/data/assumptions.js  tỷ giá, tham số mặc định
+                  budget/data/sources.js      registry nguồn (source_id)
+                  budget/data/costs.js        bằng chứng giá + đơn giá mô hình
+                  budget/data/scenarios.js    tuyến, số đêm, chặng, thứ tự tham quan
+                  ../data/trip.js, regions.js, locations.js (dùng chung với deck lịch trình)
+         MODEL    budget/model.js             bộ tính thuần (cũng chạy trong Node để test)
+         UI       budget/app.js + budget/styles.css (+ ../styles.css cho theme chung)
+       Không có con số chi phí nào hard-code trong file này hay trong app.js:
+       mọi tổng đều do model.js tính từ data/. Không chứa dữ liệu cá nhân.
+       ============================================================ -->
+  <div id="progress"></div>
+  <div id="section-bar" title="Các chương"></div>
+  <div id="deck" aria-live="polite"></div>
+
+  <div id="chrome">
+    <button id="btn-menu" title="Mục lục (M)">☰ Mục lục</button>
+    <nav class="hub-nav" aria-label="Chuyển module">
+      <a href="../home.html">Trang chủ</a>
+      <a href="../index.html">Lịch trình</a>
+      <a href="index.html" class="on">Ngân sách</a>
+    </nav>
+    <span id="section-pill" class="pill"></span>
+    <span class="spacer"></span>
+    <span id="counter"></span>
+    <button id="btn-prev" title="Slide trước (←)">←</button>
+    <button id="btn-next" title="Slide sau (→)">→</button>
+  </div>
+
+  <div id="menu" role="dialog" aria-label="Mục lục">
+    <button class="close btn">Đóng ✕</button>
+    <h2>Mục lục · Ngân sách</h2>
+    <div class="groups"></div>
+    <div class="help-keys">
+      <kbd>←</kbd><kbd>→</kbd> chuyển slide · <kbd>Home</kbd>/<kbd>End</kbd> đầu / cuối · <kbd>M</kbd> mục lục · <kbd>Esc</kbd> đóng · bấm vào một dòng chi phí để xem nguồn và cách tính
+    </div>
+  </div>
+
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="box">
+      <button class="close" title="Đóng (Esc)">✕</button>
+      <div class="content"></div>
+    </div>
+  </div>
+
+  <!-- DỮ LIỆU DÙNG CHUNG VỚI DECK LỊCH TRÌNH (chỉ đọc) -->
+  <script src="../data/trip.js"></script>
+  <script src="../data/regions.js"></script>
+  <script src="../data/locations.js"></script>
+  <!-- DỮ LIỆU NGÂN SÁCH -->
+  <script src="data/assumptions.js"></script>
+  <script src="data/sources.js"></script>
+  <script src="data/costs.js"></script>
+  <script src="data/scenarios.js"></script>
+  <script src="data/facts.js"></script>
+  <!-- MODEL + UI -->
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

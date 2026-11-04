@@ -4,8 +4,8 @@
 // Cập nhật file này (không phải app.js) khi công việc chuyển nhóm.
 // =====================================================================
 window.projectStateData = {
-  version: "1.2.0",
-  updated: "2026-11-04",
+  version: "1.3.0",
+  updated: "2026-11-05",
   completed: [
     "Kiểm tra truy cập cả 3 Google Maps collection (đều truy cập được, 36 + 45 + 51 mục)",
     "Trích xuất mọi mục đã lưu: tên, URL địa điểm Google Maps, tọa độ, tên chính thức EN/JA, địa chỉ, đánh giá, ghi chú của bạn",
@@ -19,7 +19,8 @@ window.projectStateData = {
     "Chủ dự án xác nhận (2026-11-04): Higashiyama Ward là điểm tham quan (đi dạo nhà cổ, phố xá); Azalea Hill, Kobogataki Falls, Sabanji, Japanime Art Gallery, CHAMPION đúng là nơi định đi; 'Todai-ji Temple' (東大寺本坊) đúng là nơi định đi",
     "Tách 2 bản deck: index.html (public, không có chương Hệ thống) và index-internal.html (đầy đủ, không deploy)",
     "Thêm chương “Tham khảo”: nguồn tham khảo + danh bạ link Google Maps của cả 132 địa điểm",
-    "Đưa code lên GitHub (PikarryPham/japan-idependent-travel-planning-app, nhánh main) + .vercelignore cho deploy Vercel"
+    "Đưa code lên GitHub (PikarryPham/japan-idependent-travel-planning-app, nhánh main) + .vercelignore cho deploy Vercel",
+    "Module Ngân sách (budget/index.html, 26 slide) + trang chủ home.html: kiểm toán Excel cũ, nghiên cứu visa / vé / lưu trú / di chuyển / ăn uống (227 nguồn), mô hình + mô phỏng, 3 phương án — chi tiết docs/budget/"
   ],
   in_progress: [],
   needs_verification: [
@@ -39,5 +40,6 @@ window.projectStateData = {
     "Tùy chọn bản đồ nền trực tuyến (Leaflet) thay cho bản đồ SVG offline",
     "Giờ mở cửa / link vé từng địa điểm sau khi xác minh"
   ],
-  recommended_next_step: "Chốt năm + ngày đi cụ thể trong tháng 11 và thứ tự vùng (gợi ý: Hokuriku / vùng núi trước, thành phố Kansai sau), rồi dựng lịch trình theo ngày (data/itinerary.js) ưu tiên các địa điểm “Đẹp đúng dịp” trên slide lá thu."
+  // ngân sách: xem docs/budget/SESSION_HANDOFF.md
+  recommended_next_step: "Ngân sách: khi chốt ngày, báo giá lại vé + phòng cho đúng ngày (đầu tháng 11/2027 chưa mở bán) và chọn giữa phương án E (ở Osaka, ~34,6tr) và F (Hokuriku trước, hostel, ~35,0tr). Lịch trình: Chốt năm + ngày đi cụ thể trong tháng 11 và thứ tự vùng (gợi ý: Hokuriku / vùng núi trước, thành phố Kansai sau), rồi dựng lịch trình theo ngày (data/itinerary.js) ưu tiên các địa điểm “Đẹp đúng dịp” trên slide lá thu."
 };

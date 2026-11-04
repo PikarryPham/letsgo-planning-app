@@ -1,0 +1,1741 @@
+{
+ "topic": "visa",
+ "researched_at": "2026-11-04",
+ "model_default": "Hộ chiếu phổ thông Việt Nam, cư trú tại TP.HCM (thuộc khu vực Tổng Lãnh sự quán Nhật Bản tại TP.HCM: từ Đắk Lắk, Phú Yên trở vào Nam), du lịch tự túc, visa lưu trú ngắn hạn nhập cảnh 1 lần, lần đầu hoặc đã từng đi Nhật.",
+ "important_access_note": "Tất cả trang chính thức của Đại sứ quán Nhật Bản tại Việt Nam (vn.emb-japan.go.jp), Tổng Lãnh sự quán tại TP.HCM (hcmcgj.vn.emb-japan.go.jp), TLSQ Đà Nẵng, MOFA (mofa.go.jp) và visa.vfsglobal.com đều trả về HTTP 403 (Akamai 'Access Denied') từ máy này, qua cả WebFetch, curl và Edge headless. Nội dung chính thức của TLSQ TP.HCM được đọc qua bản lưu Internet Archive (web.archive.org, ảnh chụp 2025-02 đến 2026-04). Biểu phí sau 1/7/2026 chỉ xác minh qua báo chí dẫn thông báo của Đại sứ quán (chưa đọc trực tiếp trang chính thức).",
+ "sources": [
+  {
+   "source_id": "SRC-VISA-01",
+   "topic": "Tổng quan thủ tục visa cho người Việt (kênh nộp, thời gian xét duyệt, quy định từ chối)",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://web.archive.org/web/20250212115255/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/thithuc.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Trang ghi ngày 2024/6/3; ảnh lưu archive 2025-02-12. Trang gốc bị chặn 403 nên không xác nhận được bản hiện hành.",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-FEE-AGENCY-OTHER",
+    "VISA-FEE-VFS-SERVICE",
+    "VISA-TRAVEL-SUBMIT"
+   ],
+   "notes": "Trích: 'Người Việt Nam mang hộ chiếu phổ thông nhập cảnh vào Nhật Bản cần phải có visa.' TLSQ TP.HCM phụ trách 'từ các tỉnh Đắk Lắk, Phú Yên trở vào'. 'Cửa sổ tiếp nhận và trả kết quả: tại Các công ty ủy thác và Các công ty du lịch chỉ định (tour trọn gói)'; chỉ vợ/chồng/con của người Nhật/người vĩnh trú được nộp trực tiếp tại TLSQ. 'Thời gian xét duyệt ít nhất là 05 ngày làm việc kể từ ngày Tổng Lãnh sự quán Nhật Bản thụ lý hồ sơ.' Không xét cấp sớm (trừ nhân đạo). Bị từ chối thì 'trong vòng 06 tháng người xin visa không được nộp lại hồ sơ xin visa với cùng một mục đích'; không trả lời lý do từ chối. 'Visa có thể xin trước ngày nhập cảnh Nhật Bản ba (03) tháng'; 'visa hiệu lực 1 lần có thời hạn 03 tháng kể từ ngày cấp'. Cao điểm: cuối 2–đầu 4 và cuối 9–cuối 10. Khuyến cáo chỉ xuất vé sau khi có visa; TLSQ không chịu trách nhiệm phí hủy vé. Công ty ủy thác: 'Khi sử dụng dịch vụ này sẽ phát sinh phí dịch vụ riêng được quyết định bởi các công ty trên'. Hotline visa: +84 28 4458 2397."
+  },
+  {
+   "source_id": "SRC-VISA-02",
+   "topic": "Danh mục hồ sơ visa du lịch tự túc (lưu trú ngắn hạn, mục đích du lịch)",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://web.archive.org/web/20260418232415/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/visa_dulich_tutuc.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Trang ghi ngày 2024/6/3; ảnh lưu archive 2026-04-18 (vẫn còn hiệu lực tại thời điểm đó).",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-PHOTO",
+    "VISA-PHOTOCOPY",
+    "VISA-BANK-CONFIRM",
+    "VISA-CERTIFIED-COPY",
+    "VISA-TRANSLATION"
+   ],
+   "notes": "Danh mục 7 mục: (1) Hộ chiếu + 1 bản copy trang nhân thân; (2) Đơn xin visa; (3) 'Hình 4.5cm×3.5cm được chụp trong vòng 6 tháng trở lại' – 1 hình; (4) 'Hồ sơ chứng minh khả năng chi trả chuyến đi (01 trong các giấy tờ sau)': 'Sao kê giao dịch tài khoản trả lương 6 tháng gần nhất' / 'Giấy xác nhận số dư tiền gửi có kỳ hạn (ghi rõ ngày gửi, kỳ hạn, ngày cấp)' / 'Sổ tiết kiệm tiền gửi có kỳ hạn (xuất trình bản gốc, nộp bản copy có dấu xác nhận ghi ngày tháng năm của ngân hàng)' / 'Giấy chứng nhận thu nhập do cơ quan thẩm quyền cấp.' Nếu người khác chi trả: nộp giấy tờ nhân thân người chi trả + giấy tờ chứng minh quan hệ. (5) Chương trình lưu trú ghi từng ngày, có giờ bay, số hiệu chuyến bay, địa chỉ/điện thoại nơi ở; (6) Xác nhận đặt chỗ máy bay/hành trình ('Khuyến cáo không được mua vé khi chưa nhận được visa'); (7) Giấy tờ chứng minh quan hệ người cùng đi (khai sinh, kết hôn; người quen: hình ảnh). KHÔNG nêu số dư tối thiểu, KHÔNG nêu thời gian gửi tối thiểu, KHÔNG nêu thẻ tín dụng, KHÔNG yêu cầu giấy xác nhận công việc/đơn nghỉ phép, KHÔNG yêu cầu dịch thuật hay công chứng."
+  },
+  {
+   "source_id": "SRC-VISA-03",
+   "topic": "Bảng lệ phí lãnh sự (VND) giai đoạn 2024–2026",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://web.archive.org/web/20250428173850/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/lephi.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Bảng áp dụng 01/04/2025–31/03/2026 (đã hết hiệu lực) – dữ liệu lịch sử",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-FEE-SINGLE-HIST-2025"
+   ],
+   "notes": "Áp dụng hồ sơ nộp 01/04/2025–31/03/2026: thị thực nhập cảnh 1 lần 500,000 VND; nhiều lần 1,000,000 VND; quá cảnh 120,000 VND (công dân Ấn Độ: 140,000/140,000/10,000). Giai đoạn 24/03/2025–31/03/2025 và 01/04/2024–23/03/2025: 520,000 / 1,030,000 / 120,000. Lệ phí thanh toán bằng tiền mặt VND. Trang cũng nêu lệ phí được điều chỉnh hàng năm (thông lệ áp dụng từ 1/4)."
+  },
+  {
+   "source_id": "SRC-VISA-04",
+   "topic": "Visa lưu trú ngắn hạn nhiều lần cho công dân Việt Nam – điều kiện & hồ sơ",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://web.archive.org/web/20250212101703/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/visa_multiple2014.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Trang ghi ngày 2024/6/3; ảnh lưu 2025-02-12",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-FEE-MULTIPLE"
+   ],
+   "notes": "Điều kiện (một trong): (a) đã từng đến Nhật lưu trú ngắn hạn trong 03 năm gần đây, không vi phạm, và đủ khả năng chi trả; (b) đã từng đến Nhật trong 03 năm gần đây và nhiều lần đến các nước G7 khác trong cùng thời gian; (c) 'Người có đủ năng lực kinh tế' và vợ/chồng/con. Thời hạn lưu trú 15 hoặc 30 ngày; hiệu lực tối đa 05 năm. Hồ sơ gồm 'Giấy chứng nhận thu nhập ... do cơ quan nhà nước cấp, Giấy xác nhận số dư tiền gửi ngân hàng hoặc Sổ tiết kiệm', 'Giấy chứng nhận công việc', 'Bản giải trình lý do cần thiết xin cấp thị thực nhiều lần'. Không nêu ngưỡng thu nhập/số dư cụ thể."
+  },
+  {
+   "source_id": "SRC-VISA-05",
+   "topic": "Hồ sơ visa quá cảnh Nhật (trước thay đổi 1/7/2026)",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://web.archive.org/web/20250713012635/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/visa_quacanh.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Trang ghi 2024/6/3; có thể đã lỗi thời sau 1/7/2026 (xem SRC-VISA-14)",
+   "source_type": "official",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-FEE-TRANSIT"
+   ],
+   "notes": "Quá cảnh = ghé Nhật trên đường đi nước thứ ba, dưới 15 ngày, chỉ tham quan/nghỉ ngơi. Hồ sơ: hộ chiếu, đơn, ảnh 4.5×3.5 cm, xác nhận đặt chỗ vé quá cảnh, visa/giấy phép nhập cảnh nước đến cuối."
+  },
+  {
+   "source_id": "SRC-VISA-06",
+   "topic": "Visa tour trọn gói qua công ty du lịch chỉ định",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://web.archive.org/web/20250212103205/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/tourtrongoicongtydulichchidinh.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Chế độ từ 20/11/2014; ảnh lưu 2025-02-12",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [],
+   "notes": "Chế độ visa 1 lần đơn giản hóa cho khách tour trọn gói của công ty du lịch được chỉ định: lược bỏ một phần giấy tờ (kể cả chứng minh khả năng chi trả). Công ty lo vé, nơi ở, di chuyển; 'Bản thân người tham gia đoàn tour không được tự mình đặt phòng khách sạn'; lưu trú trong vòng 15 ngày. Không áp dụng cho du lịch tự túc."
+  },
+  {
+   "source_id": "SRC-VISA-07",
+   "topic": "Danh sách công ty ủy thác xin visa (TLSQ TP.HCM)",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://web.archive.org/web/20241102000425/https://www.hcmcgj.vn.emb-japan.go.jp/visa/RegisteredOutsourcingOffices.pdf",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Bản lưu 2024-11-02; danh sách có thể đã thay đổi",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-FEE-VFS-SERVICE",
+    "VISA-FEE-AGENCY-OTHER"
+   ],
+   "notes": "'REGISTERED TRAVEL AGENCIES' LIST FOR OUTSOURCING VISA PROCEDURES' gồm 12 đơn vị: Indochina, Vietravel, Perfecttour, Transviet, Liên Bang, Viettours, TST, Saigontourist, JTB-TNT, Song Hàn (chi nhánh HCM – bị đình chỉ 22/7/2024–22/1/2025), Tagger Travel, VFS GLOBAL. Lưu ý trong PDF: 'Không tiếp nhận hồ sơ cá nhân tại Tổng Lãnh sự quán Nhật Bản' và 'Xin visa tại các công ty ủy thác sẽ có tính phí thêm.'"
+  },
+  {
+   "source_id": "SRC-VISA-08",
+   "topic": "Lệ phí visa từ 1/7/2026 (báo chí dẫn Đại sứ quán Nhật tại Việt Nam)",
+   "provider": "Znews (Tri thức – Znews)",
+   "url": "https://lifestyle.zingnews.vn/dsq-nhat-ban-tai-viet-nam-chinh-thuc-cap-nhat-phi-visa-2-59-trieu-dong-post1663062.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Hồ sơ thụ lý 1/7/2026–31/3/2027",
+   "source_type": "news",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-FEE-SINGLE",
+    "VISA-FEE-MULTIPLE"
+   ],
+   "notes": "Bài 25/6/2026: Đại sứ quán Nhật tại Việt Nam cập nhật lệ phí 'đối với hồ sơ được thụ lý từ 1/7/2026-31/3/2027': visa 1 lần 'tăng từ 520.000 đồng lên 2.590.000 đồng'; 2 lần/nhiều lần 'tăng từ 1.030.000 đồng lên 5.170.000 đồng'; gia hạn giấy phép tái nhập quốc 'giữ nguyên 520.000 đồng'. Không nêu phí quá cảnh. (URL gốc znews.vn chuyển hướng 301 sang lifestyle.zingnews.vn.)"
+  },
+  {
+   "source_id": "SRC-VISA-09",
+   "topic": "Lệ phí visa từ 1/7/2026 (JPY và VND)",
+   "provider": "Tuổi Trẻ Online",
+   "url": "https://tuoitre.vn/nhat-ban-tang-phi-visa-tu-1-7-nguoi-viet-ton-hon-5-trieu-dong-100260625145100685.htm",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Từ 1/7/2026",
+   "source_type": "news",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-FEE-SINGLE",
+    "VISA-FEE-MULTIPLE"
+   ],
+   "notes": "Bài 25/6/2026: visa 1 lần 'tăng từ 3.000 yen lên 15.000 yen'; nhiều lần 'từ 6.000 yen lên 30.000 yen'; với người Việt theo bảng mới của Đại sứ quán: 2.590.000 đồng (1 lần) và 5.170.000 đồng (nhiều lần). Không nêu phí quá cảnh, hoàn phí, eVISA."
+  },
+  {
+   "source_id": "SRC-VISA-10",
+   "topic": "Lệ phí visa áp dụng từ 1/4/2026 (trước đợt tăng 1/7)",
+   "provider": "Znews",
+   "url": "https://lifestyle.zingnews.vn/nhat-ban-tang-phi-visa-tu-14-post1638632.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Công bố cho kỳ 1/4/2026–31/3/2027 nhưng đã bị thay thế từ 1/7/2026",
+   "source_type": "news",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-FEE-SINGLE-HIST-2026Q2",
+    "VISA-FEE-TRANSIT"
+   ],
+   "notes": "Bài 28/3/2026 dẫn thông báo Đại sứ quán ngày 27/3/2026: 1 lần 500.000→520.000 đồng; nhiều lần 1.000.000→1.030.000 đồng; quá cảnh 'giữ nguyên ở mức 120.000 đồng'."
+  },
+  {
+   "source_id": "SRC-VISA-11",
+   "topic": "Trung tâm tiếp nhận hồ sơ thị thực Nhật Bản (VFS Global) tại Việt Nam – trang tiếng Việt",
+   "provider": "VFS Global (đơn vị ủy thác được TLSQ chỉ định)",
+   "url": "https://www.vfsglobal.com/one-pager/japan/vietnam/vietnamese/index.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày; footer © 2021; bảng lệ phí visa trên trang đã lỗi thời (520.000/1.030.000/120.000) nên phí dịch vụ cũng có thể đã lỗi thời",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-FEE-VFS-SERVICE",
+    "VISA-PHOTO"
+   ],
+   "notes": "'Công dân Việt Nam hiện đang sinh sống ở Việt Nam có thể nộp hồ sơ ở Trung tâm tiếp nhận hồ sơ xin thị thực Nhật Bản tại 2 thành phố: Hà Nội và Thành phố Hồ Chí Minh.' Phí dịch vụ VFS 200,000 VND 'đã bao gồm thuế', trả tiền mặt VND cùng lệ phí visa khi nộp. 'Tất cả các phí dịch vụ đều không được hoàn trả.' Thời gian xử lý: '5 ngày làm việc không kể ngày nộp hồ sơ tại Hồ Chí Minh' (Hà Nội 6 ngày); phần tổng quan lại ghi 'tối thiểu 9 ngày làm việc' (mâu thuẫn). 'Những khách du lịch ngắn hạn tại Việt Nam không thể nộp hồ sơ ... tại đây' (ý chỉ người nước ngoài đang du lịch ngắn hạn tại VN). Ảnh: '01 ảnh 3,5cm x 4,5cm (ảnh chụp không quá 06 tháng)'. Không liệt kê phí chuyển phát/dịch vụ bổ trợ. Bản visa.vfsglobal.com/one-pager/... bị 403."
+  },
+  {
+   "source_id": "SRC-VISA-12",
+   "topic": "VFS Global Japan Vietnam – trang tiếng Anh",
+   "provider": "VFS Global",
+   "url": "https://www.vfsglobal.com/one-pager/japan/vietnam/english/index.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày; bảng phí visa lỗi thời",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-FEE-VFS-SERVICE",
+    "VISA-REFUND"
+   ],
+   "notes": "'All visa fees must be paid in Vietnamese Dong in cash with the application.' 'VFS Global Service Fee' 200.000 VND 'inclusive of all applicable taxes'. 'All fees are non-refundable.' Xử lý: '5 working days excluding the date of the application in Hochiminh'. 'Except the Transit visa case, the Embassy Officers do not require applicants providing flight tickets.' (mâu thuẫn với danh mục TLSQ yêu cầu xác nhận đặt chỗ). Ảnh 3.5cm x 4.5cm, không quá 6 tháng. Mang theo hộ chiếu cũ nếu có."
+  },
+  {
+   "source_id": "SRC-VISA-13",
+   "topic": "JAPAN eVISA – điều kiện cho công dân Việt Nam",
+   "provider": "Bộ Ngoại giao Nhật Bản (MOFA)",
+   "url": "https://www.mofa.go.jp/j_info/visit/visa/visaonline.html",
+   "access_status": "Search-snippet-only",
+   "verified_at": "2026-11-04",
+   "validity_period": "Snippet ghi 'As of May 15 2026'",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [],
+   "notes": "Trang bị 403. Snippet tìm kiếm: eVISA áp dụng cho 'Nationals of Viet Nam, who reside in Viet Nam and participate in a packaged tour organized by designated travel agencies'; 'For nationals of Viet Nam residing in Viet Nam ... the period of stay of electronic visas will be \"15 days\"'; chỉ hộ chiếu phổ thông. Một snippet khác (bản 15/5/2026) chỉ nêu 15 ngày, không nhắc điều kiện tour – chưa xác nhận được điều kiện tour còn hay đã bỏ. Báo VN (VOV, Tuổi Trẻ News 30/10/2023) ghi eVISA cho khách đoàn tour từ 1/11/2023."
+  },
+  {
+   "source_id": "SRC-VISA-14",
+   "topic": "Bãi bỏ loại visa quá cảnh từ 1/7/2026; phí mới toàn cầu",
+   "provider": "Business Today (India)",
+   "url": "https://www.businesstoday.in/nri/visa/story/japan-raised-visa-fees-globally-from-july-1-but-indians-to-still-pay-just-rs-500-heres-why-541464-2026-07-07",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Từ 1/7/2026",
+   "source_type": "news",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-FEE-TRANSIT"
+   ],
+   "notes": "'Japan has abolished the separate transit visa category for all nationalities.' Người trước đây dùng visa quá cảnh nay có thể cần visa lưu trú ngắn hạn. Bài cập nhật 7/7/2026. Snippet trang TLSQ Nhật tại San Francisco (PDF bị 403) cũng ghi 'effective July 1st, 2026, we will no longer issue transit visas'. Chưa có xác nhận riêng của Đại sứ quán Nhật tại Việt Nam."
+  },
+  {
+   "source_id": "SRC-VISA-15",
+   "topic": "Thông báo TLSQ Nhật tại San Francisco về phí mới & ngừng cấp visa quá cảnh",
+   "provider": "Consulate-General of Japan in San Francisco",
+   "url": "https://www.sf.us.emb-japan.go.jp/files/101048791.pdf",
+   "access_status": "Blocked",
+   "verified_at": "2026-11-04",
+   "validity_period": "Từ 1/7/2026",
+   "source_type": "official",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-FEE-TRANSIT"
+   ],
+   "notes": "WebFetch 403. Chỉ có snippet tìm kiếm: 'effective July 1st, 2026, we will no longer issue transit visas' và người quá cảnh có thể xin visa 1 lần mục đích quá cảnh qua eVISA (áp dụng cho khu vực có eVISA). Không phải nguồn của Việt Nam."
+  },
+  {
+   "source_id": "SRC-VISA-16",
+   "topic": "Thuế khách du lịch quốc tế (国際観光旅客税)",
+   "provider": "Cục Thuế quốc gia Nhật Bản (国税庁 NTA)",
+   "url": "https://www.nta.go.jp/publication/pamph/kansetsu/kanko/index.htm",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Mức 3,000 JPY áp dụng cho lần xuất cảnh từ 1/7/2026 (Reiwa 8)",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "JP-TOURIST-TAX"
+   ],
+   "notes": "Đọc bằng curl (trang Shift_JIS). Trích: '出国１回につき3,000円'; '（注）令和８年７月１日より前に締結された一定の運送契約による同日以後の出国については、1,000円の税率が適用されます。' Miễn thuế (非課税): '乗継旅客（入国後24時間以内に出国する者）', '2歳未満の者'. Q&A sửa đổi tháng 4/2026."
+  },
+  {
+   "source_id": "SRC-VISA-17",
+   "topic": "Thuế khách du lịch quốc tế – trang Hải quan Nhật",
+   "provider": "Japan Customs (税関)",
+   "url": "https://www.customs.go.jp/kaigairyoko/ryokakuzei.htm",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "（最終更新：令和８年７月１日）",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "JP-TOURIST-TAX"
+   ],
+   "notes": "Trích: '出国１回につき３,０００円（注）令和８年７月１日より前に締結された一定の運送契約による同日以後の出国については、1,000円の税率が適用されます。' Hãng vận chuyển thu hộ (cộng vào giá vé); máy bay riêng tự nộp cho Hải quan."
+  },
+  {
+   "source_id": "SRC-VISA-18",
+   "topic": "Visit Japan Web miễn phí; cảnh báo trang giả",
+   "provider": "Japan Customs",
+   "url": "https://www.customs.go.jp/english/news/20260528e.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Trang không ghi ngày; đường dẫn gợi ý 28/5/2026",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "JP-VJW"
+   ],
+   "notes": "'Japan Customs does not charge any fee for electronic declaration procedures required upon arrival in Japan.' 'Visit Japan Web is available free of charge.' Cảnh báo 'fake websites impersonating Visit Japan Web' thu phí."
+  },
+  {
+   "source_id": "SRC-VISA-19",
+   "topic": "Thuế xuất cảnh tăng – cách thu",
+   "provider": "JNTO (japan.travel, Canada)",
+   "url": "https://www.japan.travel/en/ca/news/japans-international-tourist-tax-is-increasing/",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Từ 1/7/2026",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "JP-TOURIST-TAX"
+   ],
+   "notes": "'will increase from 1,000 JPY to 3,000 JPY' 'As of July 1st, 2026'. 'In the vast majority of cases, the tax is automatically factored into passengers' return ticket at the point of purchase.'"
+  },
+  {
+   "source_id": "SRC-VISA-20",
+   "topic": "Trạng thái JESTA",
+   "provider": "Time Out Tokyo / tổng hợp kết quả tìm kiếm",
+   "url": "https://www.timeout.com/tokyo/news/japan-moves-to-implement-new-pre-travel-jesta-authorisation-system-from-2028-031726",
+   "access_status": "Search-snippet-only",
+   "verified_at": "2026-11-04",
+   "validity_period": "Dự kiến triển khai trong năm tài khóa 2028",
+   "source_type": "news",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "JP-JESTA"
+   ],
+   "notes": "Snippet: JESTA chưa triển khai; mục tiêu cuối năm tài khóa 2028; Nội các thông qua sửa đổi Luật Xuất nhập cảnh ngày 10/3/2026 (theo snippet); chỉ áp dụng cho công dân nước được miễn visa – người Việt (cần visa) không thuộc diện JESTA. Phí chưa công bố."
+  },
+  {
+   "source_id": "SRC-VISA-21",
+   "topic": "Dịch vụ visa du lịch Nhật (bên thứ ba)",
+   "provider": "Tân Văn Lang (công ty dịch vụ visa)",
+   "url": "https://tanvanlang.com/visa-du-lich-nhat-ban/",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "'Cập nhật lần cuối: 08/05/2026' (trước đợt tăng phí 1/7/2026)",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-SVC-THIRDPARTY-TVL"
+   ],
+   "notes": "'Dịch vụ tư vấn visa Nhật Bản trọn gói chỉ 2tr5 tại TP.HCM, Hà Nội, Đà Nẵng'; 'Giá trọn gói, không phát sinh phí' nhưng không ghi rõ có gồm lệ phí lãnh sự không. 'VISA KO ĐẠT SẼ ĐƯỢC HOÀN PHÍ LSQ' (chỉ hoàn lệ phí lãnh sự – trái với VFS ghi 'All fees are non-refundable'). Ghi phí VFS 200.000 VNĐ/người; thời gian 7–9 ngày làm việc qua VFS; ảnh 4.5×3.5 cm; lệ phí cũ 520.000/1.030.000."
+  },
+  {
+   "source_id": "SRC-VISA-22",
+   "topic": "Chi phí làm visa Nhật (bên thứ ba, cũ)",
+   "provider": "Vietnam Booking",
+   "url": "https://www.vietnambooking.com/visa/faqs-visa/lam-visa-di-nhat-het-bao-nhieu-tien.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Đăng/sửa 2023-02-28; bảng phí áp dụng 1/4/2023–31/3/2024 – lỗi thời",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-SVC-THIRDPARTY-VNB"
+   ],
+   "notes": "Gói visa du lịch '~ 150 USD'; không rõ có gồm lệ phí lãnh sự; photocopy, dịch thuật/công chứng, bảo hiểm là chi phí riêng. Không nêu chính sách hoàn phí."
+  },
+  {
+   "source_id": "SRC-VISA-23",
+   "topic": "Bảng giá dịch vụ visa Nhật (bên thứ ba)",
+   "provider": "Vietnam Booking",
+   "url": "https://www.vietnambooking.com/visa-product/dich-vu-lam-visa-nhat-ban.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày (có dòng 'Nhập cảnh sớm nhất dự kiến: 19/11/2026')",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-SVC-THIRDPARTY-VNB"
+   ],
+   "notes": "Không có gói du lịch riêng; visa công tác 1 lần 250 USD, nhiều lần 310 USD, gia đình 165 USD; 'Dịch vụ chứng minh tài chính xin visa Nhật Bản' 92 USD; 'Dịch vụ chứng minh công việc' 37 USD. Hoàn tiền 'tùy trường hợp cụ thể'. CẢNH BÁO: dịch vụ 'chứng minh tài chính/công việc' hộ là rủi ro – TLSQ nêu 'xử lý nghiêm trường hợp xin visa không đúng sự thật'. Không đưa vào mô hình."
+  },
+  {
+   "source_id": "SRC-VISA-24",
+   "topic": "Phí xin visa Nhật (bên thứ ba)",
+   "provider": "ACC Group",
+   "url": "https://accgroup.vn/phi-xin-visa-nhat",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày (ảnh tải lên 2024/08)",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-REFUND"
+   ],
+   "notes": "Không công bố giá dịch vụ. Liệt kê lệ phí cũ 520.000/1.030.000/120.000. Nói 'thông thường' lệ phí visa không được hoàn nếu bị từ chối. Dịch thuật, công chứng, chứng thực là chi phí thêm."
+  },
+  {
+   "source_id": "SRC-VISA-25",
+   "topic": "Giá chụp ảnh thẻ tại TP.HCM",
+   "provider": "Toplist.vn",
+   "url": "https://toplist.vn/top-list/tiem-chup-anh-the-lay-ngay-dep-nhat-tphcm-15652.htm",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày đăng",
+   "source_type": "blog",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-PHOTO"
+   ],
+   "notes": "Mắt Vàng Studio 'dao động khoảng 55.000 – 75.000 đồng tùy gói dịch vụ và thời gian lấy ảnh'; Hải Triều Studio '10.000 – 60.000 đồng tùy kích thước ảnh'; chụp tự động Anh Riết '~50.000 (file mềm) / ~60.000 (ảnh in)'; mức chung TP.HCM 'dao động từ 30.000–150.000 đồng'. (www.toplist.vn lỗi chứng chỉ; dùng toplist.vn.)"
+  },
+  {
+   "source_id": "SRC-VISA-26",
+   "topic": "Ảnh visa Nhật – kích thước & giá (bên thứ ba)",
+   "provider": "Vietnam Booking",
+   "url": "https://www.vietnambooking.com/visa/tin-tuc-visa/anh-visa-nhat-ban.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Đăng 08/08/2024",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-PHOTO"
+   ],
+   "notes": "Ghi 'Kích cỡ ảnh xin visa Nhật Bản quy định 45mm x 45mm' – MÂU THUẪN với TLSQ TP.HCM và VFS (4.5×3.5 cm). Giá studio 'thường dao động từ 50.000VNĐ đến 150.000 VNĐ cho một bộ ảnh'."
+  },
+  {
+   "source_id": "SRC-VISA-27",
+   "topic": "Lệ phí chứng thực bản sao từ bản chính",
+   "provider": "Cổng thông tin Bộ Tài chính Việt Nam (hỏi đáp chính sách)",
+   "url": "https://portal.mof.gov.vn/hoidapcstc/home/cthoidap/163540",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Trả lời ngày 10/07/2026; căn cứ Thông tư 226/2016/TT-BTC",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-CERTIFIED-COPY"
+   ],
+   "notes": "Phí chứng thực bản sao từ bản chính '2.000 đồng/trang' (STT 1 Điều 4 Thông tư 226/2016/TT-BTC). Trang không nêu mức từ trang thứ 3 (1.000 đ) và trần 200.000 đ/bản – các mức đó chỉ thấy ở nguồn tổng hợp (hoatieu.vn, snippet)."
+  },
+  {
+   "source_id": "SRC-VISA-28",
+   "topic": "Phí xác nhận số dư sổ tiết kiệm (ví dụ 1 ngân hàng)",
+   "provider": "Techcombank – Biểu phí dịch vụ tiền gửi tiết kiệm KH thường",
+   "url": "https://techcombank.com/content/dam/techcombank/public-site/documents/techcombank-bieu-phi-dich-vu-tien-gui-tiet-kiem-kh-thuong.pdf",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không rõ ngày hiệu lực của biểu phí",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-BANK-CONFIRM"
+   ],
+   "notes": "Mục 4.5 CN20605 'Xác nhận số dư Sổ tiết kiệm/Tài khoản tiền gửi có kỳ hạn/Giấy tờ có giá': 50,000 VND/bản đầu tiên; 10,000 VND/mỗi bản tiếp theo. Chỉ là ví dụ Techcombank; ngân hàng khác khác mức (snippet: VPBank có mức 500.000 VND cho giấy xác nhận từ lần thứ hai – chưa mở)."
+  },
+  {
+   "source_id": "SRC-VISA-29",
+   "topic": "Taiwan Travel Authorization Certificate (TAC) cho công dân Việt Nam",
+   "provider": "Bureau of Consular Affairs, MOFA Taiwan (BOCA)",
+   "url": "https://www.boca.gov.tw/cp-220-1885-b6ae7-2.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [],
+   "notes": "Công dân Việt Nam 'can apply online for an ROC Travel Authorization Certificate'. Điều kiện: hộ chiếu còn ≥6 tháng, có vé đi tiếp/khứ hồi, chưa từng làm lao động phổ thông tại Đài Loan; và một trong: thẻ cư trú/visa còn hiệu lực ('electronic visa must be printed out') hoặc hết hạn <10 năm của Nhật (và các nước khác). TAC hiệu lực 90 ngày, nhiều lần, mỗi lần lưu trú 30 ngày. Phí không nêu."
+  },
+  {
+   "source_id": "SRC-VISA-30",
+   "topic": "Điều kiện dùng visa Nhật cho TAC (NIA Taiwan)",
+   "provider": "National Immigration Agency (Taiwan) – cổng TAC",
+   "url": "https://niaspeedy.immigration.gov.tw/nia_southeast/",
+   "access_status": "Search-snippet-only",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không rõ",
+   "source_type": "official",
+   "confidence": "Low",
+   "affected_cost_items": [],
+   "notes": "Snippet: 'Applicants who use a visa issued by Japan as the required document must present the proof record of entering Japan or a confirmed onward ticket to Japan when entering Taiwan.' Snippet khác: từ 1/8/2026 hộ chiếu Campuchia không còn đủ điều kiện TAC (không ảnh hưởng VN). Một blog (visatraveler) cho rằng visa Nhật CHƯA SỬ DỤNG không được chấp nhận – mâu thuẫn, chưa xác minh."
+  },
+  {
+   "source_id": "SRC-VISA-31",
+   "topic": "Yêu cầu visa Hồng Kông theo quốc tịch",
+   "provider": "Immigration Department, HKSAR",
+   "url": "https://www.immd.gov.hk/eng/services/visas/visit-transit/visit-visa-entry-permit.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [],
+   "notes": "Việt Nam: 'Visa Required#' (# = hộ chiếu ngoại giao/công vụ miễn 14 ngày). Nhóm cần visa có tiêu đề cột 'Always require VISA, except in direct transit by air and when the person does not leave the airport transit area' – Việt Nam không bị đánh dấu * (nhóm cần visa cả khi quá cảnh airside)."
+  },
+  {
+   "source_id": "SRC-VISA-32",
+   "topic": "Visa Hồng Kông cho người Việt (HKETO Singapore)",
+   "provider": "Hong Kong Economic and Trade Office, Singapore",
+   "url": "https://www.hketosin.gov.hk/visiting-hong-kong.php",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không ghi ngày",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [],
+   "notes": "Người Việt 'Need to apply for a \"visit/transit\" visa'. 'Effective from 25 October 2023, Vietnamese nationals meeting certain criteria may apply for multiple-journey visit visa' hiệu lực tới 24 tháng, mỗi lần ≤14 ngày. 'For nationals of some countries, even making transits through Hong Kong airport on the airside still require a visa' (không nêu Việt Nam)."
+  },
+  {
+   "source_id": "SRC-VISA-33",
+   "topic": "Trung Quốc thêm Việt Nam vào chính sách miễn visa quá cảnh 240 giờ",
+   "provider": "Shanghai Municipal People's Government (english.shanghai.gov.cn)",
+   "url": "https://english.shanghai.gov.cn/en-Latest-WhatsNew/20260820/bcaad9737db44e6ab788dfd785832b6b.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Công bố 20/8/2026; ngày hiệu lực không ghi trên trang",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [],
+   "notes": "'The policy applies to citizens of 57 countries' – Kyrgyzstan và Việt Nam mới được thêm. Cần giấy tờ còn hạn ≥3 tháng và 'onward tickets with confirmed seats and departure dates to a third country or region within 240 hours'; '65 designated ports across 24 provincial-level regions'. Trang không nêu riêng Beijing Capital (PEK). Tuổi Trẻ News 20/8/2026 cũng đưa tin (chỉ snippet)."
+  },
+  {
+   "source_id": "SRC-VISA-34",
+   "topic": "Miễn visa quá cảnh Hàn Quốc (thông báo 30/12/2025)",
+   "provider": "Đại sứ quán Hàn Quốc tại Canada (mofa.go.kr)",
+   "url": "https://www.mofa.go.kr/ca-en/brd/m_5238/view.do?page=1&seq=727682",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Thông báo 2025-12-30",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [],
+   "notes": "Miễn visa nhập cảnh khi quá cảnh tối đa 30 ngày cho người có visa/thường trú còn hạn của Canada, Mỹ, Úc, New Zealand (hoặc 32 nước châu Âu) – visa NHẬT KHÔNG nằm trong danh sách. Việt Nam được nêu làm ví dụ quốc tịch có thể dùng chương trình nếu có visa Canada. Chương trình Incheon transit tour: vé nối chuyến trong 72 giờ. Trang không mô tả quá cảnh airside."
+  },
+  {
+   "source_id": "SRC-VISA-35",
+   "topic": "Chính sách miễn visa mới của Thái Lan từ 15/9/2026",
+   "provider": "TAT News (Tourism Authority of Thailand)",
+   "url": "https://www.tatnews.org/2026/09/thailand-introduces-new-30-day-and-15-day-visa-exemption-rules-from-15-september/",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "Từ 15/9/2026",
+   "source_type": "official",
+   "confidence": "Low",
+   "affected_cost_items": [],
+   "notes": "Việt Nam KHÔNG có trong danh sách 60 nước 30 ngày, nhóm 15 ngày hay VOA của chương trình đơn phương; trang ghi 'Separate bilateral and related entry arrangements will continue to apply where relevant' – miễn visa song phương Việt Nam–Thái Lan (30 ngày theo nguồn bên thứ ba) không được trang này xác nhận."
+  },
+  {
+   "source_id": "SRC-VISA-36",
+   "topic": "Các nước miễn visa cho hộ chiếu phổ thông Việt Nam (Thái Lan, Philippines)",
+   "provider": "Vietnam Booking (tổng hợp)",
+   "url": "https://www.vietnambooking.com/visa/faqs-visa/di-du-lich-dong-nam-a-co-can-visa-khong.html",
+   "access_status": "Search-snippet-only",
+   "verified_at": "2026-11-04",
+   "validity_period": "Không rõ",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [],
+   "notes": "Snippet: Thái Lan miễn visa 30 ngày cho hộ chiếu phổ thông VN; Philippines 21 ngày. Một số trang tổng hợp khác ghi Philippines 30 ngày cho công dân ASEAN – mâu thuẫn, chưa có nguồn chính thức."
+  },
+  {
+   "source_id": "SRC-VISA-37",
+   "topic": "Địa chỉ VFS Global Nhật tại Hà Nội/TP.HCM (bên thứ ba)",
+   "provider": "Tân Văn Lang",
+   "url": "https://tanvanlang.com/vfs-global/",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-04",
+   "validity_period": "'Cập nhật lần cuối: 04/11/2026'",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-TRAVEL-SUBMIT",
+    "VISA-COURIER"
+   ],
+   "notes": "VFS TP.HCM: 'Tầng 4, Tòa nhà Resco, 94-96 Nguyễn Du, Phường Bến Nghé, Quận 1'; Hà Nội: 'Tầng 3, Tòa nhà Gelex, 52 Lê Đại Hành'. Chuyển phát nhanh có 'mức phí riêng biệt' (không nêu số)."
+  },
+  {
+   "source_id": "SRC-VISA-38",
+   "topic": "Quy tắc chuyển tiếp thuế xuất cảnh theo ngày xuất vé (観光庁)",
+   "provider": "Japan Tourism Agency (MLIT)",
+   "url": "https://www.mlit.go.jp/kankocho/content/001996464.pdf",
+   "access_status": "Search-snippet-only",
+   "verified_at": "2026-11-04",
+   "validity_period": "Từ 1/7/2026",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "JP-TOURIST-TAX"
+   ],
+   "notes": "Snippet: '令和８年６月 30 日までに発券された一定の航空券等で出国する場合には、引上げ前の税率（1,000 円）が適用される経過措置があります。' (vé xuất trước 30/6/2026 vẫn 1,000 JPY). Đã cố mở PDF 001996466.pdf nhưng không trích được text. Với chuyến đi sau 11/2026 và vé mua sau 30/6/2026: 3,000 JPY."
+  },
+  {
+   "source_id": "SRC-VISA-39",
+   "topic": "Danh sách quốc gia miễn visa ngắn hạn vào Nhật (Visa Exemption Arrangements)",
+   "provider": "Ministry of Foreign Affairs of Japan (MOFA)",
+   "url": "https://web.archive.org/web/20261027160512/https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html",
+   "access_status": "Accessible",
+   "verified_at": "2026-11-05",
+   "validity_period": "Ảnh lưu Internet Archive ngày 2026-10-27; trang gốc mofa.go.jp trả 403 cho truy cập tự động.",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-FEE-AGENCY-OTHER",
+    "VISA-FEE-VFS-SERVICE"
+   ],
+   "notes": "Trích: 'Japan has reciprocal visa exemption arrangements with 74 countries and regions' — có 'Germany (Note 8)'. 'Period of Stay ... \"90 days\" for other countries and regions.' Note 8: công dân các nước được miễn visa tới 6 tháng theo thỏa thuận song phương, nếu muốn ở quá 90 ngày phải xin gia hạn tại Cục Xuất nhập cảnh. Áp dụng cho mục đích ngắn hạn (du lịch, thăm thân, công tác không nhận thù lao)."
+  },
+  {
+   "source_id": "SRC-VISA-40",
+   "topic": "Lệ phí visa năm 2026 (hồ sơ thụ lý 1/7/2026–31/3/2027)",
+   "provider": "Đại sứ quán Nhật Bản tại Việt Nam",
+   "url": "https://www.vn.emb-japan.go.jp/itpr_ja/visanhapcanhnhatban.html",
+   "access_status": "Accessible (qua ảnh chụp người dùng; máy nghiên cứu bị 403)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Trang ghi ngày 2026/6/25; áp dụng hồ sơ thụ lý 1/7/2026–31/3/2027",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-FEE-SINGLE",
+    "VISA-FEE-MULTIPLE"
+   ],
+   "notes": "Ảnh chụp / PDF do chủ dự án cung cấp ngày 2026-11-05 (docs/budget/officials/, không đưa lên git): «Screenshot 2026-11-05 061222.png». Bảng: Visa 1 lần – phổ thông 2,590,000; người Ấn Độ 140,000. Visa 2 lần / nhiều lần – phổ thông 5,170,000; người Ấn Độ 140,000. Gia hạn thời hạn cho phép tái nhập quốc 520,000 (VND). URL là trang mục lục visa có liên kết «Lệ phí visa» (URL trang lệ phí không hiện trong ảnh)."
+  },
+  {
+   "source_id": "SRC-VISA-41",
+   "topic": "Danh mục hồ sơ visa du lịch tự túc — khu vực TLSQ TP.HCM",
+   "provider": "Tổng Lãnh sự quán Nhật Bản tại TP.HCM",
+   "url": "https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/visa_dulich_tutuc.html",
+   "access_status": "Accessible (qua ảnh chụp người dùng)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Ngày đăng không hiện trong ảnh; ảnh chụp 2026-11-05",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [
+    "VISA-PHOTO",
+    "VISA-BANK-CONFIRM"
+   ],
+   "notes": "Ảnh chụp / PDF do chủ dự án cung cấp ngày 2026-11-05 (docs/budget/officials/, không đưa lên git): «Screenshot 2026-11-05 060754.png» (mục 1–7). (1) Hộ chiếu – 1 bản gốc + 1 bản copy trang thông tin. (2) Đơn xin visa – ghi ngày nộp, ký giống chữ ký hộ chiếu. (3) «Hình 4.5cm×3.5cm được chụp trong vòng 6 tháng trở lại». (4) «Hồ sơ chứng minh khả năng chi trả chuyến đi (01 trong các giấy tờ sau)»: sao kê tài khoản trả lương 6 tháng gần nhất; giấy xác nhận số dư tiền gửi có kỳ hạn (ghi rõ ngày gửi, kỳ hạn, ngày cấp); sổ tiết kiệm có kỳ hạn (xuất trình bản gốc, nộp bản copy có dấu xác nhận ghi ngày tháng năm của ngân hàng); giấy chứng nhận thu nhập do cơ quan thẩm quyền cấp. «※ Trường hợp cá nhân không tự trả chi phí, vui lòng nộp các giấy tờ xác định nhân thân của người chi trả chi phí chuyến đi và giấy tờ làm rõ mối quan hệ với người xin visa.» (5) Chương trình lưu trú – ngày giờ đến/về, số chuyến bay, sân bay, hoạt động, nơi lưu trú (địa chỉ, số điện thoại); ghi từng ngày. (6) Xác nhận đặt chỗ máy bay/hành trình – «Khuyến cáo không được mua vé khi chưa nhận được visa»; bản in hành trình bay. (7) Hồ sơ chứng minh quan hệ giữa những người cùng đi – thân nhân: giấy khai sinh, kết hôn; người quen: «Hình ảnh (không đeo kính râm, không đội nón, nhìn rõ mặt)». Ảnh không hiện mục nào sau mục 7. Thanh bên có mẫu PDF: giấy bảo lãnh, giấy lý do mời, danh sách người xin visa, lịch trình lưu trú (Nhật/Anh)."
+  },
+  {
+   "source_id": "SRC-VISA-42",
+   "topic": "Du lịch tự túc — thủ tục xin visa (khu vực Đại sứ quán Hà Nội)",
+   "provider": "Đại sứ quán Nhật Bản tại Việt Nam",
+   "url": "https://www.vn.emb-japan.go.jp/itpr_ja/VN-SVisaTOUR.html",
+   "access_status": "Accessible (qua ảnh chụp người dùng)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Trang ghi ngày 2024/1/17",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [],
+   "notes": "Ảnh chụp / PDF do chủ dự án cung cấp ngày 2026-11-05 (docs/budget/officials/, không đưa lên git). Danh mục khu vực Hà Nội có thêm «(4) Giấy chứng nhận công tác của người xin visa – ghi rõ thời gian công tác, mức lương và chức vụ; bằng tiếng Anh hoặc tiếng Nhật». Tài chính: 1 trong (sao kê tài khoản trả lương 6 tháng / chứng nhận tiền gửi có kỳ hạn / giấy chứng nhận thu nhập); «hãy nộp a. Sao kê giao dịch tài khoản ngân hàng nhiều nhất có thể». Nhóm: đánh số thứ tự (1), (2)… trên tờ khai và mọi giấy tờ; «trường hợp có từ 3 người trở lên cần tạo sơ đồ chứng minh mối quan hệ»; ảnh chụp chung không cần có mặt tất cả trên 1 ảnh. Chú ý 8: «Tất cả giấy tờ trong hồ sơ trình nộp phải trong vòng 3 tháng kể từ ngày phát hành.» Không cấp sớm; có thể yêu cầu bổ sung/phỏng vấn."
+  },
+  {
+   "source_id": "SRC-VISA-43",
+   "topic": "Visa nhiều lần phổ thông — điều kiện A/B/C",
+   "provider": "Đại sứ quán Nhật Bản tại Việt Nam",
+   "url": "https://www.vn.emb-japan.go.jp/itpr_ja/VN-MVisa.html",
+   "access_status": "Accessible (qua ảnh chụp người dùng)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Trang ghi ngày 2018/10/5",
+   "source_type": "official",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-FEE-MULTIPLE"
+   ],
+   "notes": "Ảnh chụp / PDF do chủ dự án cung cấp ngày 2026-11-05 (docs/budget/officials/, không đưa lên git). Đối tượng: hộ chiếu phổ thông VN/Philippines/Indonesia thỏa A, B hoặc C. A: «trong 3 năm gần đây, có trên 1 lần lưu trú ngắn hạn tại Nhật», không vi phạm, và (đủ năng lực tài chính HOẶC nhiều lần đến G7 trừ Nhật trong 3 năm). B: người có đủ năng lực kinh tế. C: vợ/chồng/con của người thuộc B. Hiệu lực 1/3/5 năm, lưu trú 15 hoặc 30 ngày; có thể không được cấp nhiều lần theo nguyện vọng. Hồ sơ thêm: giấy chứng nhận công tác, bản giải trình lý do xin nhiều lần. Trang không nêu mức thu nhập/số dư cụ thể cho điều kiện B."
+  },
+  {
+   "source_id": "SRC-VISA-44",
+   "topic": "Visa nhập cảnh Nhật Bản — thủ tục chung, số ngày xét duyệt",
+   "provider": "Đại sứ quán Nhật Bản tại Việt Nam",
+   "url": "https://www.vn.emb-japan.go.jp/itpr_ja/visanhapcanhnhatban.html",
+   "access_status": "Accessible (qua ảnh chụp người dùng)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Ảnh chụp 2026-11-05",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [],
+   "notes": "Ảnh chụp / PDF do chủ dự án cung cấp ngày 2026-11-05 (docs/budget/officials/, không đưa lên git): «Screenshot 2026-11-05 061310.png», «061334.png», «061200.png». Người xin visa phải là chính chủ (có trường hợp ủy quyền). «Visa có thể xin trước ngày nhập cảnh Nhật Bản là ba (03) tháng.» Nộp qua Đại lý ủy thác do ĐSQ chỉ định; tour trọn gói qua Công ty du lịch chỉ định. «Ngắn nhất là 6 ngày làm việc kể từ ngày tiếp theo của ngày nộp hồ sơ. (Kể từ ngày 1/2/2024)»; có thể vài tuần nếu bổ sung/phỏng vấn; không cấp sớm. «Đại Sứ Quán khuyến cáo chỉ mua vé máy bay sau khi đã được cấp visa.» Cao điểm cuối tháng 2–đầu tháng 4. Visa 1 lần hiệu lực 3 tháng kể từ ngày cấp. Giấy tờ photocopy «có thể bị coi là giả mạo nếu như các giấy tờ này sử dụng xử lí bằng AI và phông chữ bị lỗi». Thông báo 2017/12/18 (cũ): nộp qua đại lý ủy thác xét 05 ngày làm việc."
+  },
+  {
+   "source_id": "SRC-VISA-45",
+   "topic": "Mẫu đơn xin visa và mẫu giấy tờ kèm theo (PDF)",
+   "provider": "Đại sứ quán Nhật Bản / Bộ Ngoại giao Nhật Bản",
+   "url": "https://www.vn.emb-japan.go.jp/itpr_ja/VN-SVisaTOUR.html",
+   "access_status": "Accessible (PDF người dùng tải)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Mẫu hiện hành tại thời điểm tải",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [],
+   "notes": "Ảnh chụp / PDF do chủ dự án cung cấp ngày 2026-11-05 (docs/budget/officials/, không đưa lên git): 000124525.pdf = VISA APPLICATION FORM TO ENTER JAPAN (ảnh 45×35mm; có mục Names and addresses of hotels, Dates and duration of previous stays in Japan); 000137089.pdf = Letter of Invitation; 000262545.pdf = Letter of Guarantee; 000262546.pdf = List of Visa Applicants (khi ≥ 2 người nộp cùng lúc có người mời/bảo lãnh); 000262548.pdf / 000475041.pdf = Travel Itinerary / Itinerary in Japan (cột Date · Activity Plan · Contact · Accommodation); 000400857.pdf = mẫu điền 滞在予定表 (tiếng Nhật, ví dụ công tác/thăm thân). Tất cả là mẫu trống."
+  },
+  {
+   "source_id": "SRC-VISA-46",
+   "topic": "Danh sách Công ty du lịch chỉ định (tour trọn gói) — khu vực Đại sứ quán Hà Nội",
+   "provider": "Đại sứ quán Nhật Bản tại Việt Nam",
+   "url": "https://www.vn.emb-japan.go.jp/itpr_ja/visanhapcanhnhatban.html",
+   "access_status": "Accessible (PDF người dùng tải: 100515600.pdf)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Tháng 10 năm 2026",
+   "source_type": "official",
+   "confidence": "High",
+   "affected_cost_items": [],
+   "notes": "Ảnh chụp / PDF do chủ dự án cung cấp ngày 2026-11-05 (docs/budget/officials/, không đưa lên git). «Danh sách Công ty du lịch chỉ định (40 Công ty) – Tháng 10 năm 2026 – Đại sứ quán Nhật Bản tại Việt Nam»: các công ty ở Hà Nội / Đà Nẵng (Vietravel, Saigontourist, Hanoitourist, JTB-TNT, Transviet… chi nhánh Hà Nội). Đây là danh sách cho TOUR TRỌN GÓI khu vực ĐSQ Hà Nội — KHÔNG phải danh sách đại lý ủy thác cho du lịch tự túc khu vực TLSQ TP.HCM."
+  },
+  {
+   "source_id": "SRC-VISA-47",
+   "topic": "Dịch vụ visa Nhật trọn gói — Visana (phí + danh mục hồ sơ theo đại lý)",
+   "provider": "VISANA (Công ty CP Du lịch Khám phá Việt Nam)",
+   "url": "https://visana.vn/dich-vu-visa-nhat-ban",
+   "access_status": "Accessible (qua ảnh chụp người dùng)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Trang không ghi ngày cập nhật; ảnh chụp 2026-11-05",
+   "source_type": "third_party",
+   "confidence": "Medium",
+   "affected_cost_items": [
+    "VISA-SVC-THIRDPARTY-VISANA"
+   ],
+   "notes": "Ảnh chụp toàn trang do chủ dự án cung cấp 2026-11-05 (docs/budget/officials/, không đưa lên git; URL suy ra từ tên file vì ảnh không có thanh địa chỉ). Bảng «Phí dịch vụ trọn gói» (tab Du lịch): Miền Bắc – 1 lần 4.960.000, nhiều lần 7.155.000; Miền Nam – 1 lần 5.940.000, nhiều lần 8.670.000, quá cảnh 5.940.000. «Phí dịch vụ bao gồm: Phí lãnh sự xin visa, Phí dịch vụ, Thuế Giá trị gia tăng 8%»; «Không bao gồm: Phí xử lý hồ sơ khẩn». Danh mục hồ sơ theo đại lý (KHÔNG phải danh mục chính thức): hộ chiếu còn hạn 6 tháng + hộ chiếu cũ; ảnh 3,5×4,5; CCCD; sao kê lương 3–6 tháng; «Sổ tiết kiệm tối thiểu 5.000 USD và Xác nhận số dư» (đây là yêu cầu của đại lý — danh mục chính thức của TLSQ/ĐSQ không nêu mức tối thiểu); nhân viên: giấy xác nhận công việc tiếng Anh, HĐLĐ, VssID, sao kê lương 6 tháng (miền Nam). «KHÔNG cung cấp dịch vụ bao đậu». Quy trình: thẩm định 1–2 ngày làm việc, đặt lịch hẹn với Trung tâm tiếp nhận hồ sơ của ĐSQ."
+  },
+  {
+   "source_id": "SRC-VISA-48",
+   "topic": "VFS Global Việt Nam — thông tin chung, dịch vụ bổ trợ, địa chỉ (bài viết bên thứ ba)",
+   "provider": "VISANA (bài viết)",
+   "url": "https://visana.vn/vfs-global",
+   "access_status": "Accessible (qua ảnh chụp người dùng)",
+   "verified_at": "2026-11-05",
+   "validity_period": "«Cập nhật vào 22/11/2024» — cũ ~2 năm",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [
+    "VISA-COURIER"
+   ],
+   "notes": "Ảnh chụp toàn trang do chủ dự án cung cấp 2026-11-05 (docs/budget/officials/, không đưa lên git; URL suy ra từ tên file vì ảnh không có thanh địa chỉ). Bảng giá dịch vụ VFS viết CHUNG (bài thuộc mục Châu Âu, không riêng Nhật): chuyển phát nội thành 25.000; ngoại thành 50.000; photocopy 2.000/trang; chụp ảnh thẻ (6 ảnh) 60.000; SMS 83.000; khai đơn 312.500; dịch vụ cao cấp 1.300.000; phí dịch vụ VFS chung «EUR 25». Địa chỉ VFS Nhật Bản TP.HCM: «Tầng 4 Tòa nhà Resco, Số 94-96 Đường Nguyễn Du, Phường Bến Nghé, Quận 1», hotline 02838227456 (địa chỉ cũ 2024 — cần kiểm tra lại). Không có giờ làm việc / hẹn trước / nộp nhóm cho VFS Nhật."
+  },
+  {
+   "source_id": "SRC-VISA-49",
+   "topic": "Bài đăng nhóm Facebook: nên nộp visa Nhật mùa lá đỏ khi nào",
+   "provider": "Nhóm Facebook «Chia sẻ kinh nghiệm du lịch Nhật Bản tự túc tất tần tật» (quản trị viên — đơn vị dịch vụ)",
+   "url": "https://www.facebook.com/groups/178111869258586/posts/2755388174864263/",
+   "access_status": "Accessible (qua ảnh chụp người dùng)",
+   "verified_at": "2026-11-05",
+   "validity_period": "Đăng khoảng 31/10/2026",
+   "source_type": "third_party",
+   "confidence": "Low",
+   "affected_cost_items": [],
+   "notes": "Ảnh chụp toàn trang do chủ dự án cung cấp 2026-11-05 (docs/budget/officials/, không đưa lên git; URL suy ra từ tên file vì ảnh không có thanh địa chỉ). Kinh nghiệm (không phải quy định): nộp hồ sơ trước ngày đi 1,5–2 tháng (đi giữa tháng 10/11 → nộp trong tháng 9); xét duyệt «khoảng 7 đến 10 ngày làm việc», cao điểm lá đỏ có thể lâu hơn; đặt lịch hẹn sớm; tránh vé/phòng không hoàn hủy trước khi có visa. Người đăng là đơn vị bán dịch vụ visa/tour."
+  }
+ ],
+ "items": [
+  {
+   "id": "VISA-FEE-SINGLE",
+   "phase": "visa",
+   "category": "visa_fee",
+   "item_name": "Lệ phí visa Nhật nhập cảnh 1 lần (lưu trú ngắn hạn)",
+   "description": "Lệ phí lãnh sự cho visa du lịch 1 lần, hộ chiếu phổ thông, áp dụng hồ sơ thụ lý 1/7/2026–31/3/2027 (tương đương 15.000 JPY). Đóng bằng tiền mặt VND.",
+   "currency": "VND",
+   "original_price_min": 2590000,
+   "original_price_max": 2590000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-40",
+   "source_name": "Đại sứ quán Nhật Bản tại Việt Nam — Lệ phí visa năm 2026",
+   "source_url": "https://www.vn.emb-japan.go.jp/itpr_ja/visanhapcanhnhatban.html",
+   "source_type": "official",
+   "verified_at": "2026-11-05",
+   "travel_date_or_period": "Hồ sơ thụ lý 1/7/2026–31/3/2027",
+   "conditions": "Hộ chiếu phổ thông Việt Nam. Nếu nộp hồ sơ từ 1/4/2027 trở đi, mức VND có thể được điều chỉnh lại (lệ phí VND điều chỉnh hàng năm từ 1/4).",
+   "confidence": "High",
+   "verification_status": "OFFICIAL_VERIFIED",
+   "requirement": "mandatory",
+   "notes": "Hai báo lớn (Znews, Tuổi Trẻ) cùng dẫn bảng phí của Đại sứ quán; mức JPY 15.000 được nhiều nguồn quốc tế xác nhận. Chưa đọc trực tiếp trang chính thức (403). VFS thu lệ phí ngay khi nộp và không hoàn (SRC-VISA-12). | 2026-11-05: xác nhận trên trang chính thức (ảnh chụp người dùng, trang ghi 2026/6/25; hồ sơ thụ lý 1/7/2026–31/3/2027). Hồ sơ cho chuyến 10–11/2027 sẽ nộp ~7–10/2027 → áp mức năm tài khóa 2027 (chưa công bố)."
+  },
+  {
+   "id": "VISA-FEE-SINGLE-HIST-2026Q2",
+   "phase": "visa",
+   "category": "visa_fee",
+   "item_name": "Lệ phí visa 1 lần – mức cũ 1/4–30/6/2026 (tham khảo)",
+   "description": "Mức đã bị thay thế từ 1/7/2026; giữ để so sánh với dữ liệu cũ/bài blog.",
+   "currency": "VND",
+   "original_price_min": 520000,
+   "original_price_max": 520000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-10",
+   "source_name": "Znews 28/3/2026 (dẫn Đại sứ quán)",
+   "source_url": "https://lifestyle.zingnews.vn/nhat-ban-tang-phi-visa-tu-14-post1638632.html",
+   "source_type": "news",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Hồ sơ nộp 1/4/2026–30/6/2026",
+   "conditions": "Không dùng cho chuyến đi mới.",
+   "confidence": "High",
+   "verification_status": "HISTORICAL",
+   "requirement": "optional",
+   "notes": "Nhiều blog/dịch vụ (Tân Văn Lang, ACC, VFS one-pager) vẫn ghi 520.000 – lỗi thời."
+  },
+  {
+   "id": "VISA-FEE-SINGLE-HIST-2025",
+   "phase": "visa",
+   "category": "visa_fee",
+   "item_name": "Lệ phí visa 1 lần – mức 1/4/2025–31/3/2026 (tham khảo)",
+   "description": "Bảng chính thức của TLSQ TP.HCM (bản lưu).",
+   "currency": "VND",
+   "original_price_min": 500000,
+   "original_price_max": 500000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-03",
+   "source_name": "TLSQ Nhật Bản tại TP.HCM – Bảng lệ phí lãnh sự",
+   "source_url": "https://web.archive.org/web/20250428173850/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/lephi.html",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Hồ sơ nộp 1/4/2025–31/3/2026",
+   "conditions": "Hết hiệu lực.",
+   "confidence": "High",
+   "verification_status": "HISTORICAL",
+   "requirement": "optional",
+   "notes": "Cùng bảng: nhiều lần 1.000.000; quá cảnh 120.000."
+  },
+  {
+   "id": "VISA-FEE-MULTIPLE",
+   "phase": "visa",
+   "category": "visa_fee",
+   "item_name": "Lệ phí visa Nhật 2 lần / nhiều lần",
+   "description": "Lệ phí lãnh sự visa 2 lần hoặc nhiều lần (tương đương 30.000 JPY), hồ sơ thụ lý 1/7/2026–31/3/2027. Chỉ cho người đủ điều kiện (đã đi Nhật trong 3 năm gần đây + đủ khả năng tài chính, hoặc có lịch sử đi G7, hoặc 'đủ năng lực kinh tế').",
+   "currency": "VND",
+   "original_price_min": 5170000,
+   "original_price_max": 5170000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-40",
+   "source_name": "Đại sứ quán Nhật Bản tại Việt Nam — Lệ phí visa năm 2026",
+   "source_url": "https://www.vn.emb-japan.go.jp/itpr_ja/visanhapcanhnhatban.html",
+   "source_type": "official",
+   "verified_at": "2026-11-05",
+   "travel_date_or_period": "Hồ sơ thụ lý 1/7/2026–31/3/2027",
+   "conditions": "Thay thế cho VISA-FEE-SINGLE nếu chọn visa nhiều lần; người lần đầu đi Nhật thường chỉ đủ điều kiện nhánh (c) 'đủ năng lực kinh tế' (không có ngưỡng công bố). Thời hạn lưu trú 15/30 ngày, hiệu lực tối đa 5 năm.",
+   "confidence": "High",
+   "verification_status": "OFFICIAL_VERIFIED",
+   "requirement": "optional",
+   "notes": "Mặc định mô hình dùng visa 1 lần; đây là phương án thay thế. | 2026-11-05: xác nhận trên trang chính thức (ảnh chụp người dùng, trang ghi 2026/6/25; hồ sơ thụ lý 1/7/2026–31/3/2027). Hồ sơ cho chuyến 10–11/2027 sẽ nộp ~7–10/2027 → áp mức năm tài khóa 2027 (chưa công bố)."
+  },
+  {
+   "id": "VISA-FEE-TRANSIT",
+   "phase": "visa",
+   "category": "visa_fee",
+   "item_name": "Lệ phí visa quá cảnh Nhật",
+   "description": "Trước 1/7/2026 là 120.000 VND. Từ 1/7/2026 nhiều nguồn cho biết Nhật bãi bỏ loại visa quá cảnh cho mọi quốc tịch (người quá cảnh phải xin visa lưu trú ngắn hạn). Chưa có xác nhận riêng từ Đại sứ quán Nhật tại Việt Nam.",
+   "currency": "VND",
+   "original_price_min": null,
+   "original_price_max": null,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-14",
+   "source_name": "Business Today 7/7/2026; snippet TLSQ Nhật tại San Francisco; mức cũ từ Znews 28/3/2026",
+   "source_url": "https://www.businesstoday.in/nri/visa/story/japan-raised-visa-fees-globally-from-july-1-but-indians-to-still-pay-just-rs-500-heres-why-541464-2026-07-07",
+   "source_type": "news",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Từ 1/7/2026",
+   "conditions": "Chỉ liên quan nếu Nhật là điểm quá cảnh sang nước thứ ba – KHÔNG áp dụng cho chuyến du lịch Nhật của mô hình.",
+   "confidence": "Low",
+   "verification_status": "UNVERIFIED",
+   "requirement": "conditional",
+   "notes": "Không dùng trong tổng chi phí."
+  },
+  {
+   "id": "VISA-FEE-VFS-SERVICE",
+   "phase": "visa",
+   "category": "visa_service_fee",
+   "item_name": "Phí dịch vụ VFS Global (Trung tâm tiếp nhận hồ sơ thị thực Nhật Bản)",
+   "description": "Phí xử lý hồ sơ của VFS Global – một trong các 'công ty ủy thác' được TLSQ TP.HCM chỉ định. Trả tiền mặt VND khi nộp, đã gồm thuế, không hoàn lại.",
+   "currency": "VND",
+   "original_price_min": 200000,
+   "original_price_max": 200000,
+   "unit": "per_application",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-11",
+   "source_name": "VFS Global – Thông tin visa Nhật Bản tại Việt Nam",
+   "source_url": "https://www.vfsglobal.com/one-pager/japan/vietnam/vietnamese/index.html",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Không ghi ngày hiệu lực (trang có bảng lệ phí visa lỗi thời)",
+   "conditions": "Áp dụng nếu nộp qua VFS. Nộp qua công ty ủy thác khác (Vietravel, Saigontourist, …) thì phí do công ty đó quyết định (xem VISA-FEE-AGENCY-OTHER). Không thể nộp trực tiếp tại TLSQ cho visa du lịch.",
+   "confidence": "Medium",
+   "verification_status": "OFFICIAL_VERIFIED",
+   "requirement": "mandatory",
+   "notes": "Trang VFS chưa cập nhật lệ phí visa sau 1/7/2026, nên mức 200.000 cũng có thể đã thay đổi – cần xác nhận khi đặt lịch. Tân Văn Lang (05/2026) cũng ghi 200.000 VNĐ/người. Một khoản phí bắt buộc cho kênh nộp (VFS hoặc đại lý) – mô hình nên chọn một kênh."
+  },
+  {
+   "id": "VISA-FEE-AGENCY-OTHER",
+   "phase": "visa",
+   "category": "visa_service_fee",
+   "item_name": "Phí dịch vụ công ty ủy thác khác (Vietravel, Saigontourist, Transviet, …)",
+   "description": "TLSQ TP.HCM chỉ nhận hồ sơ du lịch qua công ty ủy thác; mỗi công ty tự quyết định phí dịch vụ. Không tìm thấy biểu phí công khai.",
+   "currency": "VND",
+   "original_price_min": null,
+   "original_price_max": null,
+   "unit": "per_application",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-01",
+   "source_name": "TLSQ Nhật Bản tại TP.HCM",
+   "source_url": "https://web.archive.org/web/20250212115255/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/thithuc.html",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "2026",
+   "conditions": "Thay thế VISA-FEE-VFS-SERVICE nếu chọn công ty ủy thác khác.",
+   "confidence": "Low",
+   "verification_status": "UNAVAILABLE",
+   "requirement": "conditional",
+   "notes": "TLSQ: 'Khi sử dụng dịch vụ này sẽ phát sinh phí dịch vụ riêng được quyết định bởi các công ty trên'."
+  },
+  {
+   "id": "VISA-SVC-THIRDPARTY-TVL",
+   "phase": "visa",
+   "category": "visa_intermediary_fee",
+   "item_name": "Phí dịch vụ tư vấn visa trọn gói – Tân Văn Lang (bên thứ ba)",
+   "description": "Công ty dịch vụ visa quảng cáo gói tư vấn visa Nhật 'trọn gói chỉ 2tr5'. Không rõ có gồm lệ phí lãnh sự/VFS; giá công bố trước đợt tăng lệ phí 1/7/2026.",
+   "currency": "VND",
+   "original_price_min": 2500000,
+   "original_price_max": 2500000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-21",
+   "source_name": "Tân Văn Lang – Visa du lịch Nhật Bản 2026",
+   "source_url": "https://tanvanlang.com/visa-du-lich-nhat-ban/",
+   "source_type": "third_party",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Trang cập nhật 08/05/2026",
+   "conditions": "Tùy chọn; không bắt buộc. Cam kết 'hoàn phí LSQ nếu rớt' (chỉ lệ phí lãnh sự).",
+   "confidence": "Low",
+   "verification_status": "THIRD_PARTY_VERIFIED",
+   "requirement": "optional",
+   "notes": "THIRD_PARTY. Phải hỏi báo giá mới sau 1/7/2026."
+  },
+  {
+   "id": "VISA-SVC-THIRDPARTY-VNB",
+   "phase": "visa",
+   "category": "visa_intermediary_fee",
+   "item_name": "Phí dịch vụ visa du lịch – Vietnam Booking (bên thứ ba, cũ)",
+   "description": "Gói visa du lịch Nhật '~150 USD' (trang 2023). Trang sản phẩm hiện tại không có gói du lịch; visa công tác 1 lần 250 USD.",
+   "currency": "USD",
+   "original_price_min": 150,
+   "original_price_max": 150,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-22",
+   "source_name": "Vietnam Booking – Làm visa đi Nhật hết bao nhiêu tiền",
+   "source_url": "https://www.vietnambooking.com/visa/faqs-visa/lam-visa-di-nhat-het-bao-nhieu-tien.html",
+   "source_type": "third_party",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Trang 28/02/2023 – lỗi thời",
+   "conditions": "Tùy chọn. Không rõ có gồm lệ phí lãnh sự.",
+   "confidence": "Low",
+   "verification_status": "HISTORICAL",
+   "requirement": "optional",
+   "notes": "THIRD_PARTY. Cùng công ty bán 'Dịch vụ chứng minh tài chính' 92 USD (SRC-VISA-23) – KHÔNG khuyến nghị; rủi ro bị coi là khai không đúng sự thật."
+  },
+  {
+   "id": "VISA-PHOTO",
+   "phase": "visa",
+   "category": "visa_paperwork",
+   "item_name": "Ảnh visa 3,5 × 4,5 cm (chụp trong 6 tháng)",
+   "description": "1 ảnh theo danh mục TLSQ TP.HCM ('Hình 4.5cm×3.5cm') và VFS ('3,5cm x 4,5cm'). LƯU Ý: không phải 45×45 mm như một số blog ghi.",
+   "currency": "VND",
+   "original_price_min": 30000,
+   "original_price_max": 150000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-25",
+   "source_name": "Toplist.vn – tiệm chụp ảnh thẻ TP.HCM (đối chiếu Vietnam Booking 50.000–150.000/bộ, SRC-VISA-26)",
+   "source_url": "https://toplist.vn/top-list/tiem-chup-anh-the-lay-ngay-dep-nhat-tphcm-15652.htm",
+   "source_type": "blog",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Không ghi ngày",
+   "conditions": "Giá theo bộ ảnh; ví dụ Mắt Vàng Studio 55.000–75.000 đ, chụp tự động ~60.000 đ (ảnh in).",
+   "confidence": "Low",
+   "verification_status": "THIRD_PARTY_VERIFIED",
+   "requirement": "mandatory",
+   "notes": "Kích thước chính thức lấy từ SRC-VISA-02 và SRC-VISA-11."
+  },
+  {
+   "id": "VISA-PHOTOCOPY",
+   "phase": "visa",
+   "category": "visa_paperwork",
+   "item_name": "Photocopy / in ấn hồ sơ (hộ chiếu, đơn, lịch trình, vé, giấy tờ tài chính, quan hệ)",
+   "description": "Danh mục yêu cầu bản copy trang nhân thân hộ chiếu, bản copy sổ tiết kiệm, in lịch trình và xác nhận đặt chỗ. Hồ sơ nộp không trả lại nên cần copy cho giấy tờ gốc muốn giữ.",
+   "currency": "VND",
+   "original_price_min": null,
+   "original_price_max": null,
+   "unit": "per_application",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-02",
+   "source_name": "TLSQ Nhật Bản tại TP.HCM – danh mục hồ sơ du lịch",
+   "source_url": "https://web.archive.org/web/20260418232415/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/visa_dulich_tutuc.html",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "2026",
+   "conditions": "Khoảng 10–20 trang/người (ước lượng số trang, không phải giá).",
+   "confidence": "Low",
+   "verification_status": "UNVERIFIED",
+   "requirement": "mandatory",
+   "notes": "Không tìm được nguồn giá photocopy tại TP.HCM; người dùng tự điền."
+  },
+  {
+   "id": "VISA-BANK-CONFIRM",
+   "phase": "visa",
+   "category": "visa_paperwork",
+   "item_name": "Phí ngân hàng cấp giấy xác nhận số dư / đóng dấu bản copy sổ tiết kiệm",
+   "description": "Nếu chọn chứng minh bằng 'Giấy xác nhận số dư tiền gửi có kỳ hạn' hoặc 'bản copy sổ tiết kiệm có dấu xác nhận của ngân hàng'. Ví dụ Techcombank: 50.000 đ bản đầu, 10.000 đ mỗi bản tiếp theo.",
+   "currency": "VND",
+   "original_price_min": 50000,
+   "original_price_max": 50000,
+   "unit": "per_application",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-28",
+   "source_name": "Techcombank – Biểu phí dịch vụ tiền gửi tiết kiệm (mục CN20605)",
+   "source_url": "https://techcombank.com/content/dam/techcombank/public-site/documents/techcombank-bieu-phi-dich-vu-tien-gui-tiet-kiem-kh-thuong.pdf",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Không rõ ngày hiệu lực biểu phí",
+   "conditions": "Chỉ khi dùng sổ tiết kiệm/tiền gửi có kỳ hạn. Nếu dùng sao kê tài khoản lương 6 tháng, phí sao kê tùy ngân hàng (chưa tra). Mức chỉ đúng cho Techcombank.",
+   "confidence": "Medium",
+   "verification_status": "OFFICIAL_VERIFIED",
+   "requirement": "conditional",
+   "notes": "Ngân hàng khác: phải tự tra biểu phí."
+  },
+  {
+   "id": "VISA-CERTIFIED-COPY",
+   "phase": "visa",
+   "category": "visa_paperwork",
+   "item_name": "Chứng thực bản sao (sao y) – chỉ khi cần",
+   "description": "Danh mục chính thức KHÔNG yêu cầu công chứng/chứng thực; bản copy sổ tiết kiệm cần dấu của NGÂN HÀNG, không phải công chứng. Chỉ phát sinh nếu công ty ủy thác/VFS yêu cầu riêng hoặc người dùng muốn nộp bản sao thay cho bản gốc (ví dụ giấy khai sinh/kết hôn).",
+   "currency": "VND",
+   "original_price_min": 2000,
+   "original_price_max": 2000,
+   "unit": "per_page",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-27",
+   "source_name": "Cổng Bộ Tài chính – hỏi đáp (Thông tư 226/2016/TT-BTC)",
+   "source_url": "https://portal.mof.gov.vn/hoidapcstc/home/cthoidap/163540",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Trả lời 10/07/2026",
+   "conditions": "Tại UBND cấp xã/Phòng Tư pháp. Văn phòng công chứng tư có thể thu thêm phí dịch vụ (chưa tra). Mức từ trang 3 (1.000 đ) và trần 200.000 đ/bản chỉ thấy ở nguồn tổng hợp.",
+   "confidence": "Medium",
+   "verification_status": "OFFICIAL_VERIFIED",
+   "requirement": "optional",
+   "notes": "Đơn vị tính theo trang; số trang phụ thuộc giấy tờ."
+  },
+  {
+   "id": "VISA-TRANSLATION",
+   "phase": "visa",
+   "category": "visa_paperwork",
+   "item_name": "Dịch thuật giấy tờ",
+   "description": "Danh mục chính thức của TLSQ TP.HCM không yêu cầu dịch giấy tờ tiếng Việt (sao kê, sổ tiết kiệm, khai sinh). Đơn xin visa và lịch trình dùng mẫu tiếng Anh/Nhật. Một số blog khuyên dịch – đó là kinh nghiệm, không phải quy định.",
+   "currency": "VND",
+   "original_price_min": null,
+   "original_price_max": null,
+   "unit": "per_page",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-02",
+   "source_name": "TLSQ Nhật Bản tại TP.HCM – danh mục hồ sơ du lịch",
+   "source_url": "https://web.archive.org/web/20260418232415/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/visa_dulich_tutuc.html",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "2026",
+   "conditions": "Chỉ khi công ty ủy thác yêu cầu.",
+   "confidence": "Medium",
+   "verification_status": "UNVERIFIED",
+   "requirement": "optional",
+   "notes": "Không tra giá dịch thuật vì không bắt buộc."
+  },
+  {
+   "id": "VISA-COURIER",
+   "phase": "visa",
+   "category": "visa_paperwork",
+   "item_name": "Chuyển phát trả hộ chiếu (VFS – dịch vụ bổ trợ)",
+   "description": "VFS có dịch vụ chuyển phát với 'mức phí riêng biệt' nhưng không tìm thấy giá VND cho visa Nhật tại Việt Nam (trang VFS Nhật–Việt Nam không liệt kê; giá ¥2,995 là của VFS tại Nhật, không áp dụng).",
+   "currency": "VND",
+   "original_price_min": 25000,
+   "original_price_max": 50000,
+   "unit": "per_application",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-48",
+   "source_name": "VISANA — bài viết VFS Global (22/11/2024)",
+   "source_url": "https://visana.vn/vfs-global",
+   "source_type": "third_party",
+   "verified_at": "2026-11-05",
+   "travel_date_or_period": "2026",
+   "conditions": "Tùy chọn; thay cho việc tự đến nhận kết quả.",
+   "confidence": "Low",
+   "verification_status": "THIRD_PARTY_VERIFIED",
+   "requirement": "optional",
+   "notes": "Hỏi VFS khi đặt lịch. | 2026-11-05: bảng giá VFS chung (không riêng Nhật, 2024): nội thành 25.000, ngoại thành 50.000; SMS 83.000."
+  },
+  {
+   "id": "VISA-TRAVEL-SUBMIT",
+   "phase": "visa",
+   "category": "visa_logistics",
+   "item_name": "Đi lại nộp hồ sơ và nhận kết quả (2 lượt) trong TP.HCM",
+   "description": "Tối thiểu 2 lượt đến VFS TP.HCM (Tòa nhà Resco, 94-96 Nguyễn Du, Q.1 – theo nguồn bên thứ ba) hoặc văn phòng công ty ủy thác: nộp hồ sơ + nhận kết quả. Giá phụ thuộc phương tiện và quãng đường.",
+   "currency": "VND",
+   "original_price_min": null,
+   "original_price_max": null,
+   "unit": "per_trip",
+   "quantity": 2,
+   "party_size": null,
+   "shared_or_individual": "shared",
+   "source_id": null,
+   "source_name": "Không có nguồn – placeholder mô hình",
+   "source_url": null,
+   "source_type": null,
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Trước chuyến đi 3 tháng–2 tuần",
+   "conditions": "Đương đơn phải là người nộp (TLSQ: 'Người xin visa phải là đương đơn'); kiểm tra VFS có cho nộp hộ người thân không.",
+   "confidence": "Low",
+   "verification_status": "ASSUMPTION",
+   "requirement": "mandatory",
+   "notes": "Người dùng tự điền chi phí Grab/xăng xe; không có số liệu nguồn."
+  },
+  {
+   "id": "JP-TOURIST-TAX",
+   "phase": "departure_japan",
+   "category": "tax",
+   "item_name": "Thuế khách du lịch quốc tế Nhật Bản (国際観光旅客税 – thuế xuất cảnh)",
+   "description": "3.000 JPY cho mỗi lần xuất cảnh khỏi Nhật, áp dụng từ 1/7/2026 (trước đó 1.000 JPY). Thường đã cộng sẵn vào giá vé máy bay khi mua.",
+   "currency": "JPY",
+   "original_price_min": 3000,
+   "original_price_max": 3000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-16",
+   "source_name": "国税庁 – 国際観光旅客税; đối chiếu Japan Customs (SRC-VISA-17), JNTO (SRC-VISA-19)",
+   "source_url": "https://www.nta.go.jp/publication/pamph/kansetsu/kanko/index.htm",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Xuất cảnh từ 1/7/2026",
+   "conditions": "Hợp đồng vận chuyển ký (vé xuất) trước 1/7/2026 vẫn 1.000 JPY. Miễn: trẻ dưới 2 tuổi; hành khách nối chuyến rời Nhật trong 24 giờ sau khi đến.",
+   "confidence": "High",
+   "verification_status": "OFFICIAL_VERIFIED",
+   "requirement": "mandatory",
+   "notes": "Để tránh tính trùng: nếu giá vé máy bay trong mô hình đã gồm thuế/phí, KHÔNG cộng riêng khoản này – chỉ dùng để kiểm tra breakdown thuế của vé."
+  },
+  {
+   "id": "JP-VJW",
+   "phase": "arrival_japan",
+   "category": "entry_procedure",
+   "item_name": "Visit Japan Web (khai nhập cảnh/hải quan trực tuyến)",
+   "description": "Dịch vụ chính thức của Chính phủ Nhật, miễn phí. Cảnh giác trang giả thu phí tạo mã QR.",
+   "currency": "JPY",
+   "original_price_min": 0,
+   "original_price_max": 0,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-18",
+   "source_name": "Japan Customs – cảnh báo trang giả Visit Japan Web",
+   "source_url": "https://www.customs.go.jp/english/news/20260528e.html",
+   "source_type": "official",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "2026",
+   "conditions": "Không bắt buộc (vẫn dùng được tờ khai giấy), khuyến nghị dùng.",
+   "confidence": "High",
+   "verification_status": "OFFICIAL_VERIFIED",
+   "requirement": "recommended",
+   "notes": "Giá 0 là giá thật đã xác minh ('available free of charge'), không phải giá giữ chỗ."
+  },
+  {
+   "id": "JP-JESTA",
+   "phase": "pre_departure",
+   "category": "entry_procedure",
+   "item_name": "JESTA (cấp phép du lịch điện tử Nhật Bản)",
+   "description": "Chưa triển khai; dự kiến năm tài khóa 2028 và chỉ cho công dân nước được miễn visa. Người mang hộ chiếu Việt Nam (cần visa) không thuộc diện JESTA.",
+   "currency": "JPY",
+   "original_price_min": null,
+   "original_price_max": null,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-20",
+   "source_name": "Time Out Tokyo / snippet tin tức",
+   "source_url": "https://www.timeout.com/tokyo/news/japan-moves-to-implement-new-pre-travel-jesta-authorisation-system-from-2028-031726",
+   "source_type": "news",
+   "verified_at": "2026-11-04",
+   "travel_date_or_period": "Không áp dụng cho chuyến 2026–2027",
+   "conditions": "Chỉ liên quan nếu thành viên đoàn mang hộ chiếu miễn visa và đi sau khi JESTA vận hành.",
+   "confidence": "Medium",
+   "verification_status": "UNAVAILABLE",
+   "requirement": "conditional",
+   "notes": "Phí chưa công bố."
+  },
+  {
+   "id": "VISA-SVC-THIRDPARTY-VISANA",
+   "phase": "visa",
+   "category": "visa_intermediary_fee",
+   "item_name": "Dịch vụ visa Nhật trọn gói – Visana, miền Nam, 1 lần (gồm lệ phí lãnh sự + VAT 8%)",
+   "description": "Giá trọn gói công bố; phần dịch vụ = 5.940.000 − lệ phí lãnh sự 2.590.000 = 3.350.000đ (đã gồm VAT).",
+   "currency": "VND",
+   "original_price_min": 5940000,
+   "original_price_max": 5940000,
+   "unit": "per_person",
+   "quantity": 1,
+   "party_size": null,
+   "shared_or_individual": "individual",
+   "source_id": "SRC-VISA-47",
+   "source_name": "VISANA — dịch vụ visa Nhật Bản",
+   "source_url": "https://visana.vn/dich-vu-visa-nhat-ban",
+   "source_type": "third_party",
+   "verified_at": "2026-11-05",
+   "travel_date_or_period": "công bố tại thời điểm 11/2026 (sau đợt tăng lệ phí 1/7/2026)",
+   "conditions": "không gồm phí xử lý khẩn; miền Bắc 4.960.000",
+   "confidence": "Medium",
+   "verification_status": "THIRD_PARTY_VERIFIED",
+   "requirement": "optional",
+   "notes": "Từ ảnh chụp người dùng cung cấp. Miền Nam đắt hơn miền Bắc 980.000đ."
+  }
+ ],
+ "rules": [
+  {
+   "id": "RULE-VISA-01",
+   "question": "Người Việt cư trú tại TP.HCM nộp hồ sơ visa du lịch tự túc ở đâu? Có nộp trực tiếp tại Tổng Lãnh sự quán được không?",
+   "answer": "Không nộp trực tiếp được. TLSQ TP.HCM ghi 'Cửa sổ tiếp nhận và trả kết quả: tại Các công ty ủy thác và Các công ty du lịch chỉ định (tour trọn gói)'; chỉ vợ/chồng/con người Nhật hoặc người vĩnh trú được nộp tại cửa sổ TLSQ. Danh sách công ty ủy thác (bản 11/2024) gồm 12 đơn vị, trong đó có VFS GLOBAL, Vietravel, Saigontourist, Transviet, JTB-TNT…; PDF ghi 'Không tiếp nhận hồ sơ cá nhân tại Tổng Lãnh sự quán Nhật Bản'. Phạm vi TLSQ TP.HCM: từ Đắk Lắk, Phú Yên trở vào Nam. Có thể nộp trước ngày nhập cảnh tối đa 3 tháng.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-01",
+    "SRC-VISA-07",
+    "SRC-VISA-11"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-02",
+   "question": "Có thể xin JAPAN eVISA khi đi du lịch tự túc từ Việt Nam không?",
+   "answer": "Theo MOFA (chỉ đọc được snippet), eVISA cho người Việt cư trú tại Việt Nam áp dụng cho người 'participate in a packaged tour organized by designated travel agencies', thời gian lưu trú 15 ngày, chỉ hộ chiếu phổ thông. Không tìm thấy thông báo chính thức mở eVISA cho khách tự túc. Mô hình mặc định: visa dán (sticker) nộp qua VFS/công ty ủy thác.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-13",
+    "SRC-VISA-06"
+   ],
+   "verification_status": "UNVERIFIED"
+  },
+  {
+   "id": "RULE-VISA-03",
+   "question": "Thời gian xét duyệt chính thức là bao lâu?",
+   "answer": "TLSQ TP.HCM: 'ít nhất là 05 ngày làm việc kể từ ngày Tổng Lãnh sự quán Nhật Bản thụ lý hồ sơ' (ví dụ: sáng thứ Hai nộp → chiều thứ Hai tuần sau có kết quả). VFS: 5 ngày làm việc không kể ngày nộp tại TP.HCM, nhưng phần tổng quan lại ghi 'tối thiểu 9 ngày làm việc'. Có thể kéo dài nếu phỏng vấn/bổ sung/chuyển về MOFA; cao điểm cuối 2–đầu 4 và cuối 9–cuối 10. Không xét cấp nhanh (trừ nhân đạo).",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-01",
+    "SRC-VISA-11"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-04",
+   "question": "Bị từ chối visa có được hoàn lệ phí không? Có được nộp lại ngay không?",
+   "answer": "VFS Việt Nam: lệ phí visa và phí dịch vụ trả tiền mặt khi nộp; 'All fees are non-refundable' / 'Tất cả các phí dịch vụ đều không được hoàn trả'. TLSQ TP.HCM: bị từ chối thì trong 06 tháng không được nộp lại cùng mục đích; không trả lời lý do từ chối. Lưu ý: một số bài cũ nói nộp tại Đại sứ quán thì 'đóng lệ phí khi có kết quả', và Tân Văn Lang hứa 'hoàn phí LSQ' – đó là cam kết của công ty, không phải quy định chính thức; VFS Nhật ở nước khác (Mông Cổ, Ấn Độ) có hoàn lệ phí visa khi bị từ chối, nhưng trang VFS Việt Nam ghi không hoàn.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-12",
+    "SRC-VISA-11",
+    "SRC-VISA-01",
+    "SRC-VISA-21"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-Q1",
+   "question": "(Q1) Có mức số dư tiết kiệm tối thiểu chính thức không (ví dụ 100 triệu đồng)?",
+   "answer": "KHÔNG. Danh mục chính thức của TLSQ TP.HCM chỉ yêu cầu 'Hồ sơ chứng minh khả năng chi trả chuyến đi (01 trong các giấy tờ sau)', không nêu con số tối thiểu. Visa nhiều lần cũng chỉ ghi 'đủ khả năng chi trả'/'đủ năng lực kinh tế', không có ngưỡng. Các con số 5.000 USD, 100–120 triệu, 200 triệu đồng chỉ xuất hiện trên blog/dịch vụ (Vietnam Airlines guide, Mytour, Vietnam Booking) – là kinh nghiệm, không phải quy định, và không có nguồn chính thức nào nói 100 triệu đồng bảo đảm hay giúp đậu visa. Hợp lý là số dư/thu nhập cần tương xứng với chi phí chuyến đi đã kê khai (suy luận, không phải quy định).",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-02",
+    "SRC-VISA-04"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-Q2",
+   "question": "(Q2) Có thời gian gửi tiết kiệm/giữ tiền bắt buộc không?",
+   "answer": "Không có thời gian gửi tối thiểu trong danh mục chính thức. Quy định chỉ yêu cầu giấy xác nhận tiền gửi có kỳ hạn 'ghi rõ ngày gửi, kỳ hạn, ngày cấp' (tức cơ quan xét duyệt sẽ thấy ngày gửi) và, nếu dùng sao kê, là 'sao kê giao dịch tài khoản trả lương 6 tháng gần nhất'. Yêu cầu 'gửi ít nhất 3 tháng' là kinh nghiệm của blog/dịch vụ, không phải quy định.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-02"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-Q3",
+   "question": "(Q3) Sổ tiết kiệm, xác nhận số dư, sao kê tài khoản và giấy thu nhập có thay thế cho nhau được không?",
+   "answer": "Có – theo danh mục du lịch tự túc chỉ cần MỘT trong bốn loại: (a) sao kê giao dịch tài khoản TRẢ LƯƠNG 6 tháng gần nhất; (b) giấy xác nhận số dư tiền gửi CÓ KỲ HẠN (ghi ngày gửi, kỳ hạn, ngày cấp); (c) sổ tiết kiệm có kỳ hạn (xuất trình bản gốc, nộp bản copy có dấu xác nhận ghi ngày của ngân hàng); (d) giấy chứng nhận thu nhập do cơ quan thẩm quyền cấp. Lưu ý: 'xác nhận số dư tài khoản thanh toán' (không kỳ hạn) KHÔNG được nêu tên trong danh mục du lịch tự túc – chỉ sao kê tài khoản lương; danh mục visa nhiều lần dùng cụm rộng hơn 'Giấy xác nhận số dư tiền gửi ngân hàng'. Nếu người khác chi trả: thêm giấy tờ nhân thân người chi trả và giấy tờ chứng minh quan hệ.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-02",
+    "SRC-VISA-04"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-Q4",
+   "question": "(Q4) Có quy định chính thức về hạn mức thẻ tín dụng không?",
+   "answer": "Không tìm thấy. Danh mục chính thức (du lịch tự túc, nhiều lần) không nhắc đến thẻ tín dụng hay hạn mức tín dụng như một loại giấy tờ chứng minh tài chính. Hạn mức tín dụng là khoản vay có thể dùng, không phải tài sản của người xin visa.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-02",
+    "SRC-VISA-04"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-Q5",
+   "question": "(Q5) Có quy định chính thức về dư nợ thẻ tín dụng không?",
+   "answer": "Không tìm thấy quy định chính thức nào về dư nợ thẻ tín dụng. Dư nợ tín dụng là nghĩa vụ trả nợ, không được tính là lợi thế hay bằng chứng tài chính trong mô hình.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-02"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-Q6",
+   "question": "(Q6) Điều gì là quy định chính thức, điều gì chỉ là kinh nghiệm của đại lý/blog?",
+   "answer": "CHÍNH THỨC (TLSQ TP.HCM): hộ chiếu + copy; đơn; 1 ảnh 4,5×3,5 cm trong 6 tháng; 1 trong 4 loại giấy chứng minh tài chính (Q3); lịch trình từng ngày; xác nhận đặt chỗ máy bay (không mua vé trước khi có visa); giấy tờ quan hệ người đi cùng; nộp qua công ty ủy thác/VFS; tối thiểu 5 ngày làm việc; từ chối = chờ 6 tháng. KINH NGHIỆM (không chính thức): số dư 5.000 USD/100–200 triệu; gửi ≥3 tháng; bắt buộc giấy xác nhận công việc/đơn nghỉ phép cho visa 1 lần (danh mục du lịch tự túc KHÔNG yêu cầu; chỉ visa nhiều lần yêu cầu 'Giấy chứng nhận công việc'); dịch thuật/công chứng; ảnh 45×45 mm (sai so với quy định); 'tỷ lệ đậu 98,9%'; dịch vụ 'chứng minh tài chính' hộ (rủi ro – TLSQ 'xử lý nghiêm trường hợp xin visa không đúng sự thật').",
+   "official": false,
+   "source_ids": [
+    "SRC-VISA-02",
+    "SRC-VISA-01",
+    "SRC-VISA-04",
+    "SRC-VISA-26",
+    "SRC-VISA-23"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-05",
+   "question": "Có cần giấy xác nhận công việc, đơn xin nghỉ phép, sổ hộ khẩu/căn cước cho visa du lịch 1 lần không?",
+   "answer": "Danh mục du lịch tự túc của TLSQ TP.HCM (bản 2024/6/3, còn trên trang tháng 4/2026) KHÔNG liệt kê giấy xác nhận công việc, đơn nghỉ phép hay sổ hộ khẩu/căn cước. Visa nhiều lần thì yêu cầu 'Giấy chứng nhận công việc' và bản giải trình. Công ty ủy thác có thể yêu cầu thêm – đó là yêu cầu của công ty, cần hỏi trực tiếp.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-02",
+    "SRC-VISA-04"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-06",
+   "question": "Ảnh visa kích thước bao nhiêu?",
+   "answer": "4,5 cm (cao) × 3,5 cm (rộng), chụp trong vòng 6 tháng (TLSQ TP.HCM 'Hình 4.5cm×3.5cm'; VFS '3,5cm x 4,5cm'). Thông tin 45×45 mm trên một số blog là không khớp với quy định.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-02",
+    "SRC-VISA-11",
+    "SRC-VISA-26"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-07",
+   "question": "Trường hợp không phải hộ chiếu Việt Nam / không phải visa 1 lần thì thay đổi gì?",
+   "answer": "(1) Hộ chiếu miễn visa Nhật (ví dụ Singapore, Malaysia, Brunei, Thái Lan, Indonesia có đăng ký… – danh sách cần tra MOFA, chưa xác minh trong lần nghiên cứu này): không mất lệ phí visa/VFS, nhưng từ khoảng năm tài khóa 2028 có thể phải đăng ký JESTA. (2) Người nước ngoài đang du lịch ngắn hạn tại Việt Nam: VFS ghi 'không thể nộp hồ sơ xin thị thực Nhật Bản tại đây'; người Indonesia/Philippines muốn nộp tại TLSQ phải có giấy tờ cư trú dài hạn tại VN. (3) Visa nhiều lần: 5.170.000 VND, cần đáp ứng điều kiện (đã đi Nhật trong 3 năm, lịch sử G7, hoặc đủ năng lực kinh tế) và thêm giấy chứng nhận công việc + giải trình. (4) Tour trọn gói của công ty chỉ định: lược bỏ chứng minh tài chính, có thể dùng eVISA, lưu trú ≤15 ngày, không tự đặt khách sạn. (5) Cư trú từ Gia Lai/Bình Định trở ra Bắc: nộp theo khu vực Đại sứ quán Hà Nội hoặc TLSQ Đà Nẵng.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-01",
+    "SRC-VISA-04",
+    "SRC-VISA-06",
+    "SRC-VISA-11",
+    "SRC-VISA-13"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-08",
+   "question": "Thuế xuất cảnh Nhật 2026 là bao nhiêu và đã nằm trong giá vé chưa?",
+   "answer": "3.000 JPY/lần xuất cảnh từ 1/7/2026 (trước đó 1.000 JPY); hợp đồng vận chuyển ký trước 1/7/2026 vẫn 1.000 JPY (観光庁 diễn đạt là vé xuất đến 30/6/2026). Hãng bay thu hộ, 'In the vast majority of cases ... automatically factored into passengers' return ticket'. Miễn: trẻ dưới 2 tuổi, khách nối chuyến rời Nhật trong 24 giờ.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-16",
+    "SRC-VISA-17",
+    "SRC-VISA-19",
+    "SRC-VISA-38"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-09",
+   "question": "Thành viên mang hộ chiếu Đức có cần visa Nhật không?",
+   "answer": "Không cần visa cho chuyến du lịch ngắn hạn: Đức nằm trong danh sách 74 nước/vùng miễn visa của MOFA, được cấp lưu trú 90 ngày khi nhập cảnh (Note 8: có thể gia hạn tới 6 tháng). Không mất lệ phí visa / phí VFS. Cần hộ chiếu còn hạn suốt thời gian lưu trú và vé khứ hồi. Lưu ý: hệ thống khai báo trước JESTA dự kiến từ khoảng năm tài khóa 2028 — chưa áp dụng cho chuyến 11/2027 theo thông tin hiện có (chưa xác minh).",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-39"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-10",
+   "question": "Nhóm 3–4 người là bạn bè (1 người hộ chiếu Đức) nộp visa thế nào?",
+   "answer": "Mỗi người hộ chiếu VN nộp một bộ hồ sơ riêng nhưng nộp cùng nhau như một nhóm: đánh số thứ tự (1), (2), (3)… ở góc trên bên phải tờ khai và mọi giấy tờ (số dư, vé, lịch trình); nhóm từ 3 người trở lên phải kèm sơ đồ thể hiện quan hệ giữa những người xin visa; quan hệ bạn bè chứng minh bằng ảnh chụp chung nhìn rõ mặt, không kính râm/mũ (không cần đủ mọi người trong 1 ảnh). Nếu đi cùng người không xin visa (người bạn hộ chiếu Đức) thì lịch trình nên thể hiện và chứng minh quan hệ với người đó. Sắp xếp và đánh số toàn bộ hồ sơ trước khi nộp.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-41",
+    "SRC-VISA-42"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-11",
+   "question": "Giấy tờ phải mới đến mức nào? Khi nào nộp được?",
+   "answer": "Mọi giấy tờ trong hồ sơ phải được cấp trong vòng 3 tháng tính đến ngày nộp (ĐSQ, chú ý 8); ảnh 4,5 × 3,5 cm chụp trong 6 tháng (TLSQ TP.HCM). Nộp sớm nhất 3 tháng trước ngày nhập cảnh; visa 1 lần hiệu lực 3 tháng kể từ ngày cấp. Thời gian xét: tối thiểu 5 ngày làm việc (TLSQ TP.HCM, qua công ty ủy thác) / 6 ngày làm việc tại ĐSQ Hà Nội từ 1/2/2024; có thể vài tuần nếu yêu cầu bổ sung hoặc phỏng vấn; không xét cấp sớm. ĐSQ khuyến cáo chỉ mua vé máy bay sau khi có visa (hồ sơ dùng bản in giữ chỗ / hành trình bay).",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-01",
+    "SRC-VISA-41",
+    "SRC-VISA-42",
+    "SRC-VISA-44"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-12",
+   "question": "Lịch trình nộp kèm hồ sơ phải chi tiết đến mức nào?",
+   "answer": "Theo từng ngày: ngày giờ đến/về, số hiệu chuyến bay, sân bay nhập/xuất cảnh, địa điểm và hoạt động cụ thể (không ghi chung chung «Tokyo», «Kyoto»), nơi ở có tên, địa chỉ, số điện thoại khách sạn. Các ngày cùng hoạt động có thể gộp «từ ngày … đến ngày …». Có mẫu PDF Travel Itinerary / Itinerary in Japan (cột Date · Activity Plan · Contact · Accommodation).",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-41",
+    "SRC-VISA-42",
+    "SRC-VISA-45"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "id": "RULE-VISA-13",
+   "question": "Bản photocopy / ảnh có bị coi là giả mạo không?",
+   "answer": "ĐSQ cảnh báo giấy tờ photocopy «có thể bị coi là giả mạo nếu như các giấy tờ này sử dụng xử lí bằng AI và phông chữ bị lỗi»; hồ sơ có chỉnh sửa ảnh sẽ không được tiếp nhận; nộp giấy tờ giả mạo hoặc khai sai sự thật sẽ bị từ chối. → Không dùng dịch vụ «làm đẹp» sao kê / chứng minh tài chính.",
+   "official": true,
+   "source_ids": [
+    "SRC-VISA-42",
+    "SRC-VISA-44"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  }
+ ],
+ "transit": [
+  {
+   "hub": "HAN",
+   "rule_for_vn_passport": "Chặng nội địa SGN–HAN rồi bay quốc tế từ HAN: công dân Việt Nam không cần visa. Thủ tục xuất cảnh làm tại HAN (nhà ga quốc tế T2); cần chuyển nhà ga nội địa T1 → T2 và thời gian nối chuyến đủ dài nếu vé riêng.",
+   "requires_visa_if": "Không bao giờ (với hộ chiếu Việt Nam).",
+   "source_ids": [],
+   "verification_status": "DERIVED_ESTIMATE"
+  },
+  {
+   "hub": "TPE",
+   "rule_for_vn_passport": "Quá cảnh airside tại Taoyuan (không qua cửa nhập cảnh) theo thông lệ không cần giấy phép (chưa tìm được trang chính thức nói rõ). Nếu phải nhập cảnh Đài Loan (vé tách/self-transfer phải lấy hành lý, ngủ khách sạn ngoài sân bay): công dân Việt Nam có thể xin TAC online nếu có visa Nhật còn hiệu lực hoặc hết hạn <10 năm; TAC hiệu lực 90 ngày, lưu trú 30 ngày/lần. Snippet NIA: dùng visa Nhật thì phải xuất trình bằng chứng đã nhập cảnh Nhật HOẶC vé đi Nhật đã xác nhận.",
+   "requires_visa_if": "Đổi sân bay TSA (Songshan) ↔ TPE (Taoyuan): hai sân bay khác nhau nên BẮT BUỘC nhập cảnh Đài Loan (suy luận cấu trúc) → cần TAC (khi có visa Nhật hợp lệ) hoặc visa Đài Loan; cũng cần khi vé tách phải check-in lại hoặc ngủ qua đêm ngoài khu quá cảnh.",
+   "source_ids": [
+    "SRC-VISA-29",
+    "SRC-VISA-30"
+   ],
+   "verification_status": "UNVERIFIED"
+  },
+  {
+   "hub": "HKG",
+   "rule_for_vn_passport": "Người Việt hộ chiếu phổ thông cần visa để vào Hồng Kông, NGOẠI TRỪ quá cảnh trực tiếp bằng đường hàng không và không rời khu quá cảnh sân bay (Việt Nam không thuộc nhóm '*' cần visa cả khi airside).",
+   "requires_visa_if": "Rời khu quá cảnh (vé tách phải lấy hành lý/check-in lại, ngủ khách sạn ngoài sân bay, đi chơi trong layover) → cần visa thăm/quá cảnh Hồng Kông (từ 25/10/2023 có visa nhiều lần 24 tháng cho người đủ điều kiện).",
+   "source_ids": [
+    "SRC-VISA-31",
+    "SRC-VISA-32"
+   ],
+   "verification_status": "OFFICIAL_VERIFIED"
+  },
+  {
+   "hub": "PEK",
+   "rule_for_vn_passport": "Từ thông báo 20/8/2026, Việt Nam được thêm vào chính sách miễn visa quá cảnh 240 giờ của Trung Quốc (57 nước, 65 cửa khẩu chỉ định): cần giấy tờ còn hạn ≥3 tháng và vé đi tiếp tới nước/vùng THỨ BA có ghế xác nhận trong 240 giờ (ví dụ SGN→PEK→Tokyo hợp lệ; SGN→PEK→SGN không hợp lệ). Quá cảnh airside nối chuyến quốc tế–quốc tế thường không cần visa (chưa đọc trang NIA Trung Quốc về quy định 24 giờ).",
+   "requires_visa_if": "Không đi nước thứ ba, quá 240 giờ, hoặc sân bay nhập cảnh không thuộc danh sách cửa khẩu chỉ định (chưa xác nhận PEK có trong danh sách – rất có thể có nhưng UNVERIFIED); cần kiểm tra hãng bay có chấp nhận và biên phòng quyết định cuối cùng.",
+   "source_ids": [
+    "SRC-VISA-33"
+   ],
+   "verification_status": "UNVERIFIED"
+  },
+  {
+   "hub": "ICN",
+   "rule_for_vn_passport": "Quá cảnh airside tại Incheon (không nhập cảnh) theo thông lệ không cần visa (chưa đọc trang chính thức về airside). Chương trình miễn visa nhập cảnh khi quá cảnh 30 ngày yêu cầu visa/thường trú của Canada, Mỹ, Úc, New Zealand hoặc nước châu Âu – visa Nhật KHÔNG đủ điều kiện. Chương trình Incheon transit tour có điều kiện riêng (vé nối chuyến trong 72 giờ).",
+   "requires_visa_if": "Cần ra khỏi sân bay (vé tách, ngủ đêm ngoài) mà không có visa Mỹ/Canada/Úc/NZ/châu Âu hợp lệ hoặc không tham gia transit tour → cần visa Hàn Quốc.",
+   "source_ids": [
+    "SRC-VISA-34"
+   ],
+   "verification_status": "UNVERIFIED"
+  },
+  {
+   "hub": "BKK",
+   "rule_for_vn_passport": "Quá cảnh airside không cần visa. Nếu cần nhập cảnh (vé tách, ngủ qua đêm): nguồn bên thứ ba cho biết hộ chiếu phổ thông Việt Nam được miễn visa 30 ngày (song phương/ASEAN); trang TAT về chính sách mới 15/9/2026 không liệt kê Việt Nam nhưng nói các thỏa thuận song phương tiếp tục áp dụng.",
+   "requires_visa_if": "Thông thường không cần visa kể cả khi nhập cảnh ngắn ngày (UNVERIFIED với nguồn chính thức Thái Lan).",
+   "source_ids": [
+    "SRC-VISA-35",
+    "SRC-VISA-36"
+   ],
+   "verification_status": "UNVERIFIED"
+  },
+  {
+   "hub": "MNL",
+   "rule_for_vn_passport": "Quá cảnh airside không cần visa. Nếu phải nhập cảnh (đổi nhà ga NAIA T1↔T3 bằng xe ngoài khu hạn chế, vé tách, qua đêm): người Việt được miễn visa ngắn hạn theo các nguồn tổng hợp – 21 ngày (Vietnam Booking) hoặc 30 ngày (trang tổng hợp ASEAN); mâu thuẫn, chưa có nguồn chính thức.",
+   "requires_visa_if": "Thông thường không cần visa cho thời gian ngắn; cần vé đi tiếp/khứ hồi, hộ chiếu ≥6 tháng (theo nguồn bên thứ ba).",
+   "source_ids": [
+    "SRC-VISA-36"
+   ],
+   "verification_status": "UNVERIFIED"
+  }
+ ],
+ "access_log": [
+  {
+   "url": "https://znews.vn/dsq-nhat-ban-tai-viet-nam-chinh-thuc-cap-nhat-phi-visa-2-59-trieu-dong-post1663062.html",
+   "result": "301 redirect -> lifestyle.zingnews.vn"
+  },
+  {
+   "url": "https://lifestyle.zingnews.vn/dsq-nhat-ban-tai-viet-nam-chinh-thuc-cap-nhat-phi-visa-2-59-trieu-dong-post1663062.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://lifestyle.zingnews.vn/nhat-ban-tang-phi-visa-tu-14-post1638632.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://tuoitre.vn/nhat-ban-tang-phi-visa-tu-1-7-nguoi-viet-ton-hon-5-trieu-dong-100260625145100685.htm",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.vn.emb-japan.go.jp/itprtop_vi/index.html",
+   "result": "403 (WebFetch, curl, Edge headless --dump-dom: Akamai Access Denied)"
+  },
+  {
+   "url": "https://www.vn.emb-japan.go.jp/",
+   "result": "403"
+  },
+  {
+   "url": "https://www.hcmcgj.vn.emb-japan.go.jp/itprtop_vi/index.html",
+   "result": "403"
+  },
+  {
+   "url": "https://www.danang.vn.emb-japan.go.jp/files/101049535.pdf",
+   "result": "403"
+  },
+  {
+   "url": "https://www.mofa.go.jp/j_info/visit/visa/visaonline.html",
+   "result": "403"
+  },
+  {
+   "url": "https://www.mofa.go.jp/j_info/visit/visa/index.html",
+   "result": "403 (curl)"
+  },
+  {
+   "url": "https://visa.vfsglobal.com/vnm/vi/jpn/",
+   "result": "403"
+  },
+  {
+   "url": "https://visa.vfsglobal.com/one-pager/japan/vietnam/vietnamese/",
+   "result": "403"
+  },
+  {
+   "url": "https://www.vfsglobal.com/one-pager/japan/vietnam/vietnamese/index.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.vfsglobal.com/one-pager/japan/vietnam/english/index.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://web.archive.org/cdx/search/cdx?url=hcmcgj.vn.emb-japan.go.jp/*",
+   "result": "ok (curl); một số truy vấn CDX khác trả 504/'Temporarily Offline'"
+  },
+  {
+   "url": "https://web.archive.org/web/20260418232415id_/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/visa_dulich_tutuc.html",
+   "result": "ok (curl)"
+  },
+  {
+   "url": "https://web.archive.org/web/20250212115255id_/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/thithuc.html",
+   "result": "ok (curl)"
+  },
+  {
+   "url": "https://web.archive.org/web/20250428173850id_/https://www.hcmcgj.vn.emb-japan.go.jp/itpr_vi/lephi.html",
+   "result": "ok (curl)"
+  },
+  {
+   "url": "https://web.archive.org/web/20241102000425id_/https://www.hcmcgj.vn.emb-japan.go.jp/visa/RegisteredOutsourcingOffices.pdf",
+   "result": "ok (curl; bản lưu 2026-02-13 là 403)"
+  },
+  {
+   "url": "https://web.archive.org/web/20260312104033id_/https://www.hcmcgj.vn.emb-japan.go.jp/2012/march/20120326visatesuryou.html",
+   "result": "ok nhưng nội dung là bảng phí 2013 (không dùng)"
+  },
+  {
+   "url": "https://web.archive.org/web/2026id_/https://www.hcmcgj.vn.emb-japan.go.jp/2012/march/20120326visatesuryou.html",
+   "result": "WebFetch: unable to fetch from web.archive.org (dùng curl thay thế)"
+  },
+  {
+   "url": "https://r.jina.ai/https://www.vn.emb-japan.go.jp/itprtop_vi/index.html",
+   "result": "không thực hiện – bị chặn bởi bộ phân loại quyền (bot-check circumvention)"
+  },
+  {
+   "url": "https://www.nippon.com/en/news/yjj2026061901087/",
+   "result": "404"
+  },
+  {
+   "url": "https://www.vietnam.vn/le-phi-visa-nhat-ban-tang-manh-tu-ngay-1-7-2026",
+   "result": "403"
+  },
+  {
+   "url": "https://www.sf.us.emb-japan.go.jp/files/101048791.pdf",
+   "result": "403"
+  },
+  {
+   "url": "https://www.businesstoday.in/nri/visa/story/japan-raised-visa-fees-globally-from-july-1-but-indians-to-still-pay-just-rs-500-heres-why-541464-2026-07-07",
+   "result": "ok"
+  },
+  {
+   "url": "https://visafeecalculator.com/japan/tourist-visa/vietnam/",
+   "result": "503"
+  },
+  {
+   "url": "https://www.japan.travel/en/ca/news/japans-international-tourist-tax-is-increasing/",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.mlit.go.jp/kankocho/content/001996466.pdf",
+   "result": "ok nhưng không trích được text (PDF nhị phân)"
+  },
+  {
+   "url": "https://www.nta.go.jp/publication/pamph/kansetsu/kanko/index.htm",
+   "result": "ok (WebFetch lỗi mã hóa; đọc lại bằng curl + iconv Shift_JIS)"
+  },
+  {
+   "url": "https://www.customs.go.jp/kaigairyoko/ryokakuzei.htm",
+   "result": "ok (curl + iconv)"
+  },
+  {
+   "url": "https://www.customs.go.jp/english/news/20260528e.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://services.digital.go.jp/en/visit-japan-web/",
+   "result": "js-only (chỉ có tiêu đề)"
+  },
+  {
+   "url": "https://tanvanlang.com/visa-du-lich-nhat-ban/",
+   "result": "ok"
+  },
+  {
+   "url": "https://tanvanlang.com/vfs-global/",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.vietnambooking.com/visa/faqs-visa/lam-visa-di-nhat-het-bao-nhieu-tien.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.vietnambooking.com/visa-product/dich-vu-lam-visa-nhat-ban.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.vietnambooking.com/visa/tin-tuc-visa/anh-visa-nhat-ban.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://accgroup.vn/phi-xin-visa-nhat",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.toplist.vn/top-list/dia-chi-chup-anh-the-visa-ho-chieu-tai-tphcm-lay-ngay-dep-nhat-66808.htm",
+   "result": "TLS certificate mismatch"
+  },
+  {
+   "url": "https://toplist.vn/top-list/dia-chi-chup-anh-the-visa-ho-chieu-tai-tphcm-lay-ngay-dep-nhat-66808.htm",
+   "result": "ok (không có giá)"
+  },
+  {
+   "url": "https://toplist.vn/top-list/tiem-chup-anh-the-lay-ngay-dep-nhat-tphcm-15652.htm",
+   "result": "ok"
+  },
+  {
+   "url": "https://mytour.vn/vi/blog/bai-viet/top-7-tiem-chup-anh-the-lay-ngay-dep-nhat-sai-gon.html",
+   "result": "ok (không có giá)"
+  },
+  {
+   "url": "https://portal.mof.gov.vn/hoidapcstc/home/cthoidap/163540",
+   "result": "ok"
+  },
+  {
+   "url": "https://techcombank.com/content/dam/techcombank/public-site/documents/techcombank-bieu-phi-dich-vu-tien-gui-tiet-kiem-kh-thuong.pdf",
+   "result": "ok (curl + pdftotext)"
+  },
+  {
+   "url": "https://www.boca.gov.tw/cp-220-1885-b6ae7-2.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.hketosin.gov.hk/visiting-hong-kong.php",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.immd.gov.hk/eng/services/visas/visit-transit/visit-visa-entry-permit.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://english.shanghai.gov.cn/en-Latest-WhatsNew/20260820/bcaad9737db44e6ab788dfd785832b6b.html",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.mofa.go.kr/ca-en/brd/m_5238/view.do?page=1&seq=727682",
+   "result": "ok"
+  },
+  {
+   "url": "https://www.tatnews.org/2026/09/thailand-introduces-new-30-day-and-15-day-visa-exemption-rules-from-15-september/",
+   "result": "ok"
+  }
+ ],
+ "open_questions": [
+  "Phí dịch vụ VFS hiện hành có còn 200.000 đ/hồ sơ không (trang VFS còn bảng lệ phí cũ)? Có thu thêm phí chuyển phát/SMS không và giá bao nhiêu?",
+  "Nếu chọn công ty ủy thác khác (Vietravel, Saigontourist, Transviet…) thì phí dịch vụ bao nhiêu và họ có yêu cầu thêm giấy tờ ngoài danh mục TLSQ (xác nhận công việc, đơn nghỉ phép, căn cước, dịch thuật) không?",
+  "Danh sách công ty ủy thác 2026 có còn VFS Global và các công ty trong bản 11/2024 không?",
+  "Từng thành viên đoàn dùng loại chứng minh tài chính nào trong 4 loại (sao kê lương 6 tháng / xác nhận tiền gửi có kỳ hạn / sổ tiết kiệm có kỳ hạn / giấy thu nhập)? Nếu một người chi trả cho người khác: chuẩn bị giấy tờ nhân thân người chi trả + giấy tờ quan hệ.",
+  "Thời điểm nộp: nên nộp sớm (tối đa 3 tháng trước ngày nhập cảnh), tránh cao điểm cuối 9–cuối 10; chỉ xuất vé máy bay sau khi có visa (TLSQ khuyến cáo) – cân nhắc giá vé giữ chỗ/vé hoàn được.",
+  "Có thành viên nào mang hộ chiếu khác (miễn visa Nhật) hoặc đủ điều kiện visa nhiều lần (đã đi Nhật trong 3 năm gần đây) không?",
+  "Nếu bay nối chuyến: vé có phải một vé xuyên suốt (through-check hành lý) không? Có đổi sân bay (TSA↔TPE) hay qua đêm ngoài sân bay không? Nếu có, cần TAC Đài Loan / visa HK / visa Hàn tương ứng.",
+  "Với PEK: xác nhận Beijing Capital có trong danh sách 65 cửa khẩu của chính sách 240 giờ và ngày hiệu lực áp dụng cho người Việt.",
+  "Kiểm tra breakdown thuế của vé máy bay có gồm thuế xuất cảnh Nhật 3.000 JPY (mã thuế thường hiển thị trên vé) để không tính trùng.",
+  "Chính sách hoàn lệ phí khi bị từ chối: hỏi lại VFS/công ty ủy thác (VFS Việt Nam ghi không hoàn; một số công ty hứa hoàn lệ phí lãnh sự).",
+  "Lệ phí visa áp dụng cho hồ sơ thụ lý từ 1/4/2027 (năm tài khóa 2027) — chưa công bố; kiểm tra lại sau 1/4/2027. Mức 2.590.000đ / 5.170.000đ đã xác nhận trên trang ĐSQ cho 1/7/2026–31/3/2027.",
+  "TLSQ TP.HCM: danh mục có yêu cầu giấy chứng nhận công tác như khu vực Hà Nội không? (ảnh chụp mục 1–7 không có; trang Hà Nội 2024 có) — chụp phần dưới mục 7 của trang visa_dulich_tutuc.html.",
+  "Danh sách ĐẠI LÝ ỦY THÁC (du lịch tự túc) khu vực TLSQ TP.HCM bản mới — PDF người dùng gửi là danh sách công ty du lịch chỉ định (tour trọn gói) khu vực Hà Nội 10/2026."
+ ]
+}

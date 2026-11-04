@@ -2,13 +2,16 @@
 // LỚP DỮ LIỆU — Thông tin chuyến đi (do chủ dự án xác nhận)
 // `window` là khoảng ngày dạng "MM-DD"; app.js so khoảng này với
 // autumn_peak (thời điểm lá thu điển hình, tools/autumn_timing.py) của từng
-// địa điểm để xếp ưu tiên. Chưa chốt năm / ngày cụ thể → year: null.
+// địa điểm để xếp ưu tiên. Năm đã chốt (2027); ngày cụ thể chưa chốt.
 // Khi chốt ngày, sửa start / end ở đây — slide lá thu tự xếp lại.
 // =====================================================================
 window.tripData = {
   label: "Đầu tháng 11",
   window: { start: "11-01", end: "11-10" },
-  year: null,
+  year: 2027,
+  // 2026-11-05: chủ dự án xác nhận năm 2027, khoảng "cuối 10 – đầu 11" hoặc "giữa 11", 5N4Đ hoặc 6N5Đ.
+  // Chưa chốt ngày cụ thể → window giữ khoảng đầu tháng 11 (nằm trong lựa chọn thứ nhất).
+  // Hai khoảng ngày để so sánh ngân sách: budget/data/assumptions.js → trip_constraints.windows
   confirmed_on: "2026-11-04",
   priority: "Ngắm cảnh mùa thu (lá đỏ / lá vàng)",
   notes: [

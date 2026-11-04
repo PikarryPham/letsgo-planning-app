@@ -76,6 +76,13 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 #section-bar span { flex: 1; background: var(--line); opacity: .7; cursor: pointer; }
 #section-bar span.on { background: var(--region); opacity: 1; }
 
+/* điều hướng giữa các module (Trang chủ · Lịch trình · Ngân sách) — dùng chung cho deck lịch trình và deck ngân sách */
+.hub-nav { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--bg-elev); }
+.hub-nav a { text-decoration: none; padding: 4px 11px; border-radius: 999px; color: var(--ink-2); font-size: 12.5px; }
+.hub-nav a:hover { color: var(--ink); background: #F1EEE8; }
+.hub-nav a.on { background: var(--ink); color: #fff; }
+@media (max-width: 820px) { .hub-nav a { padding: 4px 7px; } #chrome .pill { display: none; } }
+
 /* menu overlay */
 #menu { position: absolute; inset: 0; background: rgba(250, 248, 244, .96); z-index: 40; display: none; padding: clamp(28px, 5vh, 60px) clamp(32px, 6vw, 100px); overflow: auto; }
 #menu.open { display: block; }

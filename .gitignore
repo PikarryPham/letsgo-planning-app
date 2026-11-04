@@ -12,3 +12,9 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
+
+# Bảng kế hoạch Excel cũ (thông tin cá nhân) — giữ cục bộ, không đưa lên GitHub
+*.xlsx
+
+# Ảnh chụp / PDF gốc người dùng cung cấp (có thanh bookmark, avatar, bình luận Facebook của người khác) — chỉ giữ bản chép lại trong docs/budget/VISA_GROUP_CHECKLIST.md
+docs/budget/officials/

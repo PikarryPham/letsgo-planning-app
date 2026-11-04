@@ -2,13 +2,20 @@
 
 **Japan Travel Planning — Modular Knowledge + Presentation System**
 Living HTML slide deck (`index.html`) generated from a canonical, data-driven model. Built 2026-11-03 from `prompt.md`.
-Current version: **1.2.0** (see `data/project_state.js`).
+Current version: **1.3.0** (see `data/project_state.js`).
+
+**Entry points** (all static, file:// friendly, deployed on Vercel except internal):
+- `home.html` — **Japan Travel Hub** (public): answer to the budget question (computed live by `budget/model.js`) + links to both modules.
+- `index.html` — itinerary deck (public) · `index-internal.html` — itinerary deck + "Hệ thống" chapter (not deployed).
+- `budget/index.html` — **Japan Travel Budget & Decision Support** deck (public, 26 slides, interactive simulator). Context: `docs/budget/BUDGET_CONTEXT.md` → `docs/budget/SESSION_HANDOFF.md`.
+- All pages share the `.hub-nav` bar (Trang chủ · Lịch trình · Ngân sách).
 
 Trip (confirmed by owner 2026-11-04): **đầu tháng 11** (`data/trip.js`, window 11-01 → 11-10, year not fixed yet), priority = **ngắm lá thu**.
 
 Two editions of the deck share `app.js` / `styles.css` / `data/`:
 - `index.html` — **public** (deployed on Vercel): no "Hệ thống" chapter.
-- `index-internal.html` — **internal, never published** (`<body data-edition="full">`): adds the "Hệ thống" chapter (missing registry, architecture, project state). Excluded from deploy by `.vercelignore` (together with `data/project_state.js`, `tools/`, `docs/`, `prompt.md`, this file, README).
+- `index-internal.html` — **internal, never published** (`<body data-edition="full">`): adds the "Hệ thống" chapter (missing registry, architecture, project state). Excluded from deploy by `.vercelignore` (together with `data/project_state.js`, `tools/`, `docs/`, `prompt.md`, `prompt-budget.md`, `*.xlsx`, this file, README).
+- The legacy Excel `Plan NB 6N5Đ.xlsx` contains personal data → ignored by git and Vercel; audited read-only in `docs/budget/LEGACY_DATA_AUDIT.md`.
 
 # Objective
 
@@ -98,6 +105,11 @@ None blocking. Open: exact year + dates in November; Osensui Park (FUK-01) — w
 - **Content priority** on cards: name → geography → category → reason to visit → visit time → verification; everything else lives in the detail modal.
 - **Quy ước ngôn ngữ (chủ dự án, 2026-11-04, áp dụng cho mọi lần cập nhật sau; thay thế rule 2026-11-03)**: **toàn bộ slide bằng tiếng Việt**; tên địa danh / địa điểm / khu vực / ga tàu / tuyến tàu **không bao giờ dịch** (giữ đúng như đã lưu hoặc như Google hiển thị, kèm tên tiếng Nhật); ghi chú của chủ dự án giữ nguyên văn trong `user_notes`. Các KHÓA dữ liệu (category, verification_status, access_status, confidence) giữ tiếng Anh và được ánh xạ sang nhãn tiếng Việt trong `app.js`. Lớp bổ sung tiếng Việt: `tools/curated_enrichment.py` (bản tiếng Anh lưu trữ ở `curated_enrichment_en.py`, không dùng khi build; `tools/notes_translation.py` không còn dùng để hiển thị). **Mọi báo cáo / trao đổi với chủ dự án bằng tiếng Việt.**
 
+# Budget Module (v1.3.0, 2026-11-05)
+
+Read `docs/budget/BUDGET_CONTEXT.md` for anything budget-related (architecture, schema, rules, status). Pipeline: `tools/budget/research/*.json` (raw research, 227 sources) + `tools/budget/rates.py` → `python -I tools/budget/build_budget_data.py` → `budget/data/{sources,costs,facts}.js`; hand-edited `budget/data/assumptions.js` (FX, defaults, missing inputs) and `scenarios.js` (routes A–F, 4–9 night plans, legs, sight order). Validation: `node tools/budget/validate_budget.js [--browser <cdp>]` (51 checks). Budget pages only read `data/trip.js`, `data/locations.js`, `data/regions.js` from the itinerary layer.
+Current model answer (2 people, mid estimate, excl. visa): **7N6Đ Kansai, stay in Osaka, day trips to Kyoto/Nara, business hotel, direct SGN⇄KIX ≈ 34.6M VND/person**; foliage-first alternative: Hokuriku first then Osaka, hostels ≈ 35.0M. Flights ≈ 48% of the total.
+
 # Pending Work
 
 - Fix the travel year + exact dates in `data/trip.js`; check that year's foliage forecast (tenki.jp / Weathernews) 3–4 weeks before departure.
@@ -112,6 +124,7 @@ How: add a section in `data/regions.js` (geo_key = prefecture key in `geo.js`), 
 
 # Change Log
 
+- **2026-11-05 · v1.3.0** — Module mới **Japan Travel Budget & Decision Support** (`budget/`, 26 slide, mô phỏng tương tác, 3 phương án do mô hình chọn từ 180 kịch bản) + trang chủ `home.html` + thanh điều hướng `.hub-nav` trên deck lịch trình (public & nội bộ). Kiểm toán Excel cũ (`docs/budget/LEGACY_DATA_AUDIT.md`). Nghiên cứu visa / vé / lưu trú / di chuyển / ăn uống-tham quan-kết nối (227 nguồn, 695 bằng chứng). Tài liệu `docs/budget/*`. Excel vào `.gitignore` + `.vercelignore`.
 - **2026-11-04 · v1.2.0** — Tách deck thành bản public (`index.html`, bỏ chương Hệ thống) và bản nội bộ (`index-internal.html`, không deploy). Lịch đi đầu tháng 11 + ưu tiên lá thu: `data/trip.js`, `tools/autumn_timing.py` (48 địa điểm có nguồn), build thêm `autumn_peak`, chương "Lịch đi · lá thu" (bản đồ + xếp hạng), chip lá thu trên card, dòng lá thu trong chi tiết. Xác nhận của chủ dự án (Higashiyama Ward, 5 mục tên chung chung ở Kyoto, Todai-ji Honbo) qua `user_overrides.py` + khóa `confirmed` mới trong build. Chương "Tham khảo" (nguồn + danh bạ link Google Maps 132 địa điểm). validate_deck.js nhận tham số file HTML. Đưa lên GitHub + `.vercelignore`.
 - **2026-11-04 · v1.1.0** — Chuyển toàn bộ deck sang tiếng Việt theo rule mới của chủ dự án: app.js (nhãn giao diện, ánh xạ category / trạng thái), index.html, data/regions.js, airports.js, routes.js, collections.js, project_state.js, tools/curated_enrichment.py (132 địa điểm, tên riêng giữ nguyên), README.md; chuỗi do build sinh ra (verification_notes, enrichment_sources) cũng tiếng Việt. Bản enrichment tiếng Anh lưu ở tools/curated_enrichment_en.py. Build lại và kiểm tra lại toàn bộ slide.
 - **2026-11-03 · v1.0.1** — Language rule adopted (deck English, names untranslated, reports in Vietnamese). Added `tools/notes_translation.py` (57 saved notes translated to English, originals preserved); cards and detail view show the English note with the original underneath; two empty notes dropped.
@@ -123,7 +136,7 @@ How: add a section in `data/regions.js` (geo_key = prefecture key in `geo.js`), 
 # PROJECT HANDOFF
 
 ```
-Current version:            1.2.0 (2026-11-04)
+Current version:            1.3.0 (2026-11-05) — budget module added (see docs/budget/SESSION_HANDOFF.md)
 Regions completed:          Osaka, Nara, Kyoto, Fukui, Ishikawa (Kaga & Noto), Kanazawa
 Google Maps collections:
   - Accessible:             3 (Osaka–Nara 36, Fukui–Ishikawa–Kanazawa 45, Kyoto "Want to go" 51)

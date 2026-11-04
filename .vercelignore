@@ -11,3 +11,7 @@ docs/
 prompt.md
 PROJECT_CONTEXT.md
 README.md
+
+# Bảng kế hoạch Excel cũ — chứa thông tin cá nhân (tên, giấy tờ), chỉ dùng nội bộ
+*.xlsx
+prompt-budget.md
