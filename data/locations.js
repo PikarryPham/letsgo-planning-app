@@ -56,6 +56,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e154704/data.html",
+   "note": "Walkerplus: 例年の見頃 11月中旬～11月下旬; 色付き始め 11月中旬."
+  },
   "tags": [
    "autumn",
    "garden"
@@ -113,6 +121,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "art",
    "offbeat"
@@ -170,6 +179,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-11",
+   "end": "11-30",
+   "color_start": "10-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e154808/data.html",
+   "note": "Walkerplus 吉野山(中千本): 10月中旬～11月下旬 (lá anh đào đổi màu trước, カエデ từ đầu tháng 11)."
+  },
   "tags": [
    "autumn",
    "sakura",
@@ -228,6 +245,14 @@ window.locationsData = [
   "verification_notes": "Ga gần nhất chưa xác nhận",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e154705/data.html",
+   "note": "Walkerplus 奈良県立竜田公園: 11月中旬～12月上旬; Weathernews giống."
+  },
   "tags": [
    "autumn",
    "sakura"
@@ -285,6 +310,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "12-10",
+   "color_start": "10-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e13081/data.html",
+   "note": "Walkerplus: 10月下旬～12月上旬; Weathernews ghi 11月中旬～12月上旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -341,6 +374,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-11",
+   "end": "11-30",
+   "color_start": "10-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e154808/data.html",
+   "note": "Không có trang riêng; dùng số liệu 吉野山(中千本) của Walkerplus: 10月中旬～11月下旬."
+  },
   "tags": [
    "autumn",
    "sakura",
@@ -398,6 +439,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-11",
+   "end": "11-30",
+   "color_start": "10-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e12748/data.html",
+   "note": "Dùng số liệu 吉野山(上千本) của Walkerplus: 10月中旬～11月下旬; カエデ đổi màu từ 11月上旬."
+  },
   "tags": [
    "autumn",
    "viewpoint"
@@ -455,6 +504,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-01",
+   "end": "11-30",
+   "color_start": "09-11",
+   "kind": "susuki",
+   "source": "https://yamatoji.nara-kankou.or.jp/023flower_spot/sonikogen/0000000001/",
+   "note": "Du lịch Nara (chính thức): ススキ 10月上旬～11月下旬; trổ bông từ giữa tháng 9, vàng óng cuối tháng 11."
+  },
   "tags": [
    "autumn",
    "viewpoint"
@@ -512,6 +569,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "12-10",
+   "color_start": "10-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e12962/data.html",
+   "note": "Không có trang riêng; dùng số liệu 奈良公園 (bao gồm 春日山原始林) của Walkerplus. Weathernews: 11月中旬～12月上旬."
+  },
   "tags": [
    "hike",
    "unesco",
@@ -570,6 +635,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "12-10",
+   "color_start": "10-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e12962/data.html",
+   "note": "Không có trang riêng; dùng số liệu 奈良公園 của Walkerplus: 10月下旬～12月上旬; Weathernews 11月中旬～12月上旬."
+  },
   "tags": [
    "viewpoint"
   ],
@@ -621,11 +694,12 @@ window.locationsData = [
   "user_notes_en": null,
   "source_collection": "osaka-nara",
   "source_type": "Merged",
-  "verification_status": "Verified from Google Maps Collection",
+  "verification_status": "Verified from User Input",
   "confidence": "High",
-  "verification_notes": "Mục đã lưu = 東大寺本坊 (Todai-ji Honbo), cùng khuôn viên với Đại Phật điện",
+  "verification_notes": "Chủ dự án xác nhận ngày 2026-11-04: đúng là nơi định đi (mục 東大寺本坊 trong khuôn viên Todai-ji). Mục đã lưu = 東大寺本坊 (Todai-ji Honbo), cùng khuôn viên với Đại Phật điện",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "unesco"
   ],
@@ -681,6 +755,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -735,6 +810,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "12-10",
+   "color_start": "10-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0729e12962/data.html",
+   "note": "Walkerplus: 10月下旬～12月上旬 (lá đỏ, ginkgo, lá anh đào); Weathernews ghi 11月中旬～12月上旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -789,6 +872,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "halal"
   ],
@@ -843,6 +927,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime"
   ],
@@ -899,6 +984,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime",
    "shopping"
@@ -955,6 +1041,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "shopping"
   ],
@@ -1010,6 +1097,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "pokemon",
    "anime"
@@ -1066,6 +1154,7 @@ window.locationsData = [
   "verification_notes": "Phải đặt chỗ online trước",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "pokemon",
    "reservation"
@@ -1123,6 +1212,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -1176,6 +1266,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -1230,6 +1321,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -1283,6 +1375,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -1338,6 +1431,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "viewpoint",
    "night"
@@ -1395,6 +1489,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "night",
    "viewpoint"
@@ -1450,6 +1545,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "experience"
   ],
@@ -1505,6 +1601,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food",
    "retro"
@@ -1561,6 +1658,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -1617,6 +1715,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food",
    "night",
@@ -1674,6 +1773,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -1730,6 +1830,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0727e13007/data.html",
+   "note": "Walkerplus 箕面公園: 11月中旬～12月上旬; 色付き始め 11月上旬; Weathernews giống."
+  },
   "tags": [
    "autumn",
    "hike"
@@ -1787,6 +1895,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food",
    "night"
@@ -1843,6 +1952,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -1897,6 +2007,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-01",
+   "end": "12-10",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0727e154680/data.html",
+   "note": "Walkerplus: 11月上旬～12月上旬 (ginkgo, lá đỏ, zelkova); Weathernews ghi 11月中旬～12月上旬."
+  },
   "tags": [
    "sakura"
   ],
@@ -1952,6 +2070,7 @@ window.locationsData = [
   "verification_notes": "Kiểm tra lịch triển lãm hiện tại",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": "Kiểm tra lịch triển lãm hiện tại",
@@ -2006,6 +2125,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -2062,6 +2182,7 @@ window.locationsData = [
   "verification_notes": "Bán đảo Noto: xác nhận đường đi sau động đất tháng 1/2024",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "coast",
    "car"
@@ -2119,6 +2240,7 @@ window.locationsData = [
   "verification_notes": "Mở lại 22/3/2025; một số khu có thể vẫn tạm dừng",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -2174,6 +2296,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -2229,6 +2352,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -2285,6 +2409,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "autumn",
    "viewpoint"
@@ -2342,6 +2467,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "coast",
    "car"
@@ -2399,6 +2525,7 @@ window.locationsData = [
   "verification_notes": "Đang khôi phục sau động đất — xác nhận trước khi đi",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "coast",
    "car"
@@ -2456,6 +2583,7 @@ window.locationsData = [
   "verification_notes": "Ngày mở hạn chế — xác minh lịch",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "offbeat",
    "autumn"
@@ -2513,6 +2641,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0517/2.html",
+   "note": "Walkerplus: 色付き始め 11月上旬, 見頃 11月中旬〜下旬; tenki.jp ghi 11月中旬〜12月上旬."
+  },
   "tags": [
    "autumn",
    "onsen"
@@ -2570,6 +2706,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-01",
+   "end": "11-30",
+   "color_start": "10-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0517/",
+   "note": "Walkerplus: 見頃 11月上旬〜下旬, 色付き 10月下旬; Weathernews ghi 11月中旬〜下旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -2625,6 +2769,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "ski",
    "onsen"
@@ -2682,6 +2827,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "hike"
   ],
@@ -2738,6 +2884,14 @@ window.locationsData = [
   "verification_notes": "Đường theo mùa — xác nhận ngày mở",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "11-10",
+   "color_start": "10-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0517e12765/data.html",
+   "note": "Walkerplus (ふくべの大滝): 見頃 10月下旬〜11月上旬; tenki.jp: 10月上旬〜下旬. Đường mở 2026: 12/6–10/11 (tenki.jp) — đóng sau 10/11."
+  },
   "tags": [
    "autumn",
    "car",
@@ -2794,6 +2948,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime"
   ],
@@ -2848,6 +3003,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "retro-games",
    "second-hand"
@@ -2903,6 +3059,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "second-hand"
   ],
@@ -2959,6 +3116,7 @@ window.locationsData = [
   "verification_notes": "Cửa hàng chuỗi — chi nhánh xác định theo tọa độ / tên JA",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "second-hand",
    "retro-games",
@@ -3016,6 +3174,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "pokemon",
    "anime"
@@ -3071,6 +3230,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "second-hand",
    "anime"
@@ -3127,6 +3287,7 @@ window.locationsData = [
   "verification_notes": "Trùng tọa độ với BELSEL trên Google Maps — cùng tòa nhà; xác minh tầng",
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "second-hand",
    "anime",
@@ -3183,6 +3344,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "second-hand",
    "anime"
@@ -3238,6 +3400,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "second-hand",
    "anime"
@@ -3294,6 +3457,7 @@ window.locationsData = [
   "verification_notes": "Giờ mở / workshop chưa xác minh",
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "craft"
   ],
@@ -3350,6 +3514,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "historic"
   ],
@@ -3405,6 +3570,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0517/",
+   "note": "Walkerplus (ドウダンツツジ): 色付き始め 11月上旬, 見頃 11月中旬〜11月下旬."
+  },
   "tags": [
    "historic"
   ],
@@ -3460,6 +3633,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": null,
+   "kind": "momiji",
+   "source": "https://www.kanazawa-kankoukyoukai.or.jp/article/detail_152.html",
+   "note": "Hiệp hội du lịch Kanazawa: 11月中旬〜下旬 (chung cho bài viết); Jorudan ghi 11月下旬."
+  },
   "tags": [
    "viewpoint"
   ],
@@ -3515,6 +3696,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -3568,6 +3750,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-11",
+   "end": "11-20",
+   "color_start": "10-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0517/",
+   "note": "Walkerplus: 見頃 10月中旬〜11月中旬; Hiệp hội du lịch Kanazawa ghi 11月上旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -3623,6 +3813,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": null,
+   "kind": "momiji",
+   "source": "https://www.kanazawa-kankoukyoukai.or.jp/article/detail_152.html",
+   "note": "Hiệp hội du lịch Kanazawa: '11月半ばには紅葉が美しく色づきます' (chung 11月中旬〜下旬)."
+  },
   "tags": [
    "autumn",
    "garden"
@@ -3680,6 +3878,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0517/",
+   "note": "Walkerplus: 色付き始め 11月中旬, 見頃 11月中旬〜11月下旬."
+  },
   "tags": [
    "autumn",
    "garden",
@@ -3738,6 +3944,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-01",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0517/",
+   "note": "Walkerplus: 見頃 11月上旬〜下旬 (Weathernews, tenki giống). 雪吊り (dây chống tuyết) dựng từ 1/11, bắt đầu ở 唐崎松."
+  },
   "tags": [
    "autumn",
    "garden"
@@ -3794,6 +4008,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "landmark"
   ],
@@ -3850,6 +4065,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": null,
+   "kind": "momiji",
+   "source": "https://www.kanazawa-kankoukyoukai.or.jp/article/detail_152.html",
+   "note": "Chỉ có ghi chú chung của hiệp hội du lịch Kanazawa: 11月中旬〜下旬; không có trang riêng."
+  },
   "tags": [
    "autumn"
   ],
@@ -3905,6 +4128,7 @@ window.locationsData = [
   "verification_notes": "Lưu trong list Ishikawa nhưng Google Maps đặt ở thành phố Fukui",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "autumn",
    "offbeat"
@@ -3962,6 +4186,14 @@ window.locationsData = [
   "verification_notes": "Danh tính xác nhận theo tọa độ; xem tên JA",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0518/",
+   "note": "Walkerplus: 色付き始め 11月上旬, 見頃 11月中旬〜下旬; tenki.jp giống."
+  },
   "tags": [
    "autumn",
    "offbeat"
@@ -4019,6 +4251,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "11-30",
+   "color_start": null,
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0518/",
+   "note": "Walkerplus: 見頃 10月下旬〜11月下旬; tenki.jp ghi 11月上旬〜下旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -4074,6 +4314,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -4130,6 +4371,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-01",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0518/",
+   "note": "Walkerplus: 色付き始め 11月上旬, 見頃 11月上旬〜11月下旬."
+  },
   "tags": [
    "autumn",
    "historic"
@@ -4187,6 +4436,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "11-10",
+   "color_start": null,
+   "kind": "momiji",
+   "source": "https://www.fuku-e.com/spot/detail_1490.html?id=490",
+   "note": "fuku-e.com: 紅葉 10月下旬〜11月上旬頃; cầu đóng mùa đông 12月〜3月頃."
+  },
   "tags": [
    "autumn",
    "car"
@@ -4244,6 +4501,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0518/",
+   "note": "Walkerplus: 見頃 11月中旬〜下旬, 色付き 11月上旬; tenki.jp ghi 11月上旬〜12月上旬."
+  },
   "tags": [
    "autumn",
    "garden"
@@ -4301,6 +4566,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "historic"
   ],
@@ -4357,6 +4623,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-01",
+   "end": "11-30",
+   "color_start": null,
+   "kind": "unkai",
+   "source": "https://www.onocastle.net/skycastle/",
+   "note": "Trang chính thức: biển mây 10月〜4月末, nhiều nhất khoảng tháng 11; từ rạng sáng đến ~9 giờ."
+  },
   "tags": [
    "autumn",
    "viewpoint"
@@ -4413,6 +4687,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-11",
+   "end": "11-10",
+   "color_start": "10-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0518/",
+   "note": "Walkerplus: 見頃 10月中旬〜11月上旬; tenki.jp ghi 10月下旬〜11月中旬."
+  },
   "tags": [
    "autumn",
    "car"
@@ -4470,6 +4752,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-01",
+   "end": "11-20",
+   "color_start": "10-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/list/ar0518/",
+   "note": "Walkerplus: 見頃 11月上旬〜中旬, 色付き 10月下旬; tenki.jp ghi 10月下旬〜11月上旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -4526,6 +4816,7 @@ window.locationsData = [
   "verification_notes": "Cần vé đặt trước (theo khung giờ)",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family",
    "reservation"
@@ -4582,6 +4873,7 @@ window.locationsData = [
   "verification_notes": "Phải đặt chỗ trước",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "reservation",
    "garden"
@@ -4639,6 +4931,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e154674/data.html",
+   "note": "Walkerplus: 11月中旬～12月上旬; Weathernews ghi 11月下旬."
+  },
   "tags": [
    "autumn",
    "unesco"
@@ -4696,6 +4996,14 @@ window.locationsData = [
   "verification_notes": "Phải đặt chỗ trước",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e520595/data.html",
+   "note": "Walkerplus: 11月中旬～12月上旬."
+  },
   "tags": [
    "autumn",
    "reservation"
@@ -4753,6 +5061,14 @@ window.locationsData = [
   "verification_notes": "Vé theo mùa, số lượng giới hạn",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e392492/",
+   "note": "Walkerplus: 見頃 11月中旬～下旬; mở cửa mùa thu 2026: 10/10–6/12, phải đặt trước."
+  },
   "tags": [
    "autumn",
    "garden",
@@ -4802,14 +5118,15 @@ window.locationsData = [
   "user_notes_en": null,
   "source_collection": "kyoto",
   "source_type": "Merged",
-  "verification_status": "Verified from Google Maps Collection",
-  "confidence": "Medium",
-  "verification_notes": "Tên chung chung — danh tính dựa vào trang địa điểm Google; xác nhận đúng là nơi bạn định đi",
+  "verification_status": "Verified from User Input",
+  "confidence": "High",
+  "verification_notes": "Chủ dự án xác nhận ngày 2026-11-04: đúng là nơi định đi.",
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
-  "notes": "Tên chung chung — danh tính dựa vào trang địa điểm Google; xác nhận đúng là nơi bạn định đi",
+  "notes": null,
   "captured_on": "2026-11-04"
  },
  {
@@ -4861,6 +5178,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "11-20",
+   "color_start": "10-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0725e13056/data.html",
+   "note": "Walkerplus 比叡山: 10月下旬～11月中旬; Weathernews 比叡山延暦寺 giống."
+  },
   "tags": [
    "autumn",
    "unesco"
@@ -4917,6 +5242,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13174/data.html",
+   "note": "Không có số liệu riêng; dùng 鞍馬寺 của Walkerplus: 11月中旬～11月下旬."
+  },
   "tags": [
    "autumn",
    "hike"
@@ -4974,6 +5307,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13174/data.html",
+   "note": "Walkerplus: 11月中旬～11月下旬; 色付き始め 11月上旬; Weathernews giống."
+  },
   "tags": [
    "autumn",
    "hike"
@@ -5030,6 +5371,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-21",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13147/data.html",
+   "note": "Không có trang riêng; dùng 嵐山 của Walkerplus (có nhắc 渡月橋): 11月下旬～12月上旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -5086,6 +5435,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-21",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13141/data.html",
+   "note": "Walkerplus: 11月下旬～12月上旬; Weathernews ghi 11月中旬～12月上旬."
+  },
   "tags": [
    "autumn"
   ],
@@ -5135,11 +5492,12 @@ window.locationsData = [
   "user_notes_en": "Has a Pokémon 'Picasso' exhibition and many other rare artworks.",
   "source_collection": "kyoto",
   "source_type": "Merged",
-  "verification_status": "Verified from Google Maps Collection",
-  "confidence": "Medium",
-  "verification_notes": "Giờ mở / nội dung triển lãm chưa xác minh",
+  "verification_status": "Verified from User Input",
+  "confidence": "High",
+  "verification_notes": "Chủ dự án xác nhận ngày 2026-11-04: đúng là nơi định đi. Giờ mở / nội dung triển lãm chưa xác minh",
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime",
    "pokemon"
@@ -5196,6 +5554,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food",
    "experience"
@@ -5252,6 +5611,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "night"
   ],
@@ -5307,6 +5667,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -5361,6 +5722,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-21",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13147/data.html",
+   "note": "Walkerplus: 11月下旬～12月上旬; 色付き始め 11月中旬; Weathernews giống."
+  },
   "tags": [
    "autumn"
   ],
@@ -5417,6 +5786,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e207747/data.html",
+   "note": "Walkerplus: 11月中旬～12月上旬; Weathernews ghi 11月下旬."
+  },
   "tags": [
    "autumn",
    "unesco"
@@ -5473,6 +5850,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food",
    "tea"
@@ -5530,6 +5908,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -5584,6 +5963,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-21",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13147/data.html",
+   "note": "Không có số liệu riêng; dùng tạm 嵐山 của Walkerplus: 11月下旬～12月上旬 (theo khu vực)."
+  },
   "tags": [
    "family",
    "viewpoint"
@@ -5640,6 +6027,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -5693,6 +6081,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -5747,6 +6136,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-21",
+   "end": "12-10",
+   "color_start": "11-21",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13139/data.html",
+   "note": "Walkerplus 東山(清水寺): 11月下旬～12月上旬; Weathernews giống."
+  },
   "tags": [
    "autumn",
    "unesco",
@@ -5798,11 +6195,12 @@ window.locationsData = [
   "user_notes_en": null,
   "source_collection": "kyoto",
   "source_type": "Merged",
-  "verification_status": "Verified from Google Maps Collection",
-  "confidence": "Medium",
-  "verification_notes": "Giờ mở chưa xác minh",
+  "verification_status": "Verified from User Input",
+  "confidence": "High",
+  "verification_notes": "Chủ dự án xác nhận ngày 2026-11-04: đúng là nơi định đi. Giờ mở chưa xác minh",
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime",
    "tcg"
@@ -5858,6 +6256,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime"
   ],
@@ -5912,6 +6311,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime",
    "second-hand"
@@ -5969,6 +6369,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime"
   ],
@@ -6023,6 +6424,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "anime"
   ],
@@ -6078,6 +6480,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "pokemon",
    "anime"
@@ -6134,6 +6537,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "tea",
    "food"
@@ -6191,6 +6595,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "night"
   ],
@@ -6247,6 +6652,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "historic",
    "night"
@@ -6304,6 +6710,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food",
    "shopping"
@@ -6359,6 +6766,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food",
    "tea"
@@ -6396,12 +6804,16 @@ window.locationsData = [
   "postal_code": null,
   "rating": null,
   "rating_count": null,
-  "short_description": "Lưu dưới dạng khu hành chính, không phải một địa điểm: quận chứa Kiyomizu-dera, Gion, Yasaka, Sannenzaka và Tofuku-ji. Giữ làm tham chiếu khu vực.",
+  "short_description": "Đi dạo khu phố cổ Higashiyama: nhà gỗ machiya, dốc đá Sannenzaka / Ninenzaka, Ishibe-koji, Hanamikoji và Gion — chính các con phố là điểm tham quan.",
   "highlights": [
-   "Kiyomizu-dera, Gion, Sannenzaka, Tofuku-ji đều nằm trong"
+   "Sannenzaka / Ninenzaka",
+   "Ishibe-koji",
+   "Hanamikoji (Gion)",
+   "Yasaka Pagoda (Hokan-ji)",
+   "Kiyomizu-dera, Kodai-ji, Yasaka Shrine nằm trên đường"
   ],
   "best_season": "Quanh năm",
-  "estimated_visit_duration": "Cả ngày",
+  "estimated_visit_duration": "Nửa ngày – cả ngày (đi bộ)",
   "nearest_major_station": "Gion-Shijo / Kiyomizu-Gojo / Tofukuji",
   "nearest_transport_hub": "Kyoto Station",
   "transportation_notes": "Xe buýt 206 chạy vòng quanh quận.",
@@ -6409,16 +6821,26 @@ window.locationsData = [
   "user_notes_en": null,
   "source_collection": "kyoto",
   "source_type": "Merged",
-  "verification_status": "Partially Verified",
+  "verification_status": "Verified from User Input",
   "confidence": "High",
-  "verification_notes": "Mục khu vực (quận), không phải điểm tham quan — marker đặt ở tâm quận",
+  "verification_notes": "Chủ dự án xác nhận ngày 2026-11-04: muốn đi dạo, xem nhà cổ và phố xá trong quận — đây là một điểm tham quan, không chỉ là tham chiếu khu vực. Mục khu vực (quận) — marker đặt ở tâm quận; đi bộ theo các con phố cổ.",
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13211/data.html",
+   "note": "Dùng 東山(高台寺) của Walkerplus: 11月中旬～12月上旬; Weathernews giống."
+  },
   "tags": [
-   "area"
+   "area",
+   "historic",
+   "walk"
   ],
   "featured": false,
-  "notes": "Mục khu vực (quận), không phải điểm tham quan — marker đặt ở tâm quận",
+  "notes": "Mục khu vực (quận) — marker đặt ở tâm quận; đi bộ theo các con phố cổ.",
   "captured_on": "2026-11-04"
  },
  {
@@ -6469,6 +6891,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "historic"
   ],
@@ -6525,6 +6948,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "historic"
   ],
@@ -6581,6 +7005,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://weathernews.jp/koyo/spot/26132/",
+   "note": "Weathernews / tenki.jp: 11月中旬～12月上旬; Walkerplus: もみじ苑 mở 2026: 31/10–6/12."
+  },
   "tags": [
    "autumn"
   ],
@@ -6636,6 +7068,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "sakura"
   ],
@@ -6685,11 +7118,12 @@ window.locationsData = [
   "user_notes_en": null,
   "source_collection": "kyoto",
   "source_type": "Merged",
-  "verification_status": "Verified from Google Maps Collection",
-  "confidence": "Medium",
-  "verification_notes": "Giờ mở chưa xác minh",
+  "verification_status": "Verified from User Input",
+  "confidence": "High",
+  "verification_notes": "Chủ dự án xác nhận ngày 2026-11-04: đúng là nơi định đi. Giờ mở chưa xác minh",
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "food"
   ],
@@ -6746,6 +7180,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "unesco"
   ],
@@ -6793,14 +7228,15 @@ window.locationsData = [
   "user_notes_en": null,
   "source_collection": "kyoto",
   "source_type": "Merged",
-  "verification_status": "Verified from Google Maps Collection",
-  "confidence": "Medium",
-  "verification_notes": "Tên chung chung — đối chiếu với trang địa điểm Google",
+  "verification_status": "Verified from User Input",
+  "confidence": "High",
+  "verification_notes": "Chủ dự án xác nhận ngày 2026-11-04: đúng là nơi định đi.",
   "enrichment_confidence": "Low",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
-  "notes": "Tên chung chung — đối chiếu với trang địa điểm Google",
+  "notes": null,
   "captured_on": "2026-11-04"
  },
  {
@@ -6852,6 +7288,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "hike",
    "night"
@@ -6909,6 +7346,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e369200/data.html",
+   "note": "Walkerplus 元離宮二条城: 11月中旬～12月上旬 (lá đỏ + ginkgo); Weathernews giống."
+  },
   "tags": [
    "unesco"
   ],
@@ -6965,6 +7410,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "10-21",
+   "end": "12-10",
+   "color_start": "10-11",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e393292/data.html",
+   "note": "Walkerplus: 10月下旬～12月上旬; Weathernews ghi 11月中旬～11月下旬."
+  },
   "tags": [
    "autumn",
    "garden"
@@ -7021,6 +7474,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": null,
@@ -7073,6 +7527,7 @@ window.locationsData = [
   "verification_notes": "Danh tính theo tọa độ — xem địa chỉ",
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [],
   "featured": false,
   "notes": "Danh tính theo tọa độ — xem địa chỉ",
@@ -7127,6 +7582,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -7182,6 +7638,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "family"
   ],
@@ -7238,6 +7695,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "12-10",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e123782/data.html",
+   "note": "Walkerplus: 11月中旬～12月上旬; Weathernews ghi 11月下旬～12月上旬."
+  },
   "tags": [
    "autumn",
    "unesco",
@@ -7294,6 +7759,7 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "Medium",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": null,
   "tags": [
    "lodging"
   ],
@@ -7350,6 +7816,14 @@ window.locationsData = [
   "verification_notes": null,
   "enrichment_confidence": "High",
   "enrichment_sources": "mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)",
+  "autumn_peak": {
+   "start": "11-11",
+   "end": "11-30",
+   "color_start": "11-01",
+   "kind": "momiji",
+   "source": "https://koyo.walkerplus.com/detail/ar0726e13175/data.html",
+   "note": "Walkerplus 洛北(貴船神社): 11月中旬～11月下旬; Weathernews ghi 11月上旬～11月下旬."
+  },
   "tags": [
    "autumn",
    "night"

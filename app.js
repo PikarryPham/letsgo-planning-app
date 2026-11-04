@@ -12,6 +12,10 @@
      2. dẫn xuất dữ liệu   6. slide templates (theo vùng)
      3. map engine (SVG)   7. slide templates (hệ thống)
      4. detail view        8. deck: build, điều hướng, menu, modal
+   Hai phiên bản dùng chung file này:
+     index.html            bản public — không có chương "Hệ thống"
+     index-internal.html   bản nội bộ (<body data-edition="full">) — đủ mọi
+                           slide, KHÔNG deploy (xem .vercelignore)
    ===================================================================== */
 (function () {
   "use strict";
@@ -57,6 +61,25 @@
   const legConfBadge = (c) => { const a = LEGCONF[c] || ["neutral", c]; return `<span class="badge ${a[0]}">${esc(a[1])}</span>`; };
   const FIT = { best: "Phù hợp nhất", good: "Tốt", possible: "Có thể", future: "Sau này" };
 
+  // Lá thu: autumn_peak = { start, end, color_start, kind, source, note } (ngày "MM-DD", mức điển hình 例年の見頃),
+  // so với khoảng ngày đi trong data/trip.js.
+  const doy = (s) => { const [m, d] = String(s).split("-").map(Number); return [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][m - 1] + d; };
+  const dm = (s) => { const [m, d] = String(s).split("-").map(Number); return `${d}/${m}`; };
+  const peakRange = (a) => { if (!a || !a.start) return ""; if (!a.end || a.end === a.start) return dm(a.start);
+    return a.start.slice(0, 2) === a.end.slice(0, 2) ? `${+a.start.slice(3)}–${dm(a.end)}` : `${dm(a.start)}–${dm(a.end)}`; };
+  const AUTUMN_FIT = { peak: ["ok", "Đẹp đúng dịp"], early: ["warn", "Mới chớm màu"], late: ["neutral", "Thường đẹp muộn hơn"], past: ["neutral", "Thường đã qua đỉnh"] };
+  const AUTUMN_KIND = { momiji: "lá đỏ / lá vàng", susuki: "cỏ lau susuki", unkai: "biển mây", ginkgo: "lá vàng ginkgo" };
+  function autumnFit(l) {
+    const a = l.autumn_peak; if (!TRIP || !TRIP.window || !a || !a.start) return null;
+    const t0 = doy(TRIP.window.start), t1 = doy(TRIP.window.end), s = doy(a.start), e = doy(a.end || a.start);
+    if (s <= t1 && e >= t0) return "peak"; if (e < t0) return "past";
+    return (a.color_start && doy(a.color_start) <= t1) || s - t1 <= 10 ? "early" : "late";
+  }
+  const autumnBadge = (f) => f ? `<span class="badge ${AUTUMN_FIT[f][0]}">${AUTUMN_FIT[f][1]}</span>` : "";
+  const autumnChip = (l) => { const f = autumnFit(l);
+    if (f) return `<span class="chip autumn ${f}" title="Lá thu điển hình ${esc(peakRange(l.autumn_peak))}"><i class="dot"></i>${f === "peak" ? "Lá thu đúng dịp" : "Lá thu " + esc(peakRange(l.autumn_peak))}</span>`;
+    return (l.tags || []).includes("autumn") ? `<span class="chip" style="--cat:#C8552E"><i class="dot"></i>Mùa thu</span>` : ""; };
+
   /* ------------------------------------------------------------------ 2. dẫn xuất dữ liệu */
   const GEO = window.geoData || { japan_outline: [], prefectures_coarse: {}, prefectures_fine: {} };
   const COLL = window.collectionsData || [];
@@ -70,6 +93,8 @@
   const LOCS = window.locationsData || [];
   const MISSING = window.missingLocationsData || [];
   const STATE = window.projectStateData || {};
+  const TRIP = window.tripData || null;
+  const FULL = document.body.dataset.edition === "full";
 
   const macroOf = (id) => MACRO.find((m) => m.id === id) || { color: "#777", color_soft: "#eee", name_en: id };
   const sectionOf = (id) => SECTIONS.find((s) => s.id === id);
@@ -128,6 +153,7 @@
     if (opts.flow) { const pts = (FLOW.steps || []).map((s) => hubOrAirport(s.hub)).filter((h) => h && h.lat); out += `<polyline class="route main" points="${pts.map((h) => p(h.lng, h.lat).map((v) => v.toFixed(1)).join(",")).join(" ")}"/>`; }
     if (opts.airports) AIRPORTS.forEach((a) => { if (!a.lat) return; const [x, y] = p(a.lng, a.lat); if (x < 0 || y < 0 || x > W || y > H) return; out += `<g class="airport"><rect x="${x - 5}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x} ${y})"/><text x="${x + 9}" y="${y + 4}">${esc(a.code)}</text><title>${esc(a.name_en)} / ${esc(a.name_ja)}</title></g>`; });
     if (opts.hubs) HUBS.forEach((h) => { if (!h.lat || (h.kind === "future" && !opts.future)) return; const [x, y] = p(h.lng, h.lat); if (x < 0 || y < 0 || x > W || y > H) return; const dx = (h.label_dx || 10), dy = (h.label_dy || 4); out += `<g class="hub ${h.kind}"><circle cx="${x}" cy="${y}" r="${h.kind === "city" ? 6 : 4.5}"/><text x="${x + dx}" y="${y + dy}">${esc(h.name_en)} ${esc(h.name_ja || "")}</text></g>`; });
+    if (opts.points) opts.points.forEach((q) => { const [x, y] = p(q.lng, q.lat); out += `<g class="marker pt" data-loc="${esc(q.id)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="${q.r || 6}" style="fill:${q.color};stroke:#fff"/><title>${esc(q.title)}</title></g>`; });
     if (opts.inset) { const ib = opts.inset, iw = 170, ih = 150, ip = projection(ib, iw, ih, 6); let g = `<g transform="translate(${W - iw - 10},10)"><rect width="${iw}" height="${ih}" fill="#fff" stroke="#D5D0C6" rx="6"/>`; (GEO.japan_outline || []).forEach((poly) => { g += `<path class="land" d="${pathOf(poly, ip)}"/>`; }); const [ax, ay] = ip(opts.bbox[0], opts.bbox[3]), [bx, by] = ip(opts.bbox[2], opts.bbox[1]); g += `<rect x="${ax}" y="${ay}" width="${bx - ax}" height="${by - ay}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></g>`; out += g; }
     if (opts.scale !== false) out += scaleBar(p);
     return out + "</svg>";
@@ -161,6 +187,7 @@
     row("Địa chỉ", has(l.address_en) ? esc(l.address_en) + (has(l.address_ja) ? `<div class="ja small">${esc(l.address_ja)}</div>` : "") : "");
     row("Điểm nổi bật", has(l.highlights) ? `<ul>${l.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : "");
     row("Mùa đẹp nhất", esc(l.best_season));
+    if (l.autumn_peak && l.autumn_peak.start) { const a = l.autumn_peak; row("Lá thu (điển hình)", `<b>${esc(peakRange(a))}</b> · ${esc(AUTUMN_KIND[a.kind] || a.kind || "")} ${autumnBadge(autumnFit(l))}${TRIP ? ` <span class="small muted">so với chuyến đi ${esc(TRIP.label.toLowerCase())}</span>` : ""}<div class="small muted" style="margin-top:4px">${esc(a.note || "")}${has(a.source) ? ` · <a href="${esc(a.source)}" target="_blank" rel="noopener">nguồn ↗</a>` : ""}</div>`); }
     row("Thời gian tham quan", esc(l.estimated_visit_duration));
     row("Ga gần nhất", esc(l.nearest_major_station));
     row("Đầu mối giao thông", esc(l.nearest_transport_hub));
@@ -232,6 +259,31 @@
   addSlide({ id: "inter-region-legs", group: INTRO, label: "Các chặng liên vùng", build: () => el(`<section class="slide">${head("Các chặng liên vùng trong một bảng", "Giao thông · mức tổng quan", `<div class="legend"><span>${legConfBadge("Verified")}</span><span>${legConfBadge("Likely")}</span><span>${legConfBadge("Needs verification")}</span></div>`)}
       <div class="scroll" style="flex:1"><table class="t"><thead><tr><th>Từ</th><th>Đến</th><th>Đi bằng gì</th><th>Thời gian điển hình</th><th>Đổi tàu</th><th>Độ tin cậy</th></tr></thead><tbody>${LEGS.filter((g) => !g.future).map((g) => { const f = hubOrAirport(g.from) || { name_en: g.from }, t = hubOrAirport(g.to) || { name_en: g.to }; return `<tr><td><b>${esc(f.code || f.name_en)}</b></td><td><b>${esc(t.code || t.name_en)}</b></td><td>${esc(g.line)}${has(g.note) ? `<div class="small muted">${esc(g.note)}</div>` : ""}</td><td class="nowrap">${esc(g.duration)}</td><td>${g.transfers}</td><td>${legConfBadge(g.confidence)}</td></tr>`; }).join("")}</tbody></table></div></section>`) });
 
+  /* ------------------------------------------------------------------ 5b. slide templates — lịch đi · lá thu */
+  if (TRIP && TRIP.window) {
+    const AUTUMN = "Lịch đi · lá thu";
+    const FIT_COLOR = { peak: "#C8552E", early: "#D89B2B", late: "#9AA0A6", past: "#C9C4BB" };
+    const tripRange = `${dm(TRIP.window.start)}–${dm(TRIP.window.end)}`;
+    const byFit = { peak: [], early: [], late: [], past: [] };
+    LOCS.forEach((l) => { const f = autumnFit(l); if (f) byFit[f].push(l); });
+    Object.values(byFit).forEach((arr) => arr.sort((a, b) => doy(a.autumn_peak.start) - doy(b.autumn_peak.start) || doy(a.autumn_peak.end) - doy(b.autumn_peak.end)));
+    const fitOrder = ["past", "late", "early", "peak"];
+    const legend = ["peak", "early", "late", "past"].filter((f) => byFit[f].length).map((f) => `<span><i class="sw" style="background:${FIT_COLOR[f]};border-radius:50%"></i>${AUTUMN_FIT[f][1]} (${byFit[f].length})</span>`).join("");
+    const aRow = (l) => { const sec = sectionOf(l.section) || {}; return `<div class="row" data-loc="${esc(l.id)}" style="--region:${sectionColor(sec)}"><i class="dot"></i><span class="nm">${esc(l.name_en)}${has(l.name_ja) ? `<span class="ja">${esc(l.name_ja)}</span>` : ""}</span><span class="ar">${esc(sec.name_en || "")} · ${esc(peakRange(l.autumn_peak))}</span></div>`; };
+    const points = LOCS.filter((l) => autumnFit(l) && has(l.latitude)).sort((a, b) => fitOrder.indexOf(autumnFit(a)) - fitOrder.indexOf(autumnFit(b)))
+      .map((l) => ({ id: l.id, lat: +l.latitude, lng: +l.longitude, color: FIT_COLOR[autumnFit(l)], r: autumnFit(l) === "peak" ? 7 : 5, title: `${l.name_en} · lá thu ${peakRange(l.autumn_peak)}` }));
+
+    addSlide({ id: "autumn-overview", group: AUTUMN, label: "Đầu tháng 11 — ngắm lá thu ở đâu", build: () => el(`<section class="slide">${head("Đầu tháng 11 — ngắm lá thu ở đâu?", `Lịch đi đã xác nhận · ${esc(TRIP.label)} (${tripRange}) · ưu tiên ${esc(TRIP.priority.toLowerCase())}`, `<div class="legend">${legend}</div>`)}
+      <div class="autumn-overview"><div class="map-wrap">${japanMap({ bbox: focusBbox, W: 760, H: 600, hubs: true, points })}</div>
+        <div class="autumn-side"><div class="card autumn-list"><div class="src" style="margin-bottom:6px">Đẹp đúng dịp ${tripRange} · ${byFit.peak.length} địa điểm</div><div class="scroll">${byFit.peak.map(aRow).join("") || `<div class="small muted">Chưa có địa điểm nào.</div>`}</div></div>
+        <div class="card"><div class="src">Lưu ý khi chọn ngày</div><ul class="small" style="margin:6px 0 0;padding-left:18px">${(TRIP.notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div></div></div></section>`) });
+
+    const COLS = [["peak", "Khoảng đẹp nhất trùng ngày đi — ưu tiên xếp vào lịch."], ["early", "Đỉnh rơi vào khoảng 10 ngày sau chuyến đi — lúc đi lá mới chớm màu."], ["late", "Thường đẹp từ giữa / cuối tháng 11 — đầu tháng 11 lá còn xanh nhiều."]];
+    addSlide({ id: "autumn-list", group: AUTUMN, label: "Xếp hạng theo thời điểm lá thu", build: () => el(`<section class="slide">${head("Địa điểm mùa thu, xếp theo mức hợp với chuyến đi", `So thời điểm lá thu điển hình (例年の見頃) với ${esc(TRIP.label.toLowerCase())} (${tripRange})`, `<span class="small muted">Bấm một dòng để xem chi tiết và nguồn.</span>`)}
+      <div class="autumn-cols">${COLS.map(([f, sub]) => { const list = f === "late" ? byFit.late.concat(byFit.past) : byFit[f]; return `<div class="card autumn-list"><div style="display:flex;justify-content:space-between;align-items:center">${autumnBadge(f)}<span class="small muted">${list.length} địa điểm</span></div><div class="small muted" style="margin:6px 0 8px">${sub}</div><div class="scroll">${list.map(aRow).join("") || `<div class="small muted">—</div>`}</div></div>`; }).join("")}</div>
+      <div class="small muted" style="margin-top:10px">${LOCS.filter((l) => (l.tags || []).includes("autumn") && !autumnFit(l)).length} địa điểm có tag mùa thu nhưng chưa tìm được nguồn thời điểm lá thu — không xếp hạng, không suy đoán.</div></section>`) });
+  }
+
   /* ------------------------------------------------------------------ 6. slide templates — theo vùng */
   const CARDS_PER_SLIDE = 12;
   SECTIONS.forEach((sec) => {
@@ -264,19 +316,46 @@
 
     for (let i = 0; i < list.length; i += CARDS_PER_SLIDE) { const page = list.slice(i, i + CARDS_PER_SLIDE); const pn = Math.floor(i / CARDS_PER_SLIDE) + 1, pages = Math.ceil(list.length / CARDS_PER_SLIDE);
       addSlide({ id: `${sec.id}-places-${pn}`, group, label: `Địa điểm ${i + 1}–${Math.min(i + CARDS_PER_SLIDE, list.length)}`, section: sec.id, build: () => el(`<section class="slide" style="${style}">${head(`${esc(sec.name_en)} <span class="ja">${esc(sec.name_ja)}</span> — địa điểm đã lưu`, "Danh sách địa điểm", `<span class="pager">${i + 1}–${Math.min(i + CARDS_PER_SLIDE, list.length)} / ${list.length}${pages > 1 ? ` · trang ${pn}/${pages}` : ""}</span>`)}
-        <div class="cards">${page.map((l) => `<div class="card loc-card ${isVerified(l) ? "" : "unverified"}" data-loc="${esc(l.id)}" style="--region:${color}"><div class="id"><span>${esc(l.id)}</span>${verifBadge(l.verification_status, true)}</div><h3>${esc(l.name_en || l.name_saved)}${has(l.name_ja) ? `<span class="ja">${esc(l.name_ja)}</span>` : ""}</h3><div class="row">${chip(l.category)}${has(l.area) ? `<span class="small muted">${esc(l.area)}</span>` : has(l.city) ? `<span class="small muted">${esc(l.city)}</span>` : ""}${(l.tags || []).includes("autumn") ? `<span class="chip" style="--cat:#C8552E"><i class="dot"></i>Mùa thu</span>` : ""}</div><div class="why">${esc(l.short_description || l.user_notes || "")}</div><div class="foot"><span>${has(l.estimated_visit_duration) ? "Tham quan " + esc(l.estimated_visit_duration) : ""}</span><span>${has(l.google_maps_url) ? `<a href="${esc(l.google_maps_url)}" target="_blank" rel="noopener" data-stop="1">Maps ↗</a>` : ""}</span></div></div>`).join("")}</div></section>`) }); }
+        <div class="cards">${page.map((l) => `<div class="card loc-card ${isVerified(l) ? "" : "unverified"}" data-loc="${esc(l.id)}" style="--region:${color}"><div class="id"><span>${esc(l.id)}</span><span class="tags">${autumnChip(l)}${verifBadge(l.verification_status, true)}</span></div><h3>${esc(l.name_en || l.name_saved)}${has(l.name_ja) ? `<span class="ja">${esc(l.name_ja)}</span>` : ""}</h3><div class="row">${chip(l.category)}${has(l.area) ? `<span class="small muted">${esc(l.area)}</span>` : has(l.city) ? `<span class="small muted">${esc(l.city)}</span>` : ""}</div><div class="why">${esc(l.short_description || l.user_notes || "")}</div><div class="foot"><span>${has(l.estimated_visit_duration) ? "Tham quan " + esc(l.estimated_visit_duration) : ""}</span><span>${has(l.google_maps_url) ? `<a href="${esc(l.google_maps_url)}" target="_blank" rel="noopener" data-stop="1">Maps ↗</a>` : ""}</span></div></div>`).join("")}</div></section>`) }); }
 
     list.filter((l) => l.featured).forEach((l) => addSlide({ id: `${sec.id}-detail-${l.id.toLowerCase()}`, group, label: `★ ${l.name_en}`, section: sec.id, build: () => el(`<section class="slide" style="${style}">${head(`Địa điểm nổi bật`, "Chi tiết địa điểm")}${detailHTML(l, true)}</section>`) }));
   });
 
-  /* ------------------------------------------------------------------ 7. slide templates — hệ thống */
-  addSlide({ id: "missing-registry", group: SYSTEM, label: "Thiếu / chưa xác minh", build: () => { const open = MISSING.filter((m) => m.status !== "Resolved"); const flagged = LOCS.filter((l) => !isVerified(l) || l.confidence === "Low" || l.confidence === "Unknown");
+  /* ------------------------------------------------------------------ 6b. slide templates — tham khảo */
+  const REF = "Tham khảo";
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } };
+  const extLink = (u, text) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(text || host(u))} ↗</a>`;
+  addSlide({ id: "references", group: REF, label: "Nguồn tham khảo", build: () => {
+    const autumnSrc = {}; LOCS.forEach((l) => { const u = l.autumn_peak && l.autumn_peak.source; if (has(u)) { const h = host(u); autumnSrc[h] = (autumnSrc[h] || 0) + 1; } });
+    return el(`<section class="slide">${head("Nguồn tham khảo", "Tham khảo · list Google Maps, giao thông, lá thu", `<span class="small muted">Link mở ở tab mới.</span>`)}
+      <div class="ref-grid">
+        <div class="card"><h3>List Google Maps đã lưu</h3><div class="small muted" style="margin:4px 0 10px">Nguồn chính của mọi địa điểm trong deck.</div>${COLL.map((c) => `<div class="ref-item"><div><b>${esc(c.name_en)}</b> <span class="ja">${esc(c.name_ja)}</span><div class="small muted">Tên trên Google: “${esc(c.google_list_title)}” · ${esc(c.detected_count)} địa điểm</div></div>${extLink(c.url, "Mở list")}</div>`).join("")}
+          <div class="small muted" style="margin-top:10px">Link Google Maps của từng địa điểm: xem các slide kế tiếp hoặc nút “Maps ↗” trên mỗi card.</div></div>
+        <div class="card"><h3>Sân bay &amp; giao thông</h3><div class="small muted" style="margin:4px 0 10px">Số liệu các chặng tiếp cận; luôn đối chiếu lịch tàu trước khi đặt vé.</div>${AIRPORTS.filter((a) => has(a.sources)).map((a) => `<div class="ref-item"><div><b>${esc(a.code)}</b> <span class="small muted">${esc(a.name_en)}</span></div><div class="links">${a.sources.map((u) => extLink(u)).join("")}</div></div>`).join("")}</div>
+        <div class="card"><h3>Lá thu &amp; lịch đi</h3><div class="small muted" style="margin:4px 0 10px">Thời điểm lá thu điển hình của từng địa điểm (link nguồn trong phần chi tiết).</div>${Object.entries(autumnSrc).sort((a, b) => b[1] - a[1]).map(([h, n]) => `<div class="ref-item"><div><b>${esc(h)}</b> <span class="small muted">${n} địa điểm</span></div>${extLink("https://" + h, "Mở trang")}</div>`).join("")}
+          ${TRIP && has(TRIP.references) ? `<div class="src" style="margin:12px 0 4px">Theo dõi trước chuyến đi</div>${TRIP.references.map((r) => `<div class="ref-item"><div>${esc(r.label)}</div>${extLink(r.url)}</div>`).join("")}` : ""}</div>
+      </div></section>`); } });
+
+  const LINKS_PER_SLIDE = 66;
+  const LINK_LOCS = SECTIONS.flatMap((sec) => locsOf(sec.id)).concat(LOCS.filter((l) => !sectionOf(l.section)));  // theo thứ tự chương trong deck
+  for (let i = 0, pn = 1; i < LINK_LOCS.length; i += LINKS_PER_SLIDE, pn++) {
+    const start = i, page = LINK_LOCS.slice(i, i + LINKS_PER_SLIDE), pages = Math.ceil(LINK_LOCS.length / LINKS_PER_SLIDE), num = pn;
+    addSlide({ id: `maps-links-${num}`, group: REF, label: `Link Google Maps ${num}/${pages}`, build: () => {
+      let prev = null; const rows = page.map((l) => { const sec = sectionOf(l.section) || {}; const cont = prev === null && start > 0 && LINK_LOCS[start - 1].section === l.section;
+        const h = l.section !== prev ? `<div class="sec-h" style="--region:${sectionColor(sec)}">${esc(sec.name_en)} <span class="ja">${esc(sec.name_ja)}</span>${cont ? " (tiếp)" : ""}</div>` : ""; prev = l.section;
+        return `${h}<div class="row" data-loc="${esc(l.id)}"><span class="id">${esc(l.id)}</span><span class="nm">${esc(l.name_en || l.name_saved)}</span>${has(l.google_maps_url) ? `<a href="${esc(l.google_maps_url)}" target="_blank" rel="noopener" data-stop="1">Maps ↗</a>` : `<span class="muted">—</span>`}</div>`; }).join("");
+      return el(`<section class="slide">${head("Link Google Maps từng địa điểm", "Tham khảo · danh bạ link", `<span class="pager">${start + 1}–${Math.min(start + LINKS_PER_SLIDE, LINK_LOCS.length)} / ${LINK_LOCS.length}${pages > 1 ? ` · trang ${num}/${pages}` : ""}</span>`)}<div class="link-cols">${rows}</div></section>`); } });
+  }
+
+  /* ------------------------------------------------------------------ 7. slide templates — hệ thống (chỉ bản nội bộ) */
+  const addSystemSlide = (s) => FULL ? addSlide(s) : null;
+  addSystemSlide({ id: "missing-registry", group: SYSTEM, label: "Thiếu / chưa xác minh", build: () => { const open = MISSING.filter((m) => m.status !== "Resolved"); const flagged = LOCS.filter((l) => !isVerified(l) || l.confidence === "Low" || l.confidence === "Unknown");
     const tbl = open.length ? `<div class="scroll" style="max-height:38vh"><table class="t"><thead><tr><th>ID</th><th>Collection</th><th>Dữ liệu hiện có</th><th>Vấn đề</th><th>Trạng thái</th><th>Cần bổ sung</th></tr></thead><tbody>${open.map((m) => `<tr><td><b>${esc(m.missing_id)}</b></td><td>${esc(m.collection_name)}</td><td>${esc(m.available_name || "Không rõ")}${has(m.available_url) ? `<div class="small"><a href="${esc(m.available_url)}" target="_blank" rel="noopener">link</a></div>` : ""}</td><td>${esc(m.issue_type)}<div class="small muted">${esc(m.notes || "")}</div></td><td><span class="badge ${/Needs/.test(m.status) ? "bad" : "warn"}">${esc(m.status)}</span></td><td>${esc(m.required_input || "Link Google Maps / tên / địa chỉ / tọa độ")}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty-state" style="flex:0 0 auto;padding:22px"><div class="big">✓</div><div><b>Không có địa điểm bị thiếu.</b> Mọi mục đã lưu trong cả ba collection đều đã được đọc và nhận diện.</div></div>`;
     const flg = flagged.length ? `<div class="card" style="margin-top:14px;overflow:auto;flex:1;min-height:0"><div class="src" style="margin-bottom:8px">Mục được gắn cờ cần xác minh (vẫn giữ trong dataset, marker viền đứt)</div><table class="t"><thead><tr><th>ID</th><th>Tên</th><th>Chương</th><th>Trạng thái</th><th>Lý do</th></tr></thead><tbody>${flagged.map((l) => `<tr><td><b>${esc(l.id)}</b></td><td>${esc(l.name_en)}${has(l.name_ja) ? ` <span class="ja">${esc(l.name_ja)}</span>` : ""}</td><td>${esc((sectionOf(l.section) || {}).name_en || l.section)}</td><td>${verifBadge(l.verification_status)} ${confBadge(l.confidence)}</td><td class="small">${esc(l.verification_notes || l.notes || "")}</td></tr>`).join("")}</tbody></table></div>` : "";
     return el(`<section class="slide">${head("Địa điểm thiếu / chưa xác minh", "Missing Location Registry", `<span class="badge ${open.length ? "bad" : "ok"}">${open.length} đang mở</span> <span class="badge ${flagged.length ? "warn" : "ok"}">${flagged.length} gắn cờ</span>`)}${tbl}${flg}
       <div class="card" style="margin-top:14px"><div class="src">Quy trình khôi phục — cách xử lý một mục ở phiên sau</div><div class="protocol"><span>Nhận dữ liệu từ bạn</span><i>→</i><span>Tìm missing_id</span><i>→</i><span>Xác minh</span><i>→</i><span>Chuẩn hóa</span><i>→</i><span>Gộp vào data/locations.js</span><i>→</i><span>Cập nhật số liệu & bản đồ vùng</span><i>→</i><span>Chỉ cập nhật route nếu liên quan</span><i>→</i><span>Đánh dấu Resolved trong data/missing.js</span><i>→</i><span>Cập nhật PROJECT_CONTEXT.md</span></div><div class="small muted" style="margin-top:8px">Định dạng chấp nhận: link Google Maps · “Tên, Thành phố” · địa chỉ đầy đủ · tọa độ. Ví dụ: <code>KYO-MISSING-02 = https://maps.app.goo.gl/…</code></div></div></section>`); } });
 
-  addSlide({ id: "architecture", group: SYSTEM, label: "Cách mở rộng", build: () => el(`<section class="slide">${head("Thêm địa điểm, vùng, route và sân bay", "Kiến trúc dữ liệu có thể mở rộng")}
+  addSystemSlide({ id: "architecture", group: SYSTEM, label: "Cách mở rộng", build: () => el(`<section class="slide">${head("Thêm địa điểm, vùng, route và sân bay", "Kiến trúc dữ liệu có thể mở rộng")}
       <div class="arch"><div><pre>japan-travel-plan/
 ├── index.html            mở trực tiếp, không cần server
 ├── styles.css            PRESENTATION (theme, layout)
@@ -298,7 +377,7 @@
         <div class="card"><h3>Thêm sân bay / phương tiện</h3><ol><li>Thêm vào <b>data/airports.js</b> với <code>fit</code> và các chặng tiếp cận.</li><li>Thêm chặng vào <b>data/routes.js</b>; bảng chặng và card route tự cập nhật.</li></ol></div>
         <div class="card"><h3>Lịch trình theo ngày (sau này)</h3><ol><li>File dự kiến <b>data/itinerary.js</b>: ngày → thành phố đóng quân → danh sách id địa điểm theo thứ tự.</li><li>Có thể thêm template slide timeline trong app.js mà không đụng vào các slide hiện có.</li></ol></div></div></div></section>`) });
 
-  addSlide({ id: "project-state", group: SYSTEM, label: "Trạng thái dự án & bàn giao", build: () => { const L = (arr) => (arr && arr.length) ? `<ul>${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="small muted">—</div>`;
+  addSystemSlide({ id: "project-state", group: SYSTEM, label: "Trạng thái dự án & bàn giao", build: () => { const L = (arr) => (arr && arr.length) ? `<ul>${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="small muted">—</div>`;
     return el(`<section class="slide">${head("Trạng thái dự án", "Harness · trạng thái thực thi cho phiên sau", `<span class="badge neutral">v${esc(STATE.version || "")}</span> <span class="badge neutral">${esc(STATE.updated || "")}</span>`)}
       <div class="state"><div class="card"><span class="badge ok">Hoàn thành</span>${L(STATE.completed)}</div><div class="card"><span class="badge info">Đang làm</span>${L(STATE.in_progress)}</div><div class="card"><span class="badge warn">Cần xác minh</span>${L(STATE.needs_verification)}</div><div class="card"><span class="badge bad">Chờ bạn bổ sung</span>${L(STATE.waiting_for_user_input)}</div><div class="card"><span class="badge bad outline">Bị chặn</span>${L(STATE.blocked)}</div><div class="card"><span class="badge neutral">Mở rộng sau</span>${L(STATE.future_expansion)}</div></div>
       ${has(STATE.recommended_next_step) ? `<div class="card" style="margin-top:14px"><div class="src">Bước tiếp theo đề xuất</div><div>${esc(STATE.recommended_next_step)}</div></div>` : ""}</section>`); } });

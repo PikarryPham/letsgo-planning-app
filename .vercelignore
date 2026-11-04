@@ -1,5 +1,11 @@
-# Chỉ deploy phần deck (index.html, app.js, styles.css, data/).
+# Chỉ deploy bản public của deck (index.html, app.js, styles.css, data/).
 # Các file dưới đây vẫn nằm trên GitHub nhưng không được phục vụ trên domain public.
+
+# Bản nội bộ (đủ chương "Hệ thống") + dữ liệu chỉ bản nội bộ dùng
+index-internal.html
+data/project_state.js
+
+# Công cụ, tài liệu kỹ thuật, dữ liệu thô
 tools/
 docs/
 prompt.md

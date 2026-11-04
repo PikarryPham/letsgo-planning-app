@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Japan Travel Planning Map · nội bộ</title>
+  <meta name="description" content="Hệ thống kiến thức + trình bày du lịch Nhật Bản dạng module: Osaka, Nara, Kyoto, Fukui, Ishikawa, Kanazawa — sinh từ một dataset địa điểm chuẩn.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-edition="full">
+  <!-- ============================================================
+       KIẾN TRÚC
+         DATA         data/*.js   (collections, regions, airports, routes,
+                                   locations, missing, geo, project_state)
+         PRESENTATION styles.css + các template slide trong app.js
+         LOGIC        app.js      (sinh slide từ dữ liệu, điều hướng, bản đồ)
+         VALIDATION   data/missing.js + trường xác minh trên từng địa điểm
+         PROJECT STATE data/project_state.js + PROJECT_CONTEXT.md
+       Mọi thứ dưới phần khung đều được sinh khi tải trang từ lớp dữ liệu —
+       không có địa điểm nào hard-code trong file này.
+       Ngôn ngữ: giao diện tiếng Việt; tên địa danh / địa điểm / ga giữ nguyên.
+       BẢN NỘI BỘ — đầy đủ mọi slide, gồm chương "Hệ thống" (missing registry,
+       kiến trúc, trạng thái dự án). KHÔNG public, không gửi link: file này bị
+       loại khỏi deploy trong .vercelignore. Bản public là index.html.
+       ============================================================ -->
+  <div id="progress"></div>
+  <div id="section-bar" title="Các chương"></div>
+  <div id="deck" aria-live="polite"></div>
+
+  <div id="chrome">
+    <button id="btn-menu" title="Mục lục (M)">☰ Mục lục</button>
+    <span id="section-pill" class="pill"></span>
+    <span class="spacer"></span>
+    <span id="counter"></span>
+    <button id="btn-prev" title="Slide trước (←)">←</button>
+    <button id="btn-next" title="Slide sau (→)">→</button>
+  </div>
+
+  <div id="menu" role="dialog" aria-label="Mục lục">
+    <button class="close btn">Đóng ✕</button>
+    <h2>Mục lục</h2>
+    <div class="groups"></div>
+    <div class="help-keys">
+      <kbd>←</kbd><kbd>→</kbd> hoặc <kbd>Space</kbd> chuyển slide · <kbd>Home</kbd>/<kbd>End</kbd> đầu / cuối · <kbd>M</kbd> mục lục · <kbd>Esc</kbd> đóng · bấm vào địa điểm để xem chi tiết · link mở Google Maps ở tab mới
+    </div>
+  </div>
+
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="box">
+      <button class="close" title="Đóng (Esc)">✕</button>
+      <div class="content"></div>
+    </div>
+  </div>
+
+  <!-- LỚP DỮ LIỆU -->
+  <script src="data/geo.js"></script>
+  <script src="data/collections.js"></script>
+  <script src="data/regions.js"></script>
+  <script src="data/airports.js"></script>
+  <script src="data/routes.js"></script>
+  <script src="data/locations.js"></script>
+  <script src="data/missing.js"></script>
+  <script src="data/trip.js"></script>
+  <script src="data/project_state.js"></script>
+  <!-- LOGIC + PRESENTATION -->
+  <script src="app.js"></script>
+</body>
+</html>

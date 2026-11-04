@@ -2,7 +2,13 @@
 
 **Japan Travel Planning — Modular Knowledge + Presentation System**
 Living HTML slide deck (`index.html`) generated from a canonical, data-driven model. Built 2026-11-03 from `prompt.md`.
-Current version: **1.0.0** (see `data/project_state.js`).
+Current version: **1.2.0** (see `data/project_state.js`).
+
+Trip (confirmed by owner 2026-11-04): **đầu tháng 11** (`data/trip.js`, window 11-01 → 11-10, year not fixed yet), priority = **ngắm lá thu**.
+
+Two editions of the deck share `app.js` / `styles.css` / `data/`:
+- `index.html` — **public** (deployed on Vercel): no "Hệ thống" chapter.
+- `index-internal.html` — **internal, never published** (`<body data-edition="full">`): adds the "Hệ thống" chapter (missing registry, architecture, project state). Excluded from deploy by `.vercelignore` (together with `data/project_state.js`, `tools/`, `docs/`, `prompt.md`, this file, README).
 
 # Objective
 
@@ -55,11 +61,12 @@ Provenance rules: identity fields = **Saved data** (Google Maps). description / 
 See `docs/build_report.md` (counts by section / verification status / confidence) and the "Data coverage" slide. Identity of every item that resolved to a Google place page is **Verified from Google Maps Collection** (High). Items whose place page could not be re-read keep name + coordinates only (**Partially Verified**, Medium).
 
 Notable identity facts recorded (not corrected, because the list is the source of truth):
-- "Todai-ji Temple" in the list is Google's **東大寺本坊** (Todai-ji Honbo, 39 reviews) inside the temple grounds, not the Great Buddha Hall listing.
+- "Todai-ji Temple" in the list is Google's **東大寺本坊** (Todai-ji Honbo, 39 reviews) inside the temple grounds, not the Great Buddha Hall listing — **owner confirmed 2026-11-04 this is the intended place**.
 - "Enryaku-ji Temple" is in **Otsu, Shiga Prefecture** (kept in the Kyoto chapter, shown with a dashed prefecture outline).
-- "Higashiyama Ward" is an administrative **area**, not a point of interest (Partially Verified; marker = ward centroid).
+- "Higashiyama Ward" is an administrative **area** (marker = ward centroid) — **owner confirmed 2026-11-04 it is a place to visit**: walking the old houses and streets (Sannenzaka / Ninenzaka, Ishibe-koji, Hanamikoji…). Now Verified from User Input.
 - "Dannystoy for girls" and "BELSEL" share the same Google coordinates (same building, Tatemachi).
-- Generic names (Azalea Hill, Kobogataki Falls, Sabanji, Japanime Art Gallery, CHAMPION 京都本店) are identified only by their Google place page — flagged for the owner to confirm.
+- Generic names (Azalea Hill, Kobogataki Falls, Sabanji, Japanime Art Gallery, CHAMPION 京都本店) are identified by their Google place page — **owner confirmed 2026-11-04 they are the intended places** (opening hours of Sabanji / Japanime / CHAMPION still unverified).
+- Owner confirmations live in `tools/user_overrides.py` (`confirmed=` → verification_status "Verified from User Input", confidence High).
 - "Osensui Park" was saved in the Fukui–Ishikawa–Kanazawa list but Google's address is in **Fukui city**; it is classified under Fukui (FUK-01) with a note.
 - Three items have no Japanese name on Google (Halal Honolu Grande Shinsaibashi, BELSEL, Japanime Art Gallery) — shown with the English name only, per the naming rule.
 
@@ -69,19 +76,21 @@ Notable identity facts recorded (not corrected, because the list is the source o
 
 # User Input Required
 
-None blocking. Optional confirmations requested on the "Missing / unverified" slide (generic-name Kyoto items; Noto access status).
+None blocking. Open: exact year + dates in November; Osensui Park (FUK-01) — which park was meant (no foliage source found for 御泉水公園; 御泉水屋敷 is the old name of Yokokan, FUK-07); Noto access status.
 
 # Route Decisions
 
 - **Recommended: Route A — KIX → Osaka → Nara → Kyoto → (Tsuruga) → Fukui → Kanazawa → out via Komatsu (KMQ)** or on to Toyama / Tokyo. One clean south→north line, one forced transfer (Tsuruga, same station), Nara as a 35-min side trip from Osaka or Kyoto.
 - Route B (NGO entry via Nagoya) = possible now, good later if Gifu / Nagano / Shizuoka are added.
 - Route C (HND/NRT entry, Hokuriku Shinkansen to Kanazawa, then south, out via KIX) = Route A reversed; best once Tokyo / Kanagawa join.
+- **Autumn-driven suggestion (2026-11-04, not yet a decision)**: for an early-November trip, Hokuriku / mountain spots peak first (Hakusan White Road, Kazura Bridge, Lake Kuzuryu typically end ~Nov 10; White Road closes after Nov 10) while Kyoto-city icons peak from ~Nov 21 → doing Hokuriku first and Kansai last (Route C direction, or Route A reversed) fits the foliage better. Owner to decide.
 - Key facts used (checked 2026-11-03, sources in `data/airports.js` / `data/routes.js`): Hokuriku Shinkansen Kanazawa–Tsuruga open since 16 Mar 2024, Thunderbird / Shirasagi now terminate at Tsuruga; KIX→Kyoto Haruka ~75 min; KIX→Namba Rapi:t 34–39 min; Osaka↔Nara Kintetsu 35–40 min; Kyoto↔Nara Kintetsu ltd exp ~35 min; Osaka→Kyoto JR Special Rapid ~29 min; Kyoto→Kanazawa ~2 h via Tsuruga; Tokyo→Kanazawa Kagayaki ~2 h 30; Komatsu Airport→Kanazawa bus ~40 min. Legs marked "Likely" need a timetable check before booking.
 
 # Design Decisions
 
 - **Vanilla HTML/CSS/JS, file:// friendly**: plain `<script>` data files assigning `window.*Data`; no modules, no framework, no server.
-- **Data-driven slides**: `app.js` generates cover, overview, coverage, airports, flow, routes, legs; then per section: title → overview → map → card pages (12 per slide) → featured detail slides; then registry, architecture, project state.
+- **Data-driven slides**: `app.js` generates cover, overview, coverage, airports, flow, routes, legs; then **Lịch đi · lá thu** (autumn overview map + ranking, only when `data/trip.js` exists); then per section: title → overview → map → card pages (12 per slide) → featured detail slides; then **Tham khảo** (sources + Google Maps link directory, sorted by chapter); then — internal edition only — registry, architecture, project state.
+- **Autumn layer**: `tools/autumn_timing.py` (keyed like curated: collection → saved name) → `autumn_peak {start, end, color_start, kind, source, note}` on each location. Typical 例年の見頃 from koyo.walkerplus.com → weathernews.jp → tenki.jp → official sites, looked up 2026-11-04; 48 places have a sourced window, 8 searched without a source are left empty (listed in the file header) — never guessed. `app.js` compares it with `tripData.window`: **peak** (windows overlap), **early** (peak starts ≤10 days after the trip or colour-start inside the trip), **late**, **past**.
 - **Sections** (`data/regions.js`) = chapters; a city can be promoted to its own chapter (`city` filter: Kanazawa); `exclude_city` keeps the prefecture chapter clean. Locations are assigned by prefecture + city, explicit `section` wins.
 - **Maps**: offline SVG with a real equirectangular projection; base polygons in `data/geo.js` (Natural Earth 1:50m outline + dataofjapan prefecture polygons, Douglas-Peucker simplified by `tools/geo_simplify.py`). Markers only for places with verified coordinates; unverified ones get dashed markers / no marker.
 - **Verification UI**: badge on every card and detail; dashed card border for non-verified; Missing registry slide with recovery protocol.
@@ -91,7 +100,8 @@ None blocking. Optional confirmations requested on the "Missing / unverified" sl
 
 # Pending Work
 
-- Confirm generic-name Kyoto items with the owner (Azalea Hill, Kobogataki Falls, Sabanji, Japanime Art Gallery, CHAMPION).
+- Fix the travel year + exact dates in `data/trip.js`; check that year's foliage forecast (tenki.jp / Weathernews) 3–4 weeks before departure.
+- Decide region order (autumn suggests Hokuriku first, Kansai last) → build `data/itinerary.js`.
 - Verify "Likely" leg durations against JR West / JR Central timetables when dates are known.
 - Noto peninsula status (Ganmon, Shiroyone Senmaida) and seasonal / reservation-only places before fixing dates.
 
@@ -102,6 +112,7 @@ How: add a section in `data/regions.js` (geo_key = prefecture key in `geo.js`), 
 
 # Change Log
 
+- **2026-11-04 · v1.2.0** — Tách deck thành bản public (`index.html`, bỏ chương Hệ thống) và bản nội bộ (`index-internal.html`, không deploy). Lịch đi đầu tháng 11 + ưu tiên lá thu: `data/trip.js`, `tools/autumn_timing.py` (48 địa điểm có nguồn), build thêm `autumn_peak`, chương "Lịch đi · lá thu" (bản đồ + xếp hạng), chip lá thu trên card, dòng lá thu trong chi tiết. Xác nhận của chủ dự án (Higashiyama Ward, 5 mục tên chung chung ở Kyoto, Todai-ji Honbo) qua `user_overrides.py` + khóa `confirmed` mới trong build. Chương "Tham khảo" (nguồn + danh bạ link Google Maps 132 địa điểm). validate_deck.js nhận tham số file HTML. Đưa lên GitHub + `.vercelignore`.
 - **2026-11-04 · v1.1.0** — Chuyển toàn bộ deck sang tiếng Việt theo rule mới của chủ dự án: app.js (nhãn giao diện, ánh xạ category / trạng thái), index.html, data/regions.js, airports.js, routes.js, collections.js, project_state.js, tools/curated_enrichment.py (132 địa điểm, tên riêng giữ nguyên), README.md; chuỗi do build sinh ra (verification_notes, enrichment_sources) cũng tiếng Việt. Bản enrichment tiếng Anh lưu ở tools/curated_enrichment_en.py. Build lại và kiểm tra lại toàn bộ slide.
 - **2026-11-03 · v1.0.1** — Language rule adopted (deck English, names untranslated, reports in Vietnamese). Added `tools/notes_translation.py` (57 saved notes translated to English, originals preserved); cards and detail view show the English note with the original underneath; two empty notes dropped.
 
@@ -112,19 +123,20 @@ How: add a section in `data/regions.js` (geo_key = prefecture key in `geo.js`), 
 # PROJECT HANDOFF
 
 ```
-Current version:            1.0.0 (2026-11-03)
+Current version:            1.2.0 (2026-11-04)
 Regions completed:          Osaka, Nara, Kyoto, Fukui, Ishikawa (Kaga & Noto), Kanazawa
 Google Maps collections:
   - Accessible:             3 (Osaka–Nara 36, Fukui–Ishikawa–Kanazawa 45, Kyoto "Want to go" 51)
   - Partial:                0
   - Inaccessible:           0
 Locations:
-  - Verified:               131 (identity from Google Maps place page: name EN/JA, CID URL, coordinates, address)
-  - Partially verified:     1 (KYO-34 Higashiyama Ward — an area, not a point of interest)
+  - Verified:               132 (125 from Google Maps place page; 7 confirmed by owner 2026-11-04: KYO-34 Higashiyama Ward, KYO-05/41/39/11/23, NAR-11)
+  - Partially verified:     0
   - Missing:                0
-Deck:                       75 slides, validated in headless Edge at 1440×900 (0 overflow, 0 console errors), screenshots in docs/screenshots/
-Waiting for user input:     none blocking (optional confirmation of 5 generic-name Kyoto items)
+Trip:                       đầu tháng 11 (11-01 → 11-10), year TBD; autumn ranking: 21 peak / 22 early / 5 late
+Deck:                       public index.html 77 slides; internal index-internal.html 80 slides; both validated in headless Edge at 1440×900 (0 overflow, 0 console errors); screenshots (internal) in docs/screenshots/
+Waiting for user input:     year + exact dates; region order (Hokuriku-first suggested); Osensui Park identity
 Resolved this session:      all 132 saved items extracted and classified; 2 mis-clicked items re-captured
-Pending verification:       "Likely" rail legs; Noto access; seasonal/reservation places; generic-name items
-Recommended next step:      confirm flagged items → set travel dates → build data/itinerary.js (day-by-day) on top of Route A
+Pending verification:       "Likely" rail legs; Noto access; seasonal/reservation places; opening hours of Sabanji / Japanime / CHAMPION
+Recommended next step:      fix dates → choose region order → build data/itinerary.js prioritising "Đẹp đúng dịp" autumn spots
 ```

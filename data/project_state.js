@@ -4,7 +4,7 @@
 // Cập nhật file này (không phải app.js) khi công việc chuyển nhóm.
 // =====================================================================
 window.projectStateData = {
-  version: "1.1.0",
+  version: "1.2.0",
   updated: "2026-11-04",
   completed: [
     "Kiểm tra truy cập cả 3 Google Maps collection (đều truy cập được, 36 + 45 + 51 mục)",
@@ -14,16 +14,21 @@ window.projectStateData = {
     "Các slide tổng quan Nhật Bản, sân bay cửa ngõ, luồng di chuyển, route A/B/C và bảng chặng liên vùng",
     "Chương riêng cho Osaka, Nara, Kyoto, Fukui, Ishikawa (Kaga & Noto), Kanazawa",
     "Kiến trúc dữ liệu mở rộng được + công cụ build / kiểm tra + PROJECT_CONTEXT.md",
-    "Chuyển toàn bộ giao diện và nội dung slide sang tiếng Việt (tên địa danh / địa điểm / ga giữ nguyên)"
+    "Chuyển toàn bộ giao diện và nội dung slide sang tiếng Việt (tên địa danh / địa điểm / ga giữ nguyên)",
+    "Chốt lịch đi: đầu tháng 11 (data/trip.js), ưu tiên ngắm lá thu — thêm chương “Lịch đi · lá thu” xếp hạng địa điểm theo thời điểm lá thu điển hình (có nguồn từng mục)",
+    "Chủ dự án xác nhận (2026-11-04): Higashiyama Ward là điểm tham quan (đi dạo nhà cổ, phố xá); Azalea Hill, Kobogataki Falls, Sabanji, Japanime Art Gallery, CHAMPION đúng là nơi định đi; 'Todai-ji Temple' (東大寺本坊) đúng là nơi định đi",
+    "Tách 2 bản deck: index.html (public, không có chương Hệ thống) và index-internal.html (đầy đủ, không deploy)",
+    "Thêm chương “Tham khảo”: nguồn tham khảo + danh bạ link Google Maps của cả 132 địa điểm",
+    "Đưa code lên GitHub (PikarryPham/japan-idependent-travel-planning-app, nhánh main) + .vercelignore cho deploy Vercel"
   ],
   in_progress: [],
   needs_verification: [
-    "Các mục tên chung chung trong list Kyoto (Azalea Hill, Kobogataki Falls, Sabanji, Japanime Art Gallery, CHAMPION) — danh tính lấy từ trang địa điểm Google; xác nhận đúng là nơi bạn định đi",
     "Các điểm ở bán đảo Noto (Ganmon, Shiroyone Senmaida, Notojima Aquarium) — tình trạng đường đi và mở cửa sau động đất",
+    "Năm đi và ngày cụ thể chưa chốt — khi chốt, sửa data/trip.js và đối chiếu dự báo lá thu năm đó (tenki.jp / Weathernews) khoảng 3–4 tuần trước",
+    "Giờ mở cửa Sabanji, Japanime Art Gallery, CHAMPION (danh tính đã xác nhận, giờ mở chưa xác minh)",
     "Các điểm theo mùa / giới hạn vé (Hakuryu-en, Mirei Shigemori Garden, Yusai-tei, Hiyo Moss Garden, Hakusan White Road) — ngày mở và đặt chỗ",
     "Các trường ga gần nhất đánh dấu 'Cần xác minh' hoặc 'Xem chi tiết' (ví dụ Tatsuta Park)",
     "Osensui Park được lưu trong list Ishikawa nhưng địa chỉ Google đặt ở thành phố Fukui — xác nhận bạn định lưu công viên nào",
-    "'Todai-ji Temple' trong list Nara trỏ tới văn phòng Todai-ji Honbo (東大寺本坊, 39 đánh giá), không phải mục Đại Phật điện — cùng khuôn viên, nhưng nên xác nhận",
     "Thời gian các chặng liên vùng đánh dấu 'Khả năng cao' (Kyoto–Tsuruga, Tsuruga–Fukui, các chặng Nagoya) — đối chiếu lịch tàu JR West / JR Central trước khi đặt vé"
   ],
   waiting_for_user_input: [],
@@ -34,5 +39,5 @@ window.projectStateData = {
     "Tùy chọn bản đồ nền trực tuyến (Leaflet) thay cho bản đồ SVG offline",
     "Giờ mở cửa / link vé từng địa điểm sau khi xác minh"
   ],
-  recommended_next_step: "Xem các mục được gắn cờ trên slide 'Thiếu / chưa xác minh' và xác nhận các địa điểm Kyoto tên chung chung; sau đó chốt ngày đi để thời điểm lá thu (đầu–cuối tháng 11) dẫn dắt lịch trình theo ngày."
+  recommended_next_step: "Chốt năm + ngày đi cụ thể trong tháng 11 và thứ tự vùng (gợi ý: Hokuriku / vùng núi trước, thành phố Kansai sau), rồi dựng lịch trình theo ngày (data/itinerary.js) ưu tiên các địa điểm “Đẹp đúng dịp” trên slide lá thu."
 };

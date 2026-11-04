@@ -1,6 +1,6 @@
 // VALIDATION — render the deck in a real browser engine (Edge via CDP) and check every slide.
 // Usage: start Edge headless with --remote-debugging-port=9333, then:
-//   node tools/validate_deck.js [cdpUrl] [shotDir]
+//   node tools/validate_deck.js [cdpUrl] [shotDir] [index.html | index-internal.html]
 // Checks: console errors, slide count, per-slide overflow (scrollHeight > clientHeight on the slide
 // and on grid/card containers), map markers present, Google Maps links well-formed; screenshots each slide.
 const path = require('path');
@@ -9,7 +9,8 @@ const { chromium } = require(path.join(process.env.PW_MODULES || path.join(__dir
 const cdp = process.argv[2] || 'http://127.0.0.1:9333';
 const shotDir = process.argv[3] || path.join(__dirname, '..', 'docs', 'screenshots');
 fs.mkdirSync(shotDir, { recursive: true });
-const indexUrl = 'file:///' + path.join(__dirname, '..', 'index.html').replace(/\\/g, '/');
+const deckFile = process.argv[4] || 'index.html';
+const indexUrl = 'file:///' + path.join(__dirname, '..', deckFile).replace(/\\/g, '/');
 (async () => {
   const browser = await chromium.connectOverCDP(cdp);
   const ctx = browser.contexts()[0] || await browser.newContext();
@@ -21,7 +22,7 @@ const indexUrl = 'file:///' + path.join(__dirname, '..', 'index.html').replace(/
   await page.goto(indexUrl, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
   const n = await page.evaluate(() => window.JTP ? window.JTP.slides.length : -1);
-  console.log('slides:', n, 'console errors:', errors.length);
+  console.log(deckFile, 'slides:', n, 'console errors:', errors.length);
   errors.forEach((e) => console.log('  ERR', e));
   const problems = [];
   for (let i = 0; i < n; i++) {
@@ -32,7 +33,7 @@ const indexUrl = 'file:///' + path.join(__dirname, '..', 'index.html').replace(/
       const over = [];
       const check = (e, label) => { if (e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflowY !== 'auto' && getComputedStyle(e).overflowY !== 'scroll') over.push(`${label} ${e.scrollHeight}>${e.clientHeight}`); if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX !== 'auto') over.push(`${label} wide ${e.scrollWidth}>${e.clientWidth}`); };
       check(s, 'slide');
-      s.querySelectorAll('.cards, .loc-card, .airports, .routes, .route-card, .flow, .overview, .map-slide, .detail, .state .card, .arch, .coverage, .two, .three').forEach((e, j) => check(e, e.className.split(' ')[0] + '#' + j));
+      s.querySelectorAll('.cards, .loc-card, .airports, .routes, .route-card, .flow, .overview, .map-slide, .detail, .state .card, .arch, .coverage, .two, .three, .autumn-overview, .autumn-cols, .ref-grid, .link-cols').forEach((e, j) => check(e, e.className.split(' ')[0] + '#' + j));
       const markers = s.querySelectorAll('.marker').length; const cards = s.querySelectorAll('.loc-card').length;
       const badLinks = [...s.querySelectorAll('a[href]')].filter((a) => /google\.com\/maps/.test(a.href) && !/cid=\d+|maps\.app\.goo\.gl|\/maps\/@/.test(a.href)).length;
       return { id, over, markers, cards, badLinks, title: (s.querySelector('h1,h2') || {}).textContent };

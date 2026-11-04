@@ -9,6 +9,7 @@ Merges three layers, in priority order:
        text_<list>.txt      : rating, Google category, your own notes as shown in the list
   2. USER DATA   — manual additions (tools/user_overrides.py, optional; same shape as curated)
   3. ENRICHED    — tools/curated_enrichment.py (research notes, visit time, stations…)
+                   + tools/autumn_timing.py (thời điểm lá thu điển hình 例年の見頃, có nguồn từng mục)
 
 Identity fields (names, address, coordinates, URL) ALWAYS come from layer 1.
 Run:  python -I tools/build_locations.py <scratch_dir_with_json>   (from the project root)
@@ -23,6 +24,10 @@ try:
     from user_overrides import USER as USER_OVERRIDES
 except Exception:
     USER_OVERRIDES = {}
+try:
+    from autumn_timing import AUTUMN
+except Exception:
+    AUTUMN = {}
 try:
     from notes_translation import NOTES_EN
 except Exception:
@@ -201,6 +206,9 @@ for key, coll_id in LISTS:
             conf = 'Medium'
         if 'area' in (c.get('tags') or []):
             vstatus = 'Partially Verified' if vstatus.startswith('Verified') else vstatus
+        if c.get('confirmed') and ok_identity:
+            vstatus, conf = 'Verified from User Input', 'High'  # owner confirmed this is the intended place
+            notes_v.insert(0, c['confirmed'])
         if notes_v and conf == 'High' and any('expected' in n for n in notes_v):
             conf = 'High'  # address-based reclassification is authoritative; keep High but record note
         loc = {
@@ -220,6 +228,7 @@ for key, coll_id in LISTS:
             'source_collection': coll_id, 'source_type': 'Merged' if c else 'Google Maps Collection',
             'verification_status': vstatus, 'confidence': conf, 'verification_notes': ' '.join(notes_v) or (c.get('flag') or None),
             'enrichment_confidence': c.get('conf'), 'enrichment_sources': 'mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển (nghiên cứu du lịch; không phải từ Google Maps)' if c else None,
+            'autumn_peak': AUTUMN.get(coll_id, {}).get(name),
             'tags': c.get('tags') or [], 'featured': bool(c.get('featured')), 'notes': c.get('flag'),
             'captured_on': TODAY
         }

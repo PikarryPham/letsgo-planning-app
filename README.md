@@ -1,6 +1,13 @@
 # Japan Travel Planning Map — hệ thống kiến thức + trình bày dạng module
 
-Mở **`index.html`** trực tiếp bằng trình duyệt (không cần server, không cần build). Mọi thứ trên màn hình được sinh từ các file dữ liệu trong `data/`.
+Mở trực tiếp bằng trình duyệt (không cần server, không cần build). Mọi thứ trên màn hình được sinh từ các file dữ liệu trong `data/`.
+
+| File | Dùng cho | Nội dung |
+|---|---|---|
+| **`index.html`** | **Public** — bản deploy lên Vercel, gửi link cho người khác | Toàn bộ deck, **không có** chương "Hệ thống" |
+| **`index-internal.html`** | **Nội bộ** — chỉ mở trên máy, **không public, không gửi link** | Đầy đủ, thêm chương "Hệ thống" (địa điểm thiếu / chưa xác minh, cách mở rộng, trạng thái dự án) |
+
+Hai file dùng chung `app.js`, `styles.css`, `data/`; khác nhau ở `<body data-edition="full">`. Sửa khung HTML thì sửa cả hai. `.vercelignore` loại `index-internal.html`, `data/project_state.js`, `tools/`, `docs/` và các file tài liệu khỏi bản deploy.
 
 Quy ước ngôn ngữ: slide và tài liệu bằng tiếng Việt; **tên địa danh / địa điểm / ga tàu / tuyến tàu giữ nguyên, không dịch** (kèm tên tiếng Nhật khi có).
 
@@ -18,7 +25,7 @@ Quy ước ngôn ngữ: slide và tài liệu bằng tiếng Việt; **tên đ�
 ## Các lớp
 
 ```
-DATA           data/*.js      collections · regions · locations (chuẩn) · missing · airports · routes · project_state · geo
+DATA           data/*.js      collections · regions · locations (chuẩn) · missing · airports · routes · trip · project_state · geo
 PRESENTATION   styles.css + các template slide trong app.js
 LOGIC          app.js         sinh slide, bản đồ SVG, điều hướng, modal
 VALIDATION     data/missing.js + verification_status / confidence trên từng địa điểm; tools/validate_deck.js
@@ -28,7 +35,9 @@ PROJECT STATE  data/project_state.js + PROJECT_CONTEXT.md
 ### Nguồn gốc dữ liệu của từng địa điểm
 * **Dữ liệu đã lưu** (nguồn chính): danh tính từ list Google Maps của bạn — tên chính thức EN/JA, place id Google, tọa độ, địa chỉ, phân loại Google, điểm đánh giá, và ghi chú của chính bạn (giữ nguyên văn).
 * **Dữ liệu bổ sung** (nguồn phụ): `tools/curated_enrichment.py` — mô tả, điểm nổi bật, mùa, thời gian tham quan, ga, cách di chuyển. Được ghi rõ là "bổ sung" trong phần chi tiết. Bản tiếng Anh cũ: `tools/curated_enrichment_en.py` (không dùng khi build).
-* **Dữ liệu bạn cung cấp**: `tools/user_overrides.py` (tùy chọn, cùng cấu trúc với file curated) — ghi đè lên dữ liệu bổ sung.
+* **Thời điểm lá thu** (nguồn phụ): `tools/autumn_timing.py` — 例年の見頃 điển hình của từng địa điểm, có link nguồn (Walkerplus / Weathernews / tenki.jp / trang chính thức). Không có nguồn thì để trống.
+* **Dữ liệu bạn cung cấp**: `tools/user_overrides.py` (tùy chọn, cùng cấu trúc với file curated) — ghi đè lên dữ liệu bổ sung. Khóa `confirmed` ghi lại xác nhận của bạn (→ "Đã xác minh · bạn cung cấp").
+* **Lịch đi**: `data/trip.js` — khoảng ngày đi (hiện tại: đầu tháng 11) và lưu ý; slide "Lịch đi · lá thu" tự xếp hạng lại khi đổi ngày.
 
 ## Build lại dataset chuẩn
 ```
@@ -41,7 +50,7 @@ Dữ liệu trích xuất của phiên 2026-11-03 được lưu trong `tools/ext
 # PowerShell
 Start-Process "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -ArgumentList '--headless=new','--remote-debugging-port=9333','--user-data-dir=C:\Temp\edgecdp','about:blank'
 # rồi (cần playwright-core cài ở đâu đó; trỏ PW_MODULES tới thư mục node_modules của nó)
-node tools/validate_deck.js http://127.0.0.1:9333 docs/screenshots
+node tools/validate_deck.js http://127.0.0.1:9333 docs/screenshots index-internal.html   # hoặc index.html cho bản public
 ```
 Script duyệt qua từng slide, báo tràn layout và lỗi console, kiểm tra link Google Maps và chụp ảnh mỗi slide.
 
