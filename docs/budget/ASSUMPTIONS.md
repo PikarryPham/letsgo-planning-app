@@ -54,3 +54,12 @@ Mức "cao" là cực trị: tổng mức cao của chuyến = mọi dòng cùng
 ngày tham quan = số đêm − 0,5 × (số nơi ở − 1)
 ```
 Hai hồ sơ thay thế (`scenarios.experience_profiles`): **Ưu tiên lá thu** (8 / 3 / 10 / −1 / −1) và **Ít di chuyển** (2 / 0,5 / 0 / −3 / −4). Slide Khuyến nghị hiển thị kết quả theo cả ba.
+
+## Lưu trú 2027 (D-15)
+| Giả định | Giá trị | Ở đâu |
+|---|---|---|
+| Phòng riêng cho thành viên nữ | `single_rooms = 1`; 3 nam: phòng 3 người (nếu có báo giá) hoặc đôi + đơn | `assumptions.defaults` |
+| Chỉ chỗ ở có phòng riêng trong khuyến nghị | `private_room_only = true` (bỏ dorm / capsule) | `assumptions.defaults`, `scenarios.shared_acc_types` |
+| Căn hộ ≥ 2 phòng ngủ | giá cả căn (báo giá 4 khách) chia đều; 3 người = × 4/3; gộp 2 khoảng ngày | `scenarios.whole_unit_types`, `rates.py` |
+| Giá phòng theo khoảng ngày | ≥ 5 báo giá / ô, phân vị 25/50/75; thiếu → đơn giá chung đầu tháng 11 | `rates.py → acc_window_rates` |
+| Một đêm đại diện | giá 1 đêm thứ Năm + thứ Bảy, áp cho mọi đêm của chuyến | — |

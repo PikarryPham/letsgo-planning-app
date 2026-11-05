@@ -145,7 +145,10 @@ window.budgetScenarios = {
 
   city_sections: { Osaka: ["osaka"], Kyoto: ["kyoto"], Nara: ["nara"], Kanazawa: ["kanazawa"], Fukui: ["fukui"], Kaga: ["ishikawa"] },
   acc_cities: ["Osaka", "Kyoto", "Kanazawa", "Fukui"],
-  acc_types: ["hostel_dorm", "capsule", "guesthouse", "business_hotel", "hotel", "apartment", "ryokan"],
+  acc_types: ["hostel_dorm", "capsule", "guesthouse", "business_hotel", "hotel", "apartment", "apartment_multi", "ryokan"],
+  whole_unit_types: ["apartment_multi"],
+  shared_acc_types: ["hostel_dorm", "capsule"],        // giường ở chung — loại khỏi khuyến nghị khi private_room_only
+  private_fallback_acc: ["apartment_multi"],         // phòng riêng quá đắt → căn hộ nhiều phòng ngủ (mong muốn của nhóm)   // giá cả căn không đổi theo số khách → chia đều
   acc_notes: {},
 
   // Ba mức chi để so sánh (tham số model)
@@ -176,8 +179,9 @@ window.budgetScenarios = {
   },
   section_macro: { osaka: "kansai", kyoto: "kansai", nara: "kansai", kanazawa: "hokuriku", fukui: "hokuriku", ishikawa: "hokuriku" },
   min_experience_days: 6,
-  rooming_exempt_types: ["apartment"],   // căn hộ nguyên căn: nhiều phòng ngủ → xếp phòng đơn riêng không đổi giá
+  rooming_exempt_types: ["apartment", "apartment_multi"],   // căn hộ nguyên căn: nhiều phòng ngủ → xếp phòng đơn riêng không đổi giá
   // Cấu hình thử thêm khi chọn khuyến nghị (ghép lên mức "Cân bằng")
-  recommend_configs: [{ acc: "hostel_dorm" }, { dining: "economy" }, { acc: "hostel_dorm", dining: "economy" }, { acc: "guesthouse" }],
+  // guesthouse bỏ khỏi khuyến nghị (2026-11-05): chưa có báo giá 2027, giá cũ 2026 thấp hơn ~40% → thiên lệch (vẫn chọn được trong mô phỏng)
+  recommend_configs: [{ acc: "hostel_dorm" }, { dining: "economy" }, { acc: "hostel_dorm", dining: "economy" }, { acc: "apartment_multi" }, { acc: "apartment_multi", dining: "economy" }],
   recommend_acc_types: ["business_hotel", "hostel_dorm", "guesthouse"]
 };

@@ -332,7 +332,7 @@ window.budgetFacts = {
  ],
  "experience_formula": "10 × ngày tham quan + 2 × điểm lá thu đúng dịp (tối đa 2/ngày) − 3 × giờ di chuyển liên vùng/đưa đón − 2 × số lần đổi chỗ ở (trọng số là giả định)",
  "tier_note": "Cùng tuyến và số ngày với phương án khuyến nghị; mỗi mức đổi đồng thời loại phòng, mức ăn, số điểm tham quan, phương tiện và loại vé máy bay.",
- "recommend_rule": "Quy tắc chọn (budget/model.js → recommend), so với trần bằng MỨC GIỮA; dải thấp–cao là cực trị cùng lúc của mọi dòng, chỉ để thấy rủi ro: Tiết kiệm = rẻ nhất trong các kịch bản ≥ 6 ngày; Cân bằng = cấu hình phòng riêng + ăn cân bằng + tàu + bay thẳng, điểm trải nghiệm trên mỗi triệu đồng cao nhất mà vẫn ≤ 35 triệu; Trải nghiệm = điểm trải nghiệm cao nhất (mọi cấu hình) ≤ 35 triệu.",
+ "recommend_rule": "Quy tắc chọn (budget/model.js → recommend), so với trần bằng MỨC GIỮA; dải thấp–cao là cực trị cùng lúc của mọi dòng, chỉ để thấy rủi ro: chỉ xét chỗ ở có phòng riêng (bỏ giường dorm / capsule — thành viên nữ ở phòng riêng); Tiết kiệm = rẻ nhất trong các kịch bản 6N5Đ; Cân bằng = business hotel phòng riêng + ăn cân bằng + tàu + bay thẳng có điểm trải nghiệm / triệu đồng cao nhất ≤ 35 triệu, nếu không có thì căn hộ nguyên căn ≥ 2 phòng ngủ; Trải nghiệm = điểm trải nghiệm cao nhất ≤ 35 triệu. Giá phòng theo báo giá 2027 của khoảng ngày đang chọn.",
  "breakeven": [
   {
    "itinerary": "(1) KIX → Osaka → Nara (đi về trong ngày) → Kyoto → Kanazawa → KIX (về bằng tàu), trong ≤7 ngày",
@@ -413,6 +413,7 @@ window.budgetFacts = {
   "business_hotel": "phòng nhỏ có WC riêng, gần ga",
   "hotel": "phòng rộng hơn; dải giá rộng",
   "apartment": "nguyên căn, lợi khi 3–4 người",
+  "apartment_multi": "nguyên căn ≥ 2 phòng ngủ — mỗi người/nhóm có phòng riêng; giá theo khoảng ngày 2027",
   "ryokan": "thường gồm bữa tối + sáng"
  },
  "duration_note": "Dưới 6 ngày, chặng bay + đưa đón chiếm tỷ trọng lớn; trên 8 ngày, lưu trú + ăn uống đẩy tổng vượt 35 triệu nếu ở Kyoto.",

@@ -157,9 +157,9 @@ Sau mỗi thay đổi: `python -I tools/budget/build_budget_data.py` → `node t
 | Bộ tính + mô phỏng | ✔ `budget/model.js`; 6 tuyến (A–F) × 4–9 đêm; 1–4 người; 7 loại lưu trú; 3 mức ăn; tàu / bus / pass; bay thẳng / quá cảnh; hành lý; dự phòng; tỷ giá; trần 30/35 |
 | Deck ngân sách | ✔ 26 slide (`budget/index.html`), public |
 | Trang chủ + điều hướng 2 chiều | ✔ `home.html`; `.hub-nav` trên cả 3 trang |
-| Kiểm tra | ✔ 54/54 PASSED (`VALIDATION_REPORT.md`); deploy Vercel: NOT VERIFIED |
+| Kiểm tra | ✔ 56/56 PASSED (`VALIDATION_REPORT.md`); deploy Vercel: NOT VERIFIED |
 
-**Kết quả mô hình hiện tại** (phiên 2 — 4 người, nữ phòng đơn riêng, tối đa 6N5Đ, mức giữa, chưa visa): Cân bằng = **E 6N5Đ** ở Osaka 5 đêm, business hotel, bay thẳng KIX ⇄ KIX → **33,7tr/người** (27,5–47,0); 5N4Đ ≈ 30,9tr. Tiết kiệm = E 6N5Đ hostel → 28,4tr. Trải nghiệm = F 6N5Đ (Kanazawa 2 đêm → Osaka 3 đêm) hostel → 31,9tr. Visa 3 người ≈ 9,2tr (người Đức miễn). Bản 2 người trước đó: E 7N6Đ 34,6tr.
+**Kết quả mô hình hiện tại** (phiên 2c — 4 người, nữ phòng riêng, tối đa 6N5Đ, giá phòng thật 2027, mức giữa, chưa visa): Cân bằng = **E 5N4Đ** ở Osaka, business hotel phòng riêng, bay thẳng KIX ⇄ KIX → **33,4tr/người** (cuối 10) / 34,8tr (giữa 11). 6N5Đ chỉ vừa trần khi ở **căn hộ ≥ 2 phòng ngủ**: E 6N5Đ 33,3tr (ăn tiết kiệm 31,3tr); khách sạn phòng riêng 6N5Đ = 36,8 / 38,5tr. Giữa 11, trải nghiệm tốt nhất = A 6N5Đ (Osaka + Kyoto) căn hộ, ăn tiết kiệm 34,5tr. Visa 3 người ≈ 9,2tr (người Đức miễn). Lịch sử: phiên 1 (2 người) E 7N6Đ 34,6tr; phiên 2 (giá phòng cũ) E 6N5Đ 33,7tr.
 
 ## 12. Outstanding work
 

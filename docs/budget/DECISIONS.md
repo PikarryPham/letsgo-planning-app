@@ -51,3 +51,12 @@ Chủ dự án xác nhận năm 2027, đi cuối 10 – đầu 11 hoặc giữa 
 - 1 người được miễn visa (`visa_exempt = 1`, nguồn MOFA SRC-VISA-39) → visa nhóm chỉ tính cho 3 người.
 - Hai khoảng ngày đại diện (`late_oct` 29/10–3/11, `mid_nov` 12–17/11) chỉ dùng để chấm điểm lá thu. **Giá phòng/vé chưa tách theo khoảng ngày** — cả hai đang dùng báo giá đầu tháng 11; giữa tháng 11 là cao điểm Kyoto nên giá thực tế có thể cao hơn.
 - 1 người không có giá phòng đơn → ở một mình phòng đôi (2 × giá/người phòng đôi), nhãn DERIVED_ESTIMATE.
+
+## D-15 · Giá phòng 2027 theo khoảng ngày + ràng buộc phòng riêng (2026-11-05)
+Chủ dự án: thành viên nữ muốn phòng riêng; nếu đắt thì chấp nhận căn hộ nguyên căn nhiều phòng ngủ.
+- 525 báo giá thật 1 đêm (Osaka 194, Kyoto 247, Kanazawa 84) cho 28/10, 30/10, 11/11, 13/11/2027 → `research/accommodation_2027.json`; `rates.py → acc_window_rates` tạo `ACC:<city>:<type>:<occ>@<window>` (≥ 5 mẫu / ô; ít hơn → model dùng đơn giá chung và ghi rõ).
+- Phòng đơn / đôi / 3 người (business hotel + khách sạn tầm trung, phòng tắm riêng) → `business_hotel`; căn hộ ≥ 2 phòng ngủ cho 4 khách → loại mới `apartment_multi` (giá cả căn chia đều; 3 người = giá căn 4 khách × 4/3).
+- Căn hộ: **gộp 2 khoảng ngày** — nhiều căn Booking để cùng một giá cho mọi ngày xa, và nguồn khác nhau giữa 2 khoảng → không suy ra chênh lệch mùa.
+- `private_room_only` (mặc định true): khuyến nghị bỏ hostel dorm / capsule. Cân bằng: business hotel phòng riêng → nếu không vừa trần thì căn hộ nhiều phòng ngủ → mọi cấu hình còn lại. Mốc 6 ngày chỉ áp cho phương án Tiết kiệm.
+- Guesthouse bỏ khỏi lưới khuyến nghị: chưa có báo giá 2027, giá 2026 thấp hơn ~40% → thiên lệch.
+- Phát hiện: giá 2027 (đặt trước ~12 tháng) cao hơn nhiều so với đơn giá cũ (phần lớn báo giá sát ngày 11/2026): Osaka phòng đôi 6.600 vs 3.942¥/người; phòng đơn 11.647 vs 7.322¥.

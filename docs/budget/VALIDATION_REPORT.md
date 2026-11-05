@@ -5,7 +5,7 @@ Lần chạy: **2026-11-05** (chạy lại sau khi cập nhật nhóm 3–4 ngư
 ```
 python -I tools/budget/build_budget_data.py
 node tools/budget/validate_budget.js --browser http://127.0.0.1:9340 docs/screenshots/budget
-→ 54 kiểm tra · 54 PASSED · 0 WARN · 0 FAILED
+→ 56 kiểm tra · 56 PASSED · 0 WARN · 0 FAILED (phiên 2c: + khuyến nghị tôn trọng phòng riêng; đơn giá theo khoảng ngày đủ mẫu)
 (phiên 2 thêm: phòng đơn riêng tăng giá phòng; visa nhóm chỉ tính người cần visa; khuyến nghị nằm trong số đêm cho phép)
 ```
 

@@ -52,6 +52,7 @@ window.budgetAssumptions = {
     visa_exempt: 1,        // số người không cần visa Nhật (hộ chiếu Đức — RULE-VISA-09)
     single_rooms: 1,       // số phòng đơn riêng (thành viên nữ duy nhất ở riêng) — chỉnh 0 nếu cả nhóm ở chung căn hộ / phòng gia đình
     trip_window: "late_oct",
+    private_room_only: true, // nhóm muốn thành viên nữ có phòng riêng; nếu đắt → căn hộ nhiều phòng ngủ (không dorm / capsule)
     fx_jpy_vnd: null,
     fx_usd_vnd: null
   },
@@ -106,6 +107,8 @@ window.budgetAssumptions = {
     { issue_id: "MI-09", category: "Lưu trú", description: "Phương án ở nhờ người quen (có trong Excel cũ, ở Tokyo) không áp dụng cho Kansai–Hokuriku — có chỗ ở nhờ nào trên tuyến mới không?", affected_module: "lưu trú", reason: "Excel cũ: ở nhờ ở Tokyo", priority: "Low", status: "Open", required_user_input: "có / không, thành phố, số đêm", next_action: "thêm acc_by_city hoặc loại 'stay_with_friend'" },
     { issue_id: "MI-10", category: "Tham quan", description: "Giá vé chưa xác minh: Kyoto Railway Museum, Hakuryu-en, Yusai-tei, Echizen Ono Castle, Hiyo Moss Garden, To-ji (mùa thu), Kazura Bridge", affected_module: "tham quan", reason: "không đọc được trang chính thức", priority: "Low", status: "Open", required_user_input: "không", next_action: "kiểm tra lại, thêm vào ATT:*" },
     { issue_id: "MI-11", category: "Di chuyển", description: "Giá gửi vali Yamato Kyoto ↔ Kanazawa; Eiheiji Liner 2026; bus tới Fukui Dinosaur Museum", affected_module: "di chuyển", reason: "trang 404 / chỉ có giá 2024", priority: "Low", status: "Open", required_user_input: "không", next_action: "thêm TRN:*" },
+    { issue_id: "MI-13", category: "Lưu trú", description: "Giữa 11/2027 còn ngoài khung đặt 365 ngày của nhiều khách sạn — ít báo giá (Kanazawa 2–5 / cấu hình)", affected_module: "lưu trú giữa tháng 11", reason: "khung đặt phòng", priority: "Medium", status: "Open", required_user_input: "không", next_action: "tra lại sau ~15/11/2026" },
+    { issue_id: "MI-14", category: "Lưu trú", description: "Nhiều căn hộ để cùng một giá cho mọi ngày xa — chưa đo được chênh lệch mùa cho căn hộ", affected_module: "căn hộ ≥ 2 phòng ngủ", reason: "giá mặc định của chủ nhà", priority: "Low", status: "Open", required_user_input: "không", next_action: "tra lại 3–6 tháng trước ngày đi" },
     { issue_id: "MI-12", category: "Lưu trú", description: "Thuế lưu trú Fukui / Nara / tỉnh Ishikawa: không tìm thấy (khác với xác nhận là không có)", affected_module: "thuế lưu trú", reason: "không có nguồn", priority: "Low", status: "Open", required_user_input: "không", next_action: "kiểm tra lại trang tỉnh" }
   ]
 };

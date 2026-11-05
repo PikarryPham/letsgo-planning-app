@@ -141,6 +141,10 @@ const evIds = new Set(EV.map((e) => e.id));
   const allowed = (A.trip_constraints || {}).nights;
   if (allowed) { const rr = M.recommend(M.defaults()); const picks = [rr.budget, rr.balanced, rr.experience].filter(Boolean);
     rec("Budget", "khuyến nghị nằm trong số đêm cho phép", picks.length === 3 && picks.every((r) => allowed.includes(r.params.nights)), picks.map((r) => `${r.route.id}/${r.params.nights}`).join(" ")); }
+  { const rr = M.recommend(M.defaults()); const picks = [rr.budget, rr.balanced, rr.experience].filter(Boolean); const sh = S.shared_acc_types || [];
+    rec("Budget", "khuyến nghị tôn trọng phòng riêng (không dorm / capsule)", !M.defaults().private_room_only || picks.every((r) => !sh.includes(r.params.acc)), picks.map((r) => r.params.acc).join(" ")); }
+  { const w = (A.trip_constraints || {}).windows || []; const ids = Object.keys(R).filter((k) => k.includes("@"));
+    rec("Data", "đơn giá theo khoảng ngày trỏ tới khoảng ngày khai báo + đủ mẫu", ids.every((k) => w.some((x) => x.id === k.split("@")[1]) && (R[k].sample_size || 0) >= 5), `${ids.length} đơn giá`); }
   const fxA = M.compute({ fx_jpy_vnd: A.fx.JPY.vnd }), fxB = M.compute({ fx_jpy_vnd: A.fx.JPY.vnd * 1.1 });
   const jpyLines = fxA.lines.filter((l) => l.currency === "JPY").reduce((s, l) => s + l.vnd.typ, 0);
   rec("Budget", "đổi tỷ giá chỉ ảnh hưởng khoản JPY (+10% → +10% phần JPY)", close(fxB.totals.core.typ - fxA.totals.core.typ, jpyLines * 0.1), "");

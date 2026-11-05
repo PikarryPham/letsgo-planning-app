@@ -162,6 +162,7 @@ def build_rates(items, raw):
         rates.update(flight_rates(items, raw))
     if "accommodation" in raw:
         rates.update(acc_rates(items, raw))
+        rates.update(acc_window_rates(items, raw))
     if "transport" in raw:
         rates.update(transport_rates(items, raw))
     if "visa" in raw:
@@ -229,6 +230,52 @@ AUTUMN = IN_WINDOW + ("2026-11-24",)                      # thêm cuối tháng 
 
 def _q(a, p):
     return a[min(len(a) - 1, int(p * (len(a) - 1) + 0.5))]
+
+
+WINDOW_LABEL = {"late_oct": "cuối 10 – đầu 11/2027", "mid_nov": "giữa 11/2027"}
+# Căn hộ nguyên căn: nhiều chủ nhà Booking.com để cùng một giá cho mọi ngày còn xa (giá mặc định) và nguồn
+# khác nhau giữa 2 khoảng ngày (cuối 10: nhiều aparthotel Trip.com; giữa 11: gần như chỉ Booking) → gộp 2 khoảng
+# ngày thành một phân bố, không suy ra chênh lệch mùa.
+POOL_WINDOW_TYPES = ("apartment_multi",)
+WINDOW_MIN_N = 5   # tối thiểu 5 báo giá cho một ô (thành phố × loại × số người × khoảng ngày)
+CONFIG_KEY = {"single": ("business_hotel", 1), "twin_double": ("business_hotel", 2), "triple": ("business_hotel", 3),
+              "apartment_multi": ("apartment_multi", 4)}
+
+
+def acc_window_rates(items, raw):
+    """Đơn giá theo khoảng ngày đi 2027 (research/accommodation_2027.json, trường `window` + `config`).
+    id: ACC:<city>:<type>:<occ>@<window>; model.js ưu tiên id có @window, không có thì dùng đơn giá chung.
+    Phòng đơn / đôi / 3 người (business hotel hoặc khách sạn tầm trung, phòng tắm riêng) gộp vào business_hotel;
+    căn hộ nguyên căn ≥ 2 phòng ngủ cho 4 khách → apartment_multi:4."""
+    from collections import defaultdict
+    out, pools = {}, defaultdict(list)
+    for iid, it in items.items():
+        if it.get("phase") != "accommodation" or not it.get("window") or it.get("verification_status") != "LIVE_QUOTE":
+            continue
+        if it.get("currency") != "JPY" or it.get("price_per_person_night") is None:
+            continue
+        k = CONFIG_KEY.get(it.get("config"))
+        if not k or (it.get("config") == "apartment_multi" and (it.get("bedrooms") or 0) < 2):
+            continue
+        for w in (WINDOW_LABEL if k[0] in POOL_WINDOW_TYPES else (it["window"],)):
+            pools[(it["city"], k[0], k[1], w)].append((it["price_per_person_night"], iid, (it.get("travel_dates") or {}).get("in")))
+    LABEL = {"business_hotel": "Business hotel / khách sạn (phòng riêng)", "apartment_multi": "Căn hộ nguyên căn ≥ 2 phòng ngủ"}
+    for (city, t, occ, win), lst in sorted(pools.items()):
+        a = sorted(lst)
+        vals = [x[0] for x in a]
+        if len(vals) < WINDOW_MIN_N:
+            continue  # quá ít mẫu (ví dụ giữa 11/2027 còn ngoài khung đặt 365 ngày) — model dùng đơn giá chung đầu tháng 11
+        if len(vals) >= 4:
+            lo, typ, hi, how = _q(vals, .25), _q(vals, .5), _q(vals, .75), "phân vị 25 / 50 / 75"
+        else:
+            lo, typ, hi, how = vals[0], _q(vals, .5), vals[-1], "nhỏ nhất / trung vị / lớn nhất"
+        dates = sorted({x[2] for x in a if x[2]})
+        rid = f"ACC:{city}:{t}:{occ}@{win}"
+        out[rid] = mk(rid, f"{LABEL[t]} {city} · {occ} người · {WINDOW_LABEL.get(win, win)}", "JPY", "per_person_night", lo, typ, hi, "DERIVED_ESTIMATE",
+                      f"{how} của {len(vals)} báo giá thực 1 đêm (Trip.com/Booking.com, giá gồm thuế tiêu thụ như trang hiển thị, chưa gồm thuế lưu trú) — ngày nhận phòng {', '.join(dates)}; đặt trước ~12 tháng"
+                      + ("; GỘP cả 2 khoảng ngày (nhiều căn để cùng giá cho mọi ngày xa — chưa đo được chênh lệch mùa)" if t in POOL_WINDOW_TYPES else ""),
+                      [x[1] for x in a], requirement="mandatory", sample_size=len(vals), window=win)
+    return out
 
 
 def acc_rates(items, raw):
@@ -484,8 +531,9 @@ def build_facts(items, raw):
     f["experience_formula"] = "10 × ngày tham quan + 2 × điểm lá thu đúng dịp (tối đa 2/ngày) − 3 × giờ di chuyển liên vùng/đưa đón − 2 × số lần đổi chỗ ở (trọng số là giả định)"
     f["tier_note"] = "Cùng tuyến và số ngày với phương án khuyến nghị; mỗi mức đổi đồng thời loại phòng, mức ăn, số điểm tham quan, phương tiện và loại vé máy bay."
     f["recommend_rule"] = ("Quy tắc chọn (budget/model.js → recommend), so với trần bằng MỨC GIỮA; dải thấp–cao là cực trị cùng lúc của mọi dòng, chỉ để thấy rủi ro: "
-                           "Tiết kiệm = rẻ nhất trong các kịch bản ≥ 6 ngày; Cân bằng = cấu hình phòng riêng + ăn cân bằng + tàu + bay thẳng, "
-                           "điểm trải nghiệm trên mỗi triệu đồng cao nhất mà vẫn ≤ 35 triệu; Trải nghiệm = điểm trải nghiệm cao nhất (mọi cấu hình) ≤ 35 triệu.")
+                           "chỉ xét chỗ ở có phòng riêng (bỏ giường dorm / capsule — thành viên nữ ở phòng riêng); "
+                           "Tiết kiệm = rẻ nhất trong các kịch bản 6N5Đ; Cân bằng = business hotel phòng riêng + ăn cân bằng + tàu + bay thẳng có điểm trải nghiệm / triệu đồng cao nhất ≤ 35 triệu, "
+                           "nếu không có thì căn hộ nguyên căn ≥ 2 phòng ngủ; Trải nghiệm = điểm trải nghiệm cao nhất ≤ 35 triệu. Giá phòng theo báo giá 2027 của khoảng ngày đang chọn.")
     f.update(extra_facts(items, raw))
     return f
 
@@ -514,7 +562,7 @@ def extra_facts(items, raw):
     f["acc_season_note"] = ("Mùa lá thu: cùng một chỗ ở, Kyoto ngày 10/11 đắt ~2 lần và 24/11 đắt ~3 lần tháng 1; Osaka và Fukui gần như không tăng, Kanazawa ×1,1–1,7. "
                             "Ngày 4/11/2027 mới mở bán một phần (thiếu phòng rẻ) nên đầu thấp có thể còn giảm khi gần ngày. Fukui không có hostel/capsule trên Trip.com và Hostelworld.")
     f["acc_notes"] = {"hostel_dorm": "giá theo giường; phòng tắm chung", "capsule": "giá theo người; không có ở Fukui", "guesthouse": "phòng riêng, thường WC chung",
-                      "business_hotel": "phòng nhỏ có WC riêng, gần ga", "hotel": "phòng rộng hơn; dải giá rộng", "apartment": "nguyên căn, lợi khi 3–4 người", "ryokan": "thường gồm bữa tối + sáng"}
+                      "business_hotel": "phòng nhỏ có WC riêng, gần ga", "hotel": "phòng rộng hơn; dải giá rộng", "apartment": "nguyên căn, lợi khi 3–4 người", "apartment_multi": "nguyên căn ≥ 2 phòng ngủ — mỗi người/nhóm có phòng riêng; giá theo khoảng ngày 2027", "ryokan": "thường gồm bữa tối + sáng"}
     f["duration_note"] = "Dưới 6 ngày, chặng bay + đưa đón chiếm tỷ trọng lớn; trên 8 ngày, lưu trú + ăn uống đẩy tổng vượt 35 triệu nếu ở Kyoto."
     f["risks"] = [
         dict(risk="Giá vé máy bay tăng khi mua muộn", impact="vé là khoản lớn nhất (~30–40% tổng)", mitigation="theo dõi giá 3–4 tháng trước; mua sau khi có visa nhưng chọn vé đổi được", affects="vé máy bay"),

@@ -65,27 +65,37 @@
     }
 
     /* ---------- lưu trú: giá mỗi người / đêm cho loại hình + số người */
-    function accPerPerson(city, type, n) {
+    // win = id khoảng ngày (assumptions.trip_constraints.windows): ưu tiên đơn giá báo giá đúng khoảng
+    // ngày (`ACC:…@late_oct`), không có thì dùng đơn giá chung đầu tháng 11.
+    function accRate(id, win) { return (win && rate(`${id}@${win}`)) || rate(id); }
+    function accPerPerson(city, type, n, win) {
+      const R0 = (id) => accRate(id, win);
+      const tag = (r) => (r.id.includes("@") ? ` · báo giá ${r.id.split("@")[1]}` : "");
       // 1) đơn giá đúng số người ở chung
-      const direct = rate(`ACC:${city}:${type}:${n}`);
-      if (direct) return { t: triOf(direct), ids: [direct.id], status: direct.status, basis: `${type} · ${n} người/phòng` };
+      const direct = R0(`ACC:${city}:${type}:${n}`);
+      if (direct) return { t: triOf(direct), ids: [direct.id], status: direct.status, basis: `${type} · ${n} người/phòng${tag(direct)}` };
+      // 1b) căn hộ / nhà nguyên căn: giá cả căn không đổi theo số khách → giá căn 4 người × 4 / n
+      if ((S.whole_unit_types || []).includes(type) && n < 4) {
+        const u4 = R0(`ACC:${city}:${type}:4`);
+        if (u4) return { t: mul3(triOf(u4), 4 / n), ids: [u4.id], status: worst([u4.status, "DERIVED_ESTIMATE"]), basis: `cả căn (báo giá 4 khách) chia ${n}${tag(u4)}` };
+      }
       // 2) ghép phòng: 3 người = phòng 2 + phòng 1; 4 người = 2 phòng 2 (chia đều)
       if (n === 3) {
-        const two = rate(`ACC:${city}:${type}:2`), one = two && accPerPerson(city, type, 1);
+        const two = R0(`ACC:${city}:${type}:2`), one = two && accPerPerson(city, type, 1, win);
         if (two && one) { const t = map3(triOf(two), (v, k) => (v === null || one.t[k] === null ? null : (v * 2 + one.t[k]) / 3));
-          return { t, ids: [...new Set([two.id].concat(one.ids))], status: worst([two.status, one.status, "DERIVED_ESTIMATE"]), basis: "1 phòng đôi + 1 phòng đơn, chia 3" }; }
+          return { t, ids: [...new Set([two.id].concat(one.ids))], status: worst([two.status, one.status, "DERIVED_ESTIMATE"]), basis: `1 phòng đôi + 1 phòng đơn, chia 3${tag(two)}` }; }
       }
       if (n === 4) {
-        const two = rate(`ACC:${city}:${type}:2`);
-        if (two) return { t: triOf(two), ids: [two.id], status: worst([two.status, "DERIVED_ESTIMATE"]), basis: "2 phòng đôi" };
+        const two = R0(`ACC:${city}:${type}:2`);
+        if (two) return { t: triOf(two), ids: [two.id], status: worst([two.status, "DERIVED_ESTIMATE"]), basis: `2 phòng đôi${tag(two)}` };
       }
       // 3) loại tính theo giường / theo người (hostel, capsule) — dùng đơn giá 1 người
-      const per = rate(`ACC:${city}:${type}:pp`);
-      if (per) return { t: triOf(per), ids: [per.id], status: per.status, basis: `${type} · giá theo người` };
+      const per = R0(`ACC:${city}:${type}:pp`);
+      if (per) return { t: triOf(per), ids: [per.id], status: per.status, basis: `${type} · giá theo người${tag(per)}` };
       // 4) 1 người không có giá phòng đơn → ở một mình phòng đôi (= 2 × giá/người phòng đôi)
       if (n === 1) {
-        const two = rate(`ACC:${city}:${type}:2`);
-        if (two) return { t: mul3(triOf(two), 2), ids: [two.id], status: worst([two.status, "DERIVED_ESTIMATE"]), basis: "ở một mình phòng đôi (không có báo giá phòng đơn)" };
+        const two = R0(`ACC:${city}:${type}:2`);
+        if (two) return { t: mul3(triOf(two), 2), ids: [two.id], status: worst([two.status, "DERIVED_ESTIMATE"]), basis: `ở một mình phòng đôi (không có báo giá phòng đơn)${tag(two)}` };
       }
       return null;
     }
@@ -93,13 +103,13 @@
     // Xếp phòng có k phòng đơn riêng (ví dụ thành viên nữ duy nhất ở riêng): (n−k) người ở chung theo
     // accPerPerson + k người phòng đơn, chia đều cho n. Loại tính theo giường (hostel/capsule — có
     // phòng/dorm nữ) và căn hộ nguyên căn (nhiều phòng ngủ) không đổi giá.
-    function accFor(city, type, n, singles) {
+    function accFor(city, type, n, singles, win) {
       const k = Math.max(0, Math.min(n, +singles || 0));
-      const perBed = rate(`ACC:${city}:${type}:pp`) && !rate(`ACC:${city}:${type}:2`);
-      if (!k || perBed || (S.rooming_exempt_types || []).includes(type)) return accPerPerson(city, type, n);
-      const one = accPerPerson(city, type, 1); if (!one) return null;
+      const perBed = accRate(`ACC:${city}:${type}:pp`, win) && !accRate(`ACC:${city}:${type}:2`, win);
+      if (!k || perBed || (S.rooming_exempt_types || []).includes(type)) return accPerPerson(city, type, n, win);
+      const one = accPerPerson(city, type, 1, win); if (!one) return null;
       if (k === n) return one;
-      const rest = accPerPerson(city, type, n - k); if (!rest) return null;
+      const rest = accPerPerson(city, type, n - k, win); if (!rest) return null;
       const t = map3(rest.t, (v, key) => (v === null || one.t[key] === null ? null : ((n - k) * v + k * one.t[key]) / n));
       return { t, ids: [...new Set(rest.ids.concat(one.ids))], status: worst([rest.status, one.status, "DERIVED_ESTIMATE"]), basis: `${n - k} người: ${rest.basis} + ${k} phòng đơn riêng, chia ${n}` };
     }
@@ -226,10 +236,10 @@
       let incomplete = false;
       plan.stays.filter((s) => s[1] > 0).forEach(([city, nights]) => {
         const type = (p.acc_by_city && p.acc_by_city[city]) || p.acc;
-        const sr = p.single_rooms || 0;
-        const a = accFor(city, type, n, sr) || accFor(city, "business_hotel", n, sr);
+        const sr = p.single_rooms || 0, win = typeof p.trip_window === "string" ? p.trip_window : null;
+        const a = accFor(city, type, n, sr, win) || accFor(city, "business_hotel", n, sr, win);
         if (!a) { incomplete = true; lines.push(line({ key: `acc.${city}`, phase: "accommodation", category: "accommodation", label: `Lưu trú ${city}`, requirement: "mandatory", currency: "JPY", t: { low: null, typ: null, high: null }, ids: [], status: "UNAVAILABLE", basis: `chưa có giá ${type}` })); return; }
-        const fallback = !accFor(city, type, n, sr);
+        const fallback = !accFor(city, type, n, sr, win);
         lines.push(line({ key: `acc.${city}`, phase: "accommodation", category: "accommodation", label: `Lưu trú ${city} · ${nights} đêm`, requirement: "mandatory", currency: "JPY", t: mul3(a.t, nights), ids: a.ids, status: a.status, basis: `${nights} đêm × ${a.basis}${fallback ? " (không có giá loại đã chọn → dùng business hotel)" : ""}`, per_night: a.t }));
         const tx = lodgingTax(city, a.t);
         if (tx.missing) incomplete = incomplete || false; // thuế không có nguồn → hiện 0 nhưng gắn cờ
@@ -379,14 +389,21 @@
       const configs = [Object.assign({}, bal)].concat((S.recommend_configs || []).map((c) => Object.assign({}, bal, c)));
       const runs = [];
       configs.forEach((cfg) => grid(Object.assign({}, base, cfg), { route: routes, nights: nightsAll }).forEach((r) => { r.config = cfg; runs.push(r); }));
-      const ok = runs.filter((r) => r.ok && !r.incomplete && r.params.nights + 1 >= minDays);
+      // Ràng buộc riêng tư (D-15): private_room_only → bỏ loại ở chung giường (hostel dorm, capsule) khỏi khuyến nghị
+      const shared = base && base.private_room_only === false ? [] : (S.shared_acc_types || []);
+      const valid = runs.filter((r) => r.ok && !r.incomplete && !shared.includes(r.params.acc));
+      const ok = valid.filter((r) => r.params.nights + 1 >= minDays);   // mốc "đủ ngày" chỉ cho phương án tiết kiệm
       const byScore = (a, b) => b.experience.score - a.experience.score || a.totals.total.typ - b.totals.total.typ;
       const byValue = (a, b) => (b.experience.score / b.totals.total.typ) - (a.experience.score / a.totals.total.typ) || byScore(a, b);
       const fit = (r) => r.totals.total.typ <= C[1];
       const budget = [...ok].sort((a, b) => a.totals.total.typ - b.totals.total.typ)[0] || null;
-      const balanced = [...ok.filter((r) => r.config === configs[0] && fit(r))].sort(byValue)[0] || [...ok.filter(fit)].sort(byValue)[0] || null;
-      const experienceBest = [...ok.filter(fit)].sort(byScore)[0] || null;
-      return { runs, budget, balanced, experience: experienceBest, configs, nights: nightsAll, min_days: minDays };
+      // Cân bằng: (1) mức "Cân bằng" (business hotel, phòng riêng) → (2) loại dự phòng riêng tư (căn hộ nhiều phòng ngủ) → (3) mọi cấu hình hợp lệ
+      const fb = S.private_fallback_acc || [];
+      const balanced = [...valid.filter((r) => r.config === configs[0] && fit(r))].sort(byValue)[0]
+        || [...valid.filter((r) => fb.includes(r.params.acc) && fit(r))].sort(byValue)[0]
+        || [...valid.filter(fit)].sort(byValue)[0] || null;
+      const experienceBest = [...valid.filter(fit)].sort(byScore)[0] || null;
+      return { runs, budget, balanced, experience: experienceBest, configs, nights: nightsAll, min_days: minDays, excluded_acc: shared };
     }
 
     return { compute, grid, recommend, defaults, rate, routeOf, itineraryLegs, accPerPerson, STATUS_RANK, FACT };

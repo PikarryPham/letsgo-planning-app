@@ -76,3 +76,13 @@ Giá / quy định cũ hơn ~1 tháng (tỷ giá: 14 ngày) → kiểm tra lại
 - `rates.py`: VISA:service = trọn gói Visana − lệ phí = 3,35tr (2,5–3,89tr); ghi chú visa cập nhật.
 - MI-04 partly resolved. Kết quả ngân sách không đổi (visa nằm ngoài tổng): visa tự nộp 3,07tr/người, trọn gói ≈ 5,94tr/người.
 - Còn thiếu: lệ phí từ 1/4/2027; phần dưới mục 7 trang TLSQ TP.HCM; danh sách đại lý ủy thác TP.HCM mới; trang VFS Nhật chính thức.
+
+---
+
+## 2026-11-05 · Phiên 2c — giá phòng thật 2027 + phòng riêng
+
+- Chủ dự án: thành viên nữ ở phòng riêng; nếu đắt → căn hộ nguyên căn nhiều phòng ngủ.
+- 3 agent lấy 525 báo giá (Osaka 194 · Kyoto 247 · Kanazawa 84) → `tools/budget/research/accommodation_2027.json`; 22 đơn giá `ACC:…@late_oct|mid_nov` (D-15).
+- `model.js`: `accPerPerson(city, type, n, win)` ưu tiên đơn giá theo khoảng ngày; `whole_unit_types`; `recommend` bỏ dorm/capsule khi `private_room_only`, Cân bằng → khách sạn phòng riêng → căn hộ nhiều phòng ngủ.
+- Kết quả (4 người, mức giữa, chưa visa, bay thẳng KIX): **E 5N4Đ khách sạn phòng riêng 33,4tr (cuối 10) / 34,8tr (giữa 11)**; E 6N5Đ khách sạn phòng riêng 36,8 / 38,5tr (vượt); **E 6N5Đ căn hộ ≥ 2 phòng ngủ 33,3tr** (ăn tiết kiệm 31,3tr); giữa 11 trải nghiệm tốt nhất: A 6N5Đ (Osaka + Kyoto) căn hộ, ăn tiết kiệm 34,5tr (9 điểm lá thu). 3 người: E 5N4Đ khách sạn 32,8 / 34,4tr; E 6N5Đ căn hộ ăn tiết kiệm 32,9tr.
+- Còn thiếu: MI-13 (giữa 11 ngoài khung 365 ngày → tra lại sau ~15/11/2026), MI-14 (giá căn hộ xa ngày là giá mặc định).
