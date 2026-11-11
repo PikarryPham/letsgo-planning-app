@@ -4,9 +4,10 @@
 // Cập nhật file này (không phải app.js) khi công việc chuyển nhóm.
 // =====================================================================
 window.projectStateData = {
-  version: "1.3.0",
-  updated: "2026-11-05",
+  version: "1.4.0",
+  updated: "2026-11-11",
   completed: [
+    "Ảnh thực tế cho 100/132 địa điểm (Wikimedia Commons, khớp tên + tọa độ, có tác giả + giấy phép) và bố cục trực quan hơn cho cả hai deck (v1.4.0)",
     "Kiểm tra truy cập cả 3 Google Maps collection (đều truy cập được, 36 + 45 + 51 mục)",
     "Trích xuất mọi mục đã lưu: tên, URL địa điểm Google Maps, tọa độ, tên chính thức EN/JA, địa chỉ, đánh giá, ghi chú của bạn",
     "Dataset chuẩn (data/locations.js) phân loại theo vùng → tỉnh → thành phố → chương",

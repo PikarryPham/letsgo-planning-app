@@ -155,7 +155,7 @@ Sau mỗi thay đổi: `python -I tools/budget/build_budget_data.py` → `node t
 | Nghiên cứu 5 chủ đề | ✔ 227 nguồn · 695 bằng chứng (444 báo giá thực, 63 chính thức) — `RESEARCH_LOG.md` |
 | Đơn giá mô hình | ✔ 161 đơn giá (76 ước tính có công thức, 22 chính thức, 44 bên thứ ba, 15 giả định có nhãn) |
 | Bộ tính + mô phỏng | ✔ `budget/model.js`; 6 tuyến (A–F) × 4–9 đêm; 1–4 người; 7 loại lưu trú; 3 mức ăn; tàu / bus / pass; bay thẳng / quá cảnh; hành lý; dự phòng; tỷ giá; trần 30/35 |
-| Deck ngân sách | ✔ 26 slide (`budget/index.html`), public |
+| Deck ngân sách | ✔ 27 slide (`budget/index.html`), public — v1.4.0 (2026-11-11): thêm ảnh + bố cục trực quan, slide `priorities` tách từ `recommend`; xem PROJECT_CONTEXT.md → "Ảnh địa điểm" |
 | Trang chủ + điều hướng 2 chiều | ✔ `home.html`; `.hub-nav` trên cả 3 trang |
 | Kiểm tra | ✔ 56/56 PASSED (`VALIDATION_REPORT.md`); deploy Vercel: NOT VERIFIED |
 

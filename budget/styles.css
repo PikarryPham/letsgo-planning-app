@@ -126,6 +126,51 @@ table.t tr.best td { background: #EEF6F0; }
 .opt-card.main { outline: 2px solid var(--ink); }
 .opt-card .lbl { font-size: .76em; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); font-weight: 700; }
 
+/* ---------- ảnh (dùng .ph / .tile của ../styles.css) ---------- */
+body.budget .tile { cursor: default; }
+.b-cover-main { position: relative; }
+.b-cover.has-hero .b-cover-main { max-width: 58%; }
+.b-cover.has-hero .ans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.b-hero { position: absolute; right: clamp(24px, 3.6vw, 64px); top: 7%; bottom: 11%; width: 33vw; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1.5fr 1fr; gap: 10px; }
+.b-hero .tile { border-radius: 16px; box-shadow: var(--shadow); }
+.b-hero .tile:first-child { grid-column: 1 / 3; }
+.b-hero .cap { font-size: .84em; }
+
+/* bảng lưu trú: khoảng giá trên một thang chung */
+.acc-matrix th { width: 19%; }
+.acc-matrix th:first-child { width: 24%; }
+.acc-matrix td.rng { cursor: pointer; text-align: left; }
+.acc-matrix td.rng .trk { position: relative; height: 10px; background: #F1EEE8; border-radius: 5px; margin-bottom: 4px; }
+.acc-matrix td.rng .trk i { position: absolute; top: 0; bottom: 0; min-width: 6px; background: var(--c-accommodation); border-radius: 5px; }
+.acc-matrix td.rng span { font-size: .92em; color: var(--ink-2); }
+.acc-matrix td.rng:hover { background: #F6F3EE; }
+.b-kv.tax { gap: 7px 16px; font-size: .86em; align-items: baseline; }
+.b-kv.tax .k { color: var(--ink); font-weight: 600; max-width: 30ch; }
+.tier { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 6px 4px 0; padding: 2px 8px; border-radius: 8px; background: #F1EEE8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tier span { color: var(--ink-3); }
+.tier span::after { content: " →"; }
+
+.stack-rows.tall { gap: 16px 12px; margin-top: 14px; }
+.stack-rows.tall .stack { height: 28px; }
+.s-row { display: flex; gap: 8px; align-items: center; }
+
+/* ba phương án: ảnh + số lớn + ô thông tin */
+.opt-card { padding: 0; gap: 0; }
+.opt-card .banner { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 3px; height: clamp(80px, 13vh, 132px); flex: none; }
+.opt-card .banner .tile { border-radius: 0; }
+.opt-card .banner .cap { font-size: .7em; padding: 16px 8px 5px; }
+.opt-card .obd { display: flex; flex-direction: column; gap: 9px; padding: 14px 18px 16px; }
+.opt-card .price { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.opt-card .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fact { display: flex; flex-direction: column; background: #F6F3EE; border-radius: 9px; padding: 5px 9px; font-size: .84em; min-width: 0; }
+.fact .k { font-size: .78em; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-3); font-weight: 600; }
+
+/* lịch trình: mỗi ngày một ảnh */
+.day { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.day .dph { height: clamp(70px, 12vh, 120px); flex: none; }
+.day .dph.none span { font-size: .8em; }
+.day .dbd { padding: 9px 12px 11px; }
+
 @media (max-width: 1100px) {
   .b-grid4 { grid-template-columns: repeat(2, 1fr); }
   .b-cover .ans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -134,8 +179,25 @@ table.t tr.best td { background: #EEF6F0; }
 @media (max-width: 820px) {
   .b-grid2, .b-grid3, .b-grid4, .b-grid-side, .sim { grid-template-columns: 1fr; }
   .tl { grid-template-columns: 1fr 1fr; }
+  .b-cover.has-hero .b-cover-main { max-width: none; }
+  .b-hero { position: relative; right: auto; top: auto; bottom: auto; width: auto; height: 40vh; margin-bottom: 18px; }
+  .b-kv.tax { grid-template-columns: 1fr; }
+  .tier { white-space: normal; }
   .hub-nav a { padding: 4px 7px; }
   #chrome .pill { display: none; }
   .stack-rows, .hbars { grid-template-columns: minmax(80px, auto) minmax(0, 1fr) auto; font-size: .82em; }
   .scroll-x { overflow-x: auto; }
 }
+.acc-matrix td { padding-top: 4px !important; padding-bottom: 4px !important; }
+.acc-matrix td .b-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34ch; }
+.acc-matrix td.rng .trk { margin-bottom: 2px; height: 9px; }
+/* lịch trình gợi ý: mỗi điểm tham quan là một ảnh có tên */
+.days { grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); flex: 1; min-height: 190px; overflow: visible; }
+.day { gap: 3px; }
+.day .tile { flex: 1 1 0; min-height: 56px; border-radius: 0; }
+.day .tile .cap { white-space: normal; font-size: .8em; }
+.day .dtx { flex: 1 1 0; min-height: 44px; }
+.day .dtx span { font-size: .78em; text-transform: none; letter-spacing: 0; }
+.hbars.phase { grid-template-columns: auto minmax(120px, 1fr) auto; margin-top: 8px; }
+.hbars .track i.hatch { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 3px, transparent 3px 7px); }
+@media (max-width: 820px) { .days { grid-template-columns: 1fr 1fr; } .day .tile { min-height: 110px; flex: none; } }

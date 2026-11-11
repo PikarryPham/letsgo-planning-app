@@ -1,0 +1,437 @@
+{
+ "_readme": "Sinh bởi make_selection.py — ID -> file Wikimedia Commons đã duyệt + căn cứ khớp địa điểm. '_skipped' = địa điểm cố ý không dùng ảnh và lý do.",
+ "FUK-02": {
+  "file": "Mantokuji Obama Fukui10s3s4500.jpg",
+  "basis": "Wikidata Q11620478 «萬徳寺» khớp tên (chính xác), cách tọa độ Google Maps 64 m · Wikidata P18"
+ },
+ "FUK-03": {
+  "file": "Nishiyama Park.JPG",
+  "basis": "Wikidata Q11627810 «西山公園» khớp tên (chính xác), cách tọa độ Google Maps 45 m · Wikidata P18"
+ },
+ "FUK-04": {
+  "file": "Red Panda01.JPG",
+  "basis": "Wikidata Q11674251 «Nishiyama Zoo» khớp tên (một phần), cách tọa độ Google Maps 6 m · Wikidata P18"
+ },
+ "FUK-05": {
+  "file": "Asakura Kageakira Yakata-ato01s3s4350.jpg",
+  "basis": "Wikidata Q2968274 «一乗谷朝倉氏遺跡» khớp tên (chính xác), cách tọa độ Google Maps 7 m · Commons category «Ichijodani Asakura Family Historic Ruins»"
+ },
+ "FUK-07": {
+  "file": "Fukui - panoramio - kcomiida (12).jpg",
+  "basis": "Wikidata Q11666839 «養浩館庭園» khớp tên (chính xác), cách tọa độ Google Maps 18 m · Commons category «Youkoukan Garden» · GPS của ảnh cách địa điểm 0.06 km"
+ },
+ "FUK-08": {
+  "file": "福井市足羽、愛宕坂の行灯ライトアップ。 (5623567843).jpg",
+  "basis": "Wikidata Q11591305 «Fukui City Atagozaka Tea Ceremony Museum» khớp tên (một phần), cách tọa độ Google Maps 24 m · Commons search \"愛宕坂\" · GPS của ảnh cách địa điểm 0.02 km"
+ },
+ "FUK-09": {
+  "file": "Echizen Ono Castle.jpg",
+  "basis": "Wikidata Q1072530 «Ōno Castle» khớp tên (một phần), cách tọa độ Google Maps 2 m · ảnh đại diện ja.wikipedia «大野城 (越前国)» · GPS của ảnh cách địa điểm 0.96 km"
+ },
+ "FUK-10": {
+  "file": "九頭竜湖 (KUZURYUKO).jpg",
+  "basis": "Commons search «九頭竜湖»: file tên 九頭竜湖, chụp 2015-11-03 mùa lá đỏ — ứng viên tự động chỉ ra ga 九頭竜湖駅 nên bỏ"
+ },
+ "FUK-11": {
+  "file": "Eihei-ji Temple Chokushimon, Eiheiji-cho 2013.jpg",
+  "basis": "Wikidata Q1303633 «永平寺» khớp tên (chính xác), cách tọa độ Google Maps 0 m · ảnh đại diện ja.wikipedia «永平寺»"
+ },
+ "FUK-12": {
+  "file": "Fukui Prefectural Dinosaur Museum 20231217.jpg",
+  "basis": "Wikidata Q3247157 «福井県立恐竜博物館» khớp tên (chính xác), cách tọa độ Google Maps 69 m · Wikidata P18"
+ },
+ "ISH-01": {
+  "file": "Ganmon2023.jpg",
+  "basis": "Commons search \"巌門\" · mô tả file: «巌門（志賀町）»"
+ },
+ "ISH-02": {
+  "file": "Notojima Suizokukan.jpg",
+  "basis": "Wikidata Q11275197 «Notojima Aquarium» khớp tên (chính xác), cách tọa độ Google Maps 0 m · Wikidata P18"
+ },
+ "ISH-04": {
+  "file": "Ishikawazoo01.jpg",
+  "basis": "Wikidata Q11259212 «いしかわ動物園» khớp tên (chính xác), cách tọa độ Google Maps 70 m · Wikidata P18"
+ },
+ "ISH-05": {
+  "file": "Shishiku Plateau.jpg",
+  "basis": "Commons search \"獅子吼高原\" · mô tả file: «Shishiku Plateau (Hakusan, Ishikawa, Japan)»"
+ },
+ "ISH-06": {
+  "file": "Chirihama nagisa driveway.jpg",
+  "basis": "Commons search \"千里浜なぎさドライブウェイ\" · mô tả file: «Chirihama Nagisa Driveway in Hakui, Ishikawa, Japan.»"
+ },
+ "ISH-07": {
+  "file": "Shiroyone Senmaida 200906.jpg",
+  "basis": "Wikidata Q11580283 «白米千枚田» khớp tên (chính xác), cách tọa độ Google Maps 26 m · Wikidata P18"
+ },
+ "ISH-08": {
+  "file": "260719 Koke-no-Sato Komatsu Ishikawa pref Japan17s3.jpg",
+  "basis": "Commons search \"苔の里\" · GPS của ảnh cách địa điểm 0.23 km · mô tả file: «Forest of Wisdom in Komatsu, Ishikawa prefecture, Japan»"
+ },
+ "ISH-09": {
+  "file": "鶴仙渓川床 (Kakusen gorge) 20 Aug, 2011 - panoramio.jpg",
+  "basis": "Commons search \"鶴仙渓\" · GPS của ảnh cách địa điểm 0.6 km · mô tả file: «鶴仙渓川床 (Kakusen gorge) 20 Aug, 2011»"
+ },
+ "ISH-10": {
+  "file": "260719 Natadera Komatsu Ishikawa pref Japan16s4.jpg",
+  "basis": "Wikidata Q11642859 «那谷寺» khớp tên (chính xác), cách tọa độ Google Maps 42 m · Commons category «Natadera» · GPS của ảnh cách địa điểm 0.23 km"
+ },
+ "ISH-11": {
+  "file": "Hakusan Ichirino Hot Spring Ski Area.jpg",
+  "basis": "Wikidata Q11579546 «白山一里野温泉スキー場» khớp tên (chính xác), cách tọa độ Google Maps 500 m · Wikidata P18"
+ },
+ "ISH-12": {
+  "file": "2024-10-25 Hakusan National Park 10.jpg",
+  "basis": "Wikidata Q1570081 «白山国立公園» khớp tên (chính xác), cách tọa độ Google Maps 2110 m · Commons category «Hakusan National Park» · GPS của ảnh cách địa điểm 14.41 km"
+ },
+ "ISH-13": {
+  "file": "R360-2019-148.jpg",
+  "basis": "Commons search \"白山白川郷ホワイトロード\" · GPS của ảnh cách địa điểm 4.65 km · mô tả file: «白山白川郷ホワイトロード 石川県側料金所»"
+ },
+ "KNZ-11": {
+  "file": "Higashiyamahigashi 2015.JPG",
+  "basis": "Commons search \"ひがし茶屋街\" · mô tả file: «東山ひがし(石川県金沢市)»"
+ },
+ "KNZ-12": {
+  "file": "寺島蔵人邸001.jpg",
+  "basis": "Commons search «寺島蔵人邸»: tên + mô tả file «寺島蔵人邸» — ứng viên tự động là khu 長町武家屋敷跡 (nơi khác) nên bỏ"
+ },
+ "KNZ-13": {
+  "file": "卯辰山公園４.jpg",
+  "basis": "Wikidata Q6924291 «卯辰山» khớp tên (một phần), cách tọa độ Google Maps 192 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.22 km"
+ },
+ "KNZ-14": {
+  "file": "Ishikawa Kanazawa Oyama03.jpg",
+  "basis": "Wikidata Q998709 «尾山神社» khớp tên (chính xác), cách tọa độ Google Maps 37 m · Wikidata P18"
+ },
+ "KNZ-16": {
+  "file": "Garden of Oyama Shrine.JPG",
+  "basis": "Commons search «尾山神社 神苑»: mô tả file «尾山神社・神苑»"
+ },
+ "KNZ-17": {
+  "file": "Gyokusen'inmaru Garden (45063381045).jpg",
+  "basis": "Wikidata Q140313288 «玉泉院丸庭園» khớp tên (chính xác), cách tọa độ Google Maps 2 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.04 km"
+ },
+ "KNZ-18": {
+  "file": "131109 Kenrokuen Kanazawa Ishikawa pref Japan00s3.jpg",
+  "basis": "Wikidata Q998239 «兼六園» khớp tên (chính xác), cách tọa độ Google Maps 24 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.01 km"
+ },
+ "KNZ-19": {
+  "file": "Kanazawa-STA Tsuzumi-mon.jpg",
+  "basis": "Commons search \"鼓門\" · mô tả file: «Tsuzumi-mon gate built at the Kenrokuen entrance of Kanazawa station»"
+ },
+ "KNZ-20": {
+  "file": "金沢城公園10 - panoramio.jpg",
+  "basis": "Wikidata Q140317473 «金沢城公園» khớp tên (chính xác), cách tọa độ Google Maps 1 m · Commons search \"金沢城公園\" · GPS của ảnh cách địa điểm 0.18 km"
+ },
+ "KYO-02": {
+  "file": "Tenryuji Kyoto.jpg",
+  "basis": "Wikidata Q1759226 «天龍寺» khớp tên (chính xác), cách tọa độ Google Maps 17 m · Wikidata P18"
+ },
+ "KYO-03": {
+  "file": "嵐山祐齋亭的圓窗房.jpg",
+  "basis": "Commons search «祐斎亭»: tên file 嵐山祐齋亭, mô tả «Somekobo Yumeyusai, Arashiyama, Kyoto»"
+ },
+ "KYO-06": {
+  "file": "Enryakuji Konponchudo04n4272.jpg",
+  "basis": "Wikidata Q917195 «Enryaku-ji Temple» khớp tên (chính xác), cách tọa độ Google Maps 10 m · ảnh đại diện ja.wikipedia «延暦寺» · GPS của ảnh cách địa điểm 0.02 km"
+ },
+ "KYO-07": {
+  "file": "\"Tree root path\" (7057199181).jpg",
+  "basis": "Commons search \"Kinone-michi\" · GPS của ảnh cách địa điểm 0.03 km · mô tả file: «\"Tree root path\"»"
+ },
+ "KYO-08": {
+  "file": "Kurama-dera sanmon.jpg",
+  "basis": "Wikidata Q608668 «鞍馬寺» khớp tên (chính xác), cách tọa độ Google Maps 16 m · Wikidata P18"
+ },
+ "KYO-09": {
+  "file": "Togetsukyo in Kyoto Arashiyama.jpg",
+  "basis": "Wikidata Q11561923 «渡月橋» khớp tên (chính xác), cách tọa độ Google Maps 9 m · Wikidata P18"
+ },
+ "KYO-10": {
+  "file": "TofukujiSanmon.jpg",
+  "basis": "Wikidata Q2166743 «東福寺» khớp tên (chính xác), cách tọa độ Google Maps 36 m · Wikidata P18"
+ },
+ "KYO-13": {
+  "file": "Kimono Forest at night, Arashiyama Station, Arashiyama, Kyoto, Japan.jpg",
+  "basis": "Wikidata Q140069746 «キモノフォレスト» khớp tên (chính xác), cách tọa độ Google Maps 1 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.02 km"
+ },
+ "KYO-14": {
+  "file": "260214 Kyoto National Museum Kyoto Japan04bs4.jpg",
+  "basis": "Wikidata Q147286 «京都国立博物館» khớp tên (chính xác), cách tọa độ Google Maps 1 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.24 km"
+ },
+ "KYO-15": {
+  "file": "Arashiyama, Part II - Arashiyama7534.jpg",
+  "basis": "Wikidata Q2859566 «嵐山» khớp tên (chính xác), cách tọa độ Google Maps 38 m · ảnh đại diện en.wikipedia «Arashiyama» · GPS của ảnh cách địa điểm 0.7 km"
+ },
+ "KYO-16": {
+  "file": "Phoenix Hall in Byodo-in Temple, Ujirenge Uji city 2026.jpg",
+  "basis": "Wikidata Q61094 «平等院» khớp tên (chính xác), cách tọa độ Google Maps 19 m · ảnh đại diện ja.wikipedia «平等院» · GPS của ảnh cách địa điểm 0.05 km"
+ },
+ "KYO-17": {
+  "file": "Nakamura Tokichi Honten, Uji Main Store (50910195053).jpg",
+  "basis": "Commons search \"中村藤吉本店\" · mô tả file: «中村藤吉本店宇治本店»"
+ },
+ "KYO-18": {
+  "file": "2021 Sagano Bamboo forest in Arashiyama, Kyoto, Japan.jpg",
+  "basis": "Wikidata Q23579173 «Bamboo Forest» khớp tên (một phần), cách tọa độ Google Maps 916 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.05 km"
+ },
+ "KYO-19": {
+  "file": "Iwatayama Monkey Park, Kyoto 3-25 (26396971592).jpg",
+  "basis": "Wikidata Q15229013 «嵐山モンキーパークいわたやま» khớp tên (chính xác), cách tọa độ Google Maps 326 m · Wikidata P18"
+ },
+ "KYO-20": {
+  "file": "Kyoto-City-KYOCERA-Museum-of-Art.jpg",
+  "basis": "Commons search \"京都市京セラ美術館\" · mô tả file: «京都市京セラ美術館（京都市美術館）リニューアル後の外観»"
+ },
+ "KYO-21": {
+  "file": "JP-Kyomizu-quelle.jpg",
+  "basis": "Wikidata Q140571034 «音羽の滝» khớp tên (chính xác), cách tọa độ Google Maps 32 m · Commons category «Otowanotaki, Kiyomizu-dera»"
+ },
+ "KYO-22": {
+  "file": "Kiyomizu-dera, Kyoto, November 2016 -02.jpg",
+  "basis": "Wikidata Q221716 «清水寺» khớp tên (chính xác), cách tọa độ Google Maps 36 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.05 km"
+ },
+ "KYO-26": {
+  "file": "京都国際マンガミュージアム.jpg",
+  "basis": "Wikidata Q783923 «京都国際マンガミュージアム» khớp tên (chính xác), cách tọa độ Google Maps 29 m · Wikidata P18"
+ },
+ "KYO-28": {
+  "file": "Pokémon Center Kyoto (2024).jpg",
+  "basis": "Commons search \"Pokémon Center Kyoto\" · mô tả file: «Pokémon Center Kyoto (2024)»"
+ },
+ "KYO-29": {
+  "file": "Ippodo tea - Kyoto - Dec 31 2021 various.jpeg",
+  "basis": "Commons search «一保堂茶舗»: mô tả file «一保堂茶舗本店 (ippodo, Kyoto)»"
+ },
+ "KYO-30": {
+  "file": "JP-Kyoto-yasaka.JPG",
+  "basis": "Wikidata Q692714 «八坂神社» khớp tên (chính xác), cách tọa độ Google Maps 3 m · ảnh đại diện ja.wikipedia «八坂神社»"
+ },
+ "KYO-31": {
+  "file": "Lycoris radiata and Umemiyabashi Bridge on Shirakawa River.JPG",
+  "basis": "Commons search \"祇園白川\" · GPS của ảnh cách địa điểm 0.62 km · mô tả file: «祇園白川とヒガンバナ»"
+ },
+ "KYO-32": {
+  "file": "A166 Japan Kyoto Customer in the Nishiki Galery Market (4764437764).jpg",
+  "basis": "Wikidata Q11650434 «錦市場» khớp tên (chính xác), cách tọa độ Google Maps 129 m · Commons category «Nishiki Ichiba» · GPS của ảnh cách địa điểm 0.53 km"
+ },
+ "KYO-34": {
+  "file": "Higashiyama @ Kyoto (13310845994).jpg",
+  "basis": "Wikidata Q1203862 «東山区» khớp tên (chính xác), cách tọa độ Google Maps 502 m · Commons category «Higashiyama-ku, Kyoto»"
+ },
+ "KYO-35": {
+  "file": "Ryozen Museum of History.JPG",
+  "basis": "Wikidata Q3329667 «霊山歴史館» khớp tên (chính xác), cách tọa độ Google Maps 5 m · Wikidata P18"
+ },
+ "KYO-36": {
+  "file": "Sannenzaka street, Kyoto (3811257874).jpg",
+  "basis": "Wikidata Q11574990 «産寧坂» khớp tên (chính xác), cách tọa độ Google Maps 23 m · ảnh đại diện en.wikipedia «Sannenzaka» · GPS của ảnh cách địa điểm 0.25 km"
+ },
+ "KYO-37": {
+  "file": "Kitano-tenmangu Kyoto Japan41s3s4592.jpg",
+  "basis": "Wikidata Q662176 «北野天満宮» khớp tên (chính xác), cách tọa độ Google Maps 220 m · Wikidata P18"
+ },
+ "KYO-38": {
+  "file": "Hirano-jinja (Kyoto, Kyoto) haisho.JPG",
+  "basis": "Wikidata Q738971 «平野神社» khớp tên (chính xác), cách tọa độ Google Maps 31 m · ảnh đại diện ja.wikipedia «平野神社»"
+ },
+ "KYO-40": {
+  "file": "Kinkaku-ji 2015.JPG",
+  "basis": "Wikidata Q270983 «Kinkaku-ji Temple» khớp tên (một phần), cách tọa độ Google Maps 69 m · ảnh đại diện ja.wikipedia «鹿苑寺»"
+ },
+ "KYO-42": {
+  "file": "Torii path with lantern at Fushimi Inari Taisha Shrine, Kyoto, Japan.jpg",
+  "basis": "Wikidata Q714828 «伏見稲荷大社» khớp tên (chính xác), cách tọa độ Google Maps 531 m · ảnh đại diện en.wikipedia «Fushimi Inari-taisha» · GPS của ảnh cách địa điểm 0.38 km"
+ },
+ "KYO-43": {
+  "file": "二条城 唐門 2025.jpg",
+  "basis": "Wikidata Q1013399 «元離宮二条城» khớp tên (chính xác), cách tọa độ Google Maps 86 m · ảnh đại diện ja.wikipedia «二条城» · GPS của ảnh cách địa điểm 0.25 km"
+ },
+ "KYO-44": {
+  "file": "Shinsetsu-kyo Bridge - Shōsei-en - Kyoto, Japan - DSC06936.jpg",
+  "basis": "Wikidata Q795048 «渉成園» khớp tên (chính xác), cách tọa độ Google Maps 9 m · ảnh đại diện en.wikipedia «Shosei-en Garden»"
+ },
+ "KYO-45": {
+  "file": "170128 Ryukoku Museum Kyoto Japan02n.jpg",
+  "basis": "Wikidata Q30933052 «龍谷ミュージアム» khớp tên (chính xác), cách tọa độ Google Maps 17 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.02 km"
+ },
+ "KYO-46": {
+  "file": "Kyoto To-ji Pagode 10.jpg",
+  "basis": "Wikidata Q107020572 «東寺五重塔» khớp tên (một phần), cách tọa độ Google Maps 3 m · Commons category «Five-storied Pagoda, Toji»"
+ },
+ "KYO-47": {
+  "file": "Kyoto Railway Museum entrance 20161017.jpg",
+  "basis": "Wikidata Q24014029 «京都鉄道博物館» khớp tên (chính xác), cách tọa độ Google Maps 25 m · ảnh đại diện en.wikipedia «Kyoto Railway Museum»"
+ },
+ "KYO-48": {
+  "file": "Kyoto Aquarium in 2013-5-2 No,27.JPG",
+  "basis": "Wikidata Q11375621 «京都水族館» khớp tên (chính xác), cách tọa độ Google Maps 37 m · Wikidata P18"
+ },
+ "KYO-49": {
+  "file": "Toji 2015.JPG",
+  "basis": "Wikidata Q1046403 «東寺» khớp tên (chính xác), cách tọa độ Google Maps 25 m · Wikidata P18"
+ },
+ "KYO-51": {
+  "file": "貴船神社 Kibune Jinja (KYOTO-JAPAN) (4951368080).jpg",
+  "basis": "Wikidata Q276779 «貴船神社» khớp tên (chính xác), cách tọa độ Google Maps 40 m · Wikidata P18"
+ },
+ "NAR-01": {
+  "file": "Isuien Nara17n4592.jpg",
+  "basis": "ảnh đại diện ja.wikipedia «依水園» (tọa độ bài viết cách tọa độ Google Maps ~50 m) — ứng viên tự động chỉ ra tòa Neiraku Museum"
+ },
+ "NAR-03": {
+  "file": "Cherry blossoms at Yoshinoyama 02.jpg",
+  "basis": "Wikidata Q1036938 «吉野山» khớp tên (chính xác), cách tọa độ Google Maps 0 m · Wikidata P18"
+ },
+ "NAR-04": {
+  "file": "Nara Prefectural Tatsuta Park01s3s4200.jpg",
+  "basis": "Wikidata Q11598375 «Tatsuta» khớp tên (một phần), cách tọa độ Google Maps 397 m · Commons search \"竜田公園\""
+ },
+ "NAR-05": {
+  "file": "Hasedera Sakurai Nara pref58s5s4272.jpg",
+  "basis": "Wikidata Q1457787 «長谷寺» khớp tên (chính xác), cách tọa độ Google Maps 15 m · Wikidata P18"
+ },
+ "NAR-06": {
+  "file": "Yoshimizu-jinja haiden.jpg",
+  "basis": "Wikidata Q3572667 «吉水神社» khớp tên (chính xác), cách tọa độ Google Maps 45 m · Wikidata P18"
+ },
+ "NAR-07": {
+  "file": "高城山 Takagi-yama 2013.11.17 - panoramio.jpg",
+  "basis": "Wikidata Q131838988 «高城山» khớp tên (một phần), cách tọa độ Google Maps 31 m · Commons category «Mount Takagi (Yoshino)» · GPS của ảnh cách địa điểm 0.08 km"
+ },
+ "NAR-08": {
+  "file": "Soni highlands Nara02n4592.jpg",
+  "basis": "Commons search \"曽爾高原\" · mô tả file: «Mount Kuroso in Soni highlands, Soni, Nara prefecture, Japan»"
+ },
+ "NAR-09": {
+  "file": "Japan, Nara - Kasugayama primeval forest 2007 1.jpg",
+  "basis": "Wikidata Q5367406 «春日山原始林» khớp tên (chính xác), cách tọa độ Google Maps 420 m · Commons category «Kasugayama Primeval Forest»"
+ },
+ "NAR-10": {
+  "file": "WakakusaYama.jpg",
+  "basis": "Wikidata Q2428328 «若草山» khớp tên (chính xác), cách tọa độ Google Maps 133 m · ảnh đại diện ja.wikipedia «若草山»"
+ },
+ "NAR-11": {
+  "file": "東大寺 大仏殿（2024年）.jpg",
+  "basis": "Wikidata Q460367 «Tōdai-ji Temple» khớp tên (chính xác), cách tọa độ Google Maps 303 m · ảnh đại diện ja.wikipedia «東大寺» · GPS của ảnh cách địa điểm 0.21 km"
+ },
+ "NAR-12": {
+  "file": "Todaiji16st3200.jpg",
+  "basis": "Wikidata Q107020496 «東大寺南大門» khớp tên (chính xác), cách tọa độ Google Maps 7 m · Wikidata P18"
+ },
+ "NAR-13": {
+  "file": "The grasslands (52125747849).jpg",
+  "basis": "Wikidata Q1186358 «奈良公園» khớp tên (chính xác), cách tọa độ Google Maps 58 m · Commons category «Nara Park»"
+ },
+ "OSA-02": {
+  "file": "Animate Osaka Nippombashi.jpg",
+  "basis": "Commons search \"アニメイト大阪日本橋\" · mô tả file: «アニメイト大阪日本橋店。»"
+ },
+ "OSA-03": {
+  "file": "Nipponbashi Osaka Japan01-r.jpg",
+  "basis": "Wikidata Q11234481 «でんでんタウン» khớp tên (chính xác), cách tọa độ Google Maps 44 m · Wikidata P18"
+ },
+ "OSA-04": {
+  "file": "Daimaru shinsaibashi 20151229b.JPG",
+  "basis": "Commons search «大丸心斎橋店»: mô tả file «大丸心斎橋店本館の心斎橋筋側外観»"
+ },
+ "OSA-07": {
+  "file": "Nakanoshima Park in 201411 002.JPG",
+  "basis": "Wikidata Q6960289 «中之島公園» khớp tên (chính xác), cách tọa độ Google Maps 68 m · Wikidata P18"
+ },
+ "OSA-08": {
+  "file": "Osaka Tenmangu01n3390.jpg",
+  "basis": "Wikidata Q385793 «大阪天満宮» khớp tên (chính xác), cách tọa độ Google Maps 5 m · Wikidata P18"
+ },
+ "OSA-09": {
+  "file": "Ikeda Castle Ruins in 2024.jpg",
+  "basis": "Wikidata Q11551772 «Ikeda Castle» khớp tên (một phần), cách tọa độ Google Maps 27 m · Commons category «Ikeda Castle» · GPS của ảnh cách địa điểm 0.07 km"
+ },
+ "OSA-10": {
+  "file": "240810 Cupnoodles Museum Osaka Ikeda Ikeda Osaka pref Japan01s3.jpg",
+  "basis": "Wikidata Q899319 «CupNoodles Museum Osaka Ikeda» khớp tên (chính xác), cách tọa độ Google Maps 17 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.24 km"
+ },
+ "OSA-11": {
+  "file": "2018 Umeda Sky Building.jpg",
+  "basis": "Wikidata Q1151808 «梅田スカイビル» khớp tên (chính xác), cách tọa độ Google Maps 6 m · Wikidata P18"
+ },
+ "OSA-12": {
+  "file": "New Tsutenkaku in 201409 003.JPG",
+  "basis": "Wikidata Q1148463 «通天閣» khớp tên (chính xác), cách tọa độ Google Maps 36 m · Wikidata P18"
+ },
+ "OSA-14": {
+  "file": "North entrance of Janjan-Yokocho Shopping Street.jpg",
+  "basis": "Wikidata Q11310165 «ジャンジャン横丁» khớp tên (chính xác), cách tọa độ Google Maps 62 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.14 km"
+ },
+ "OSA-15": {
+  "file": "Tennoji zoo entrance.jpg",
+  "basis": "Wikidata Q1054648 «天王寺動物園» khớp tên (chính xác), cách tọa độ Google Maps 172 m · ảnh đại diện ja.wikipedia «天王寺動物園»"
+ },
+ "OSA-16": {
+  "file": "Shin-sekai - panoramio (6).jpg",
+  "basis": "Wikidata Q1049117 «新世界» khớp tên (chính xác), cách tọa độ Google Maps 70 m · Commons category «Shinsekai» · GPS của ảnh cách địa điểm 0.05 km"
+ },
+ "OSA-17": {
+  "file": "Minoh-kontyukan.jpg",
+  "basis": "Wikidata Q11603178 «箕面公園昆虫館» khớp tên (chính xác), cách tọa độ Google Maps 6 m · Wikidata P18"
+ },
+ "OSA-18": {
+  "file": "Minoh Falls Minoh Osaka pref Japan01s5.jpg",
+  "basis": "Wikidata Q11603215 «Minoh Falls» khớp tên (chính xác), cách tọa độ Google Maps 8 m · Wikidata P18 · GPS của ảnh cách địa điểm 0.05 km"
+ },
+ "OSA-19": {
+  "file": "Osaka Dotonbori Ebisu Bridge.jpg",
+  "basis": "Wikidata Q964876 «道頓堀» khớp tên (chính xác), cách tọa độ Google Maps 15 m · ảnh đại diện ja.wikipedia «道頓堀»"
+ },
+ "OSA-20": {
+  "file": "140923 Osaka Museum of History Osaka Japan01s3.jpg",
+  "basis": "Wikidata Q11261312 «大阪歴史博物館» khớp tên (chính xác), cách tọa độ Google Maps 12 m · Commons category «Osaka Museum of History» · GPS của ảnh cách địa điểm 0.01 km"
+ },
+ "OSA-21": {
+  "file": "Osaka castle 3.jpg",
+  "basis": "Wikidata Q321242 «Osaka Castle» khớp tên (chính xác), cách tọa độ Google Maps 4 m · Commons category «Osaka Castle»"
+ },
+ "OSA-22": {
+  "file": "DSC 0301 Suntory Museum.jpg",
+  "basis": "Wikidata Q140247058 «大阪文化館・天保山» khớp tên (chính xác), cách tọa độ Google Maps 42 m · ảnh đại diện ja.wikipedia «大阪文化館・天保山»"
+ },
+ "OSA-23": {
+  "file": "Osaka Kaiyukan01s3872.jpg",
+  "basis": "Wikidata Q1191885 «海遊館» khớp tên (chính xác), cách tọa độ Google Maps 9 m · Wikidata P18"
+ },
+ "_skipped": {
+  "NAR-02": "ứng viên là núi 室生山, không phải 室生山上公園芸術の森",
+  "OSA-01": "chỉ khớp khu Shinsaibashi, không có ảnh của quán",
+  "OSA-05": "không có ảnh tự do",
+  "OSA-06": "thực thể Wikidata có nhưng không có ảnh",
+  "OSA-13": "chỉ khớp khu Namba",
+  "ISH-03": "không có ảnh tự do",
+  "KNZ-01": "chỉ khớp thành phố Kanazawa",
+  "KNZ-02": "không có",
+  "KNZ-03": "không có",
+  "KNZ-04": "ảnh BOOKOFF là chi nhánh khác",
+  "KNZ-05": "không có",
+  "KNZ-06": "không có",
+  "KNZ-07": "không có",
+  "KNZ-08": "chỉ khớp thành phố Kanazawa",
+  "KNZ-09": "kết quả tìm không liên quan",
+  "KNZ-10": "không có",
+  "KNZ-15": "không có",
+  "FUK-01": "không có",
+  "FUK-06": "ảnh tìm được là Kazurabashi ở Iya (Tokushima) — nơi khác",
+  "KYO-01": "thực thể Wikidata có nhưng không có ảnh",
+  "KYO-04": "không có",
+  "KYO-05": "kết quả «Azalea Hill» không phải địa điểm này",
+  "KYO-11": "không có",
+  "KYO-12": "không có",
+  "KYO-23": "không có",
+  "KYO-24": "chỉ khớp thành phố Kyoto",
+  "KYO-25": "chỉ khớp thành phố Kyoto",
+  "KYO-27": "chỉ khớp thành phố Kyoto",
+  "KYO-33": "chỉ khớp ga 京都河原町 / chi nhánh Đài Bắc",
+  "KYO-39": "kết quả tìm không liên quan",
+  "KYO-41": "không có",
+  "KYO-50": "không có"
+ }
+}

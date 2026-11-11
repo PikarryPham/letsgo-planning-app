@@ -48,6 +48,15 @@ PROJECT STATE  data/project_state.js + PROJECT_CONTEXT.md
 * **Dữ liệu bạn cung cấp**: `tools/user_overrides.py` (tùy chọn, cùng cấu trúc với file curated) — ghi đè lên dữ liệu bổ sung. Khóa `confirmed` ghi lại xác nhận của bạn (→ "Đã xác minh · bạn cung cấp").
 * **Lịch đi**: `data/trip.js` — khoảng ngày đi (hiện tại: đầu tháng 11) và lưu ý; slide "Lịch đi · lá thu" tự xếp hạng lại khi đổi ngày.
 
+## Ảnh địa điểm
+Ảnh thực tế lấy từ **Wikimedia Commons** (giấy phép tự do), chỉ gắn khi file khớp tên + tọa độ của đúng địa điểm; nơi chưa có ảnh phù hợp hiển thị ô màu theo loại. Tác giả + giấy phép hiện ở chú thích ảnh chi tiết và các slide **Tham khảo › Nguồn ảnh**. Dữ liệu: `data/images.js` (không sửa tay) + `assets/photos/`.
+```
+python -I tools/images/find_candidates.py --thumbs <thư mục tạm>     # tìm ứng viên (chậm: API Wikimedia giới hạn tần suất)
+python -I tools/images/contact_sheet.py <thư mục tạm> <thư mục sheet>  # duyệt bằng mắt
+python -I tools/images/make_selection.py                               # ghi lựa chọn (PICKS / MANUAL / SKIP trong file)
+python -I tools/images/build_images.py                                 # tải ảnh, sinh data/images.js
+```
+
 ## Build lại dataset chuẩn
 ```
 python -I tools/build_locations.py <thư mục chứa places_*.json, details_*.json, text_*.txt>

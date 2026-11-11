@@ -2,12 +2,12 @@
 
 **Japan Travel Planning — Modular Knowledge + Presentation System**
 Living HTML slide deck (`index.html`) generated from a canonical, data-driven model. Built 2026-11-03 from `prompt.md`.
-Current version: **1.3.0** (see `data/project_state.js`).
+Current version: **1.4.0** (see `data/project_state.js`).
 
 **Entry points** (all static, file:// friendly, deployed on Vercel except internal):
 - `home.html` — **Japan Travel Hub** (public): answer to the budget question (computed live by `budget/model.js`) + links to both modules.
 - `index.html` — itinerary deck (public) · `index-internal.html` — itinerary deck + "Hệ thống" chapter (not deployed).
-- `budget/index.html` — **Japan Travel Budget & Decision Support** deck (public, 26 slides, interactive simulator). Context: `docs/budget/BUDGET_CONTEXT.md` → `docs/budget/SESSION_HANDOFF.md`.
+- `budget/index.html` — **Japan Travel Budget & Decision Support** deck (public, 27 slides since v1.4.0, interactive simulator). Context: `docs/budget/BUDGET_CONTEXT.md` → `docs/budget/SESSION_HANDOFF.md`.
 - All pages share the `.hub-nav` bar (Trang chủ · Lịch trình · Ngân sách).
 
 Trip (confirmed by owner 2026-11-04): **đầu tháng 11** (`data/trip.js`, window 11-01 → 11-10, year not fixed yet), priority = **ngắm lá thu**.
@@ -110,6 +110,19 @@ None blocking. Open: exact year + dates in November; Osensui Park (FUK-01) — w
 Read `docs/budget/BUDGET_CONTEXT.md` for anything budget-related (architecture, schema, rules, status). Pipeline: `tools/budget/research/*.json` (raw research, 227 sources) + `tools/budget/rates.py` → `python -I tools/budget/build_budget_data.py` → `budget/data/{sources,costs,facts}.js`; hand-edited `budget/data/assumptions.js` (FX, defaults, missing inputs) and `scenarios.js` (routes A–F, 4–9 night plans, legs, sight order). Validation: `node tools/budget/validate_budget.js [--browser <cdp>]` (51 checks). Budget pages only read `data/trip.js`, `data/locations.js`, `data/regions.js` from the itinerary layer.
 Current model answer (2 people, mid estimate, excl. visa): **7N6Đ Kansai, stay in Osaka, day trips to Kyoto/Nara, business hotel, direct SGN⇄KIX ≈ 34.6M VND/person**; foliage-first alternative: Hokuriku first then Osaka, hostels ≈ 35.0M. Flights ≈ 48% of the total.
 
+# Ảnh địa điểm (v1.4.0, 2026-11-11)
+
+Phản hồi của người xem: slide nhiều chữ, không có ảnh, chưa trực quan → thêm ảnh thực tế và sắp xếp lại bố cục.
+
+- **Nguồn ảnh duy nhất: Wikimedia Commons** (giấy phép tự do: CC BY / CC BY-SA / CC0). Không dùng ảnh Google Maps / blog (bản quyền, repo public). Mỗi ảnh giữ tác giả, giấy phép, link gốc và `basis` = vì sao biết ảnh đúng địa điểm.
+- **Quy tắc không bịa**: chỉ gắn ảnh khi file Commons khớp **tên + tọa độ** của đúng địa điểm đó (thực thể Wikidata quanh tọa độ Google Maps có nhãn trùng tên → P18 / ảnh đại diện Wikipedia / Commons category; hoặc Commons search theo tên chính xác) và đã duyệt bằng mắt trên contact sheet. Không khớp → **không có ảnh**, deck hiện ô màu theo loại ("Chưa có ảnh đúng địa điểm này"). Không bao giờ mượn ảnh nơi khác / chi nhánh khác.
+- **Kết quả: 100 / 132 địa điểm có ảnh.** 32 nơi bỏ qua có lý do trong `tools/images/selection.json → _skipped` (chủ yếu cửa hàng anime / quán ăn / nơi ít người biết: Pokémon Center Osaka DX & Kanazawa, Animate Kyoto / Kanazawa, Kazura Bridge — Commons chỉ có cầu cùng tên ở Iya, Tokushima…).
+- **Pipeline** (`tools/images/`, chạy `python -I`): `find_candidates.py [--only ID,…] [--thumbs DIR]` → `candidates.json` · `contact_sheet.py DIR OUT` (duyệt bằng mắt) · `make_selection.py` (PICKS / MANUAL / SKIP → `selection.json`) · `build_images.py [--force]` → `assets/photos/<ID>.jpg` (960 px) + `assets/photos/thumb/<ID>.jpg` (520 px) + **`data/images.js`** (`window.locationImagesData`, không sửa tay) + `built.json`. Tổng ~19 MB.
+- Lưu ý kỹ thuật: API Wikimedia giới hạn tần suất rất chặt với client ẩn danh và gần như chặn `urllib` → script gọi qua `curl`, tuần tự, giãn 1,5 s (một lượt tìm đủ 132 địa điểm ~25–30 phút). Đổi một ảnh: sửa PICKS / MANUAL trong `make_selection.py` → chạy `make_selection.py` → `build_images.py` (chỉ tải ảnh thay đổi).
+- **Hiển thị** (`app.js` mục 2b + `styles.css` khối "ảnh địa điểm"): trang bìa (mỗi chương một ảnh, bấm để nhảy tới chương), mở chương (collage 3 ảnh), tổng quan vùng (dải ảnh), card địa điểm có ảnh (**8 card / slide** thay vì 12), chi tiết + modal (ảnh lớn kèm ghi nguồn), lá thu (lưới ảnh), luồng di chuyển (pin thành phố = ảnh), route A/B/C (mỗi route một hàng: bản đồ mini · điểm dừng · ưu · nhược · điểm ra), 3 slide **"Nguồn ảnh"** trong chương Tham khảo (bắt buộc giữ để đáp ứng điều kiện ghi công của CC BY / BY-SA).
+- **Deck ngân sách** dùng chung `../data/images.js` (`<body data-asset-base="../">`): bìa có ảnh các điểm trong phương án khuyến nghị; "Loại hình lưu trú" = khoảng giá vẽ trên một thang chung + thuế lưu trú dạng bậc; "Đi đông rẻ hơn" = thanh chồng theo số người; "Vé tham quan" có ảnh nhỏ; "Ba phương án" = card ảnh + số lớn + ô thông tin, bảng "đổi ưu tiên / thời điểm" tách thành slide riêng `priorities` (deck 26 → **27 slide**); "Lịch trình gợi ý" = mỗi điểm tham quan một ảnh + biểu đồ thanh ngân sách theo nhóm. `home.html` có dải ảnh 6 chương.
+- Kiểm tra 2026-11-11 (Edge headless 1440×900): `index.html` 85 slide, `index-internal.html` 88 slide, 0 tràn layout, 0 lỗi console; `validate_budget.js --browser` 57 PASSED / 0 FAILED. Ảnh chụp slide trong `docs/screenshots/` đã chụp lại.
+
 # Pending Work
 
 - Fix the travel year + exact dates in `data/trip.js`; check that year's foliage forecast (tenki.jp / Weathernews) 3–4 weeks before departure.
@@ -124,6 +137,7 @@ How: add a section in `data/regions.js` (geo_key = prefecture key in `geo.js`), 
 
 # Change Log
 
+- **2026-11-11 · v1.4.0** — Thêm ảnh thực tế (Wikimedia Commons, 100/132 địa điểm, có ghi công) và bố cục trực quan hơn cho deck lịch trình, deck ngân sách và trang chủ; pipeline `tools/images/`; `data/images.js`; `assets/photos/`; card địa điểm 8/slide; route A/B/C dạng hàng có bản đồ mini; deck ngân sách thêm slide `priorities`. Chi tiết: mục "Ảnh địa điểm".
 - **2026-11-05 · v1.3.0** — Module mới **Japan Travel Budget & Decision Support** (`budget/`, 26 slide, mô phỏng tương tác, 3 phương án do mô hình chọn từ 180 kịch bản) + trang chủ `home.html` + thanh điều hướng `.hub-nav` trên deck lịch trình (public & nội bộ). Kiểm toán Excel cũ (`docs/budget/LEGACY_DATA_AUDIT.md`). Nghiên cứu visa / vé / lưu trú / di chuyển / ăn uống-tham quan-kết nối (227 nguồn, 695 bằng chứng). Tài liệu `docs/budget/*`. Excel vào `.gitignore` + `.vercelignore`.
 - **2026-11-04 · v1.2.0** — Tách deck thành bản public (`index.html`, bỏ chương Hệ thống) và bản nội bộ (`index-internal.html`, không deploy). Lịch đi đầu tháng 11 + ưu tiên lá thu: `data/trip.js`, `tools/autumn_timing.py` (48 địa điểm có nguồn), build thêm `autumn_peak`, chương "Lịch đi · lá thu" (bản đồ + xếp hạng), chip lá thu trên card, dòng lá thu trong chi tiết. Xác nhận của chủ dự án (Higashiyama Ward, 5 mục tên chung chung ở Kyoto, Todai-ji Honbo) qua `user_overrides.py` + khóa `confirmed` mới trong build. Chương "Tham khảo" (nguồn + danh bạ link Google Maps 132 địa điểm). validate_deck.js nhận tham số file HTML. Đưa lên GitHub + `.vercelignore`.
 - **2026-11-04 · v1.1.0** — Chuyển toàn bộ deck sang tiếng Việt theo rule mới của chủ dự án: app.js (nhãn giao diện, ánh xạ category / trạng thái), index.html, data/regions.js, airports.js, routes.js, collections.js, project_state.js, tools/curated_enrichment.py (132 địa điểm, tên riêng giữ nguyên), README.md; chuỗi do build sinh ra (verification_notes, enrichment_sources) cũng tiếng Việt. Bản enrichment tiếng Anh lưu ở tools/curated_enrichment_en.py. Build lại và kiểm tra lại toàn bộ slide.
@@ -136,7 +150,7 @@ How: add a section in `data/regions.js` (geo_key = prefecture key in `geo.js`), 
 # PROJECT HANDOFF
 
 ```
-Current version:            1.3.0 (2026-11-05) — budget module added (see docs/budget/SESSION_HANDOFF.md)
+Current version:            1.4.0 (2026-11-11) — ảnh địa điểm + bố cục trực quan (mục "Ảnh địa điểm"); budget module: docs/budget/SESSION_HANDOFF.md
 Regions completed:          Osaka, Nara, Kyoto, Fukui, Ishikawa (Kaga & Noto), Kanazawa
 Google Maps collections:
   - Accessible:             3 (Osaka–Nara 36, Fukui–Ishikawa–Kanazawa 45, Kyoto "Want to go" 51)
@@ -147,7 +161,7 @@ Locations:
   - Partially verified:     0
   - Missing:                0
 Trip:                       đầu tháng 11 (11-01 → 11-10), year TBD; autumn ranking: 21 peak / 22 early / 5 late
-Deck:                       public index.html 77 slides; internal index-internal.html 80 slides; both validated in headless Edge at 1440×900 (0 overflow, 0 console errors); screenshots (internal) in docs/screenshots/
+Deck:                       public index.html 85 slides; internal index-internal.html 88 slides; budget 27 slides; 100/132 địa điểm có ảnh; both validated in headless Edge at 1440×900 (0 overflow, 0 console errors); screenshots (internal) in docs/screenshots/
 Waiting for user input:     year + exact dates; region order (Hokuriku-first suggested); Osensui Park identity
 Resolved this session:      all 132 saved items extracted and classified; 2 mis-clicked items re-captured
 Pending verification:       "Likely" rail legs; Noto access; seasonal/reservation places; opening hours of Sabanji / Japanime / CHAMPION
