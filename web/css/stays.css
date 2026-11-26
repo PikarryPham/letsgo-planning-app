@@ -114,25 +114,83 @@ a.st-run:hover .st-run-name { text-decoration: underline; }
 .st-amen-list li.no b { color: var(--bad); }
 .st-amen-list li.unk b { color: var(--ink-3); font-weight: 500; }
 
-/* ---- compare ---- */
-.st-cmp-pick { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.st-cmp-scroll { overflow-x: auto; }
-.st-cmp { min-width: 520px; }
-.st-cmp thead th { position: sticky; top: 0; background: var(--panel); vertical-align: top; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); min-width: 150px; }
-.st-cmp thead th > * { display: block; margin-bottom: 4px; }
-.st-cmp thead th .chip { display: inline-flex; }
-.st-cmp-name { text-align: left; font-size: 14px; }
-.st-cmp tbody th { font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+/* ---- detail: booked / paid / pick (AC-ST-11, AC-ST-12) ---- */
+.st-detail { display: grid; gap: 12px; }
+.st-paid { padding: 0 7px; font-size: 11px; vertical-align: 2px; }
+.st-disc-sm { width: 20px; height: 20px; right: -4px; top: -4px; border: 2px solid var(--panel); }
+.st-disc-sm .ic, .st-disc .ic { width: 13px; height: 13px; }
+.st-disc-lg { right: 12px; top: 12px; width: 34px; height: 34px; box-shadow: var(--shadow); }
+.st-pricebox.is-paid { border-color: color-mix(in oklab, var(--ok) 45%, var(--line)); background: color-mix(in oklab, var(--ok) 7%, var(--panel)); }
+.st-picker { color: var(--pc); background: color-mix(in oklab, var(--pc) 12%, var(--panel)); border-color: color-mix(in oklab, var(--pc) 35%, transparent); gap: 3px; }
+.st-picker .ic { width: 11px; height: 11px; }
+.st-card.is-picked { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+.st-pick { display: grid; gap: 8px; margin-top: 6px; padding: 12px; border-radius: var(--radius); border: 1px solid color-mix(in oklab, var(--accent) 30%, var(--line)); background: color-mix(in oklab, var(--accent) 6%, var(--panel)); }
+.st-pick.is-mine { border-color: var(--accent); }
+.st-pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.st-pick-who { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.st-pick-form { display: grid; gap: 8px; }
+.st-pick-form textarea { font-size: 16px; } /* no iOS zoom */
+@media (min-width: 760px) { .st-pick-form textarea { font-size: inherit; } }
+
+/* ---- compare (AC-ST-10): picked | one alternative, switcher in the modal head ---- */
+.st-compare .modal-head { flex-wrap: wrap; row-gap: 4px; }
+.st-cmp-bar { display: flex; align-items: center; gap: 6px 12px; flex: 1 1 260px; min-width: 0; justify-content: flex-end; }
+.st-cmp-city { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-right: auto; }
+.st-cmp-switch { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.st-cmp-switch .icon-btn { font-size: 20px; line-height: 1; border-color: var(--line); }
+.st-cmp-switch .icon-btn:disabled { opacity: .35; cursor: default; }
+.st-cmp-switch > span { padding: 0 6px; }
+.st-cmp-hint { margin: 0; }
+.st-cmp2 { width: 100%; table-layout: fixed; }
+.st-cmp2 col:first-child, .st-cmp2 thead th:first-child { width: 150px; }
+.st-cmp thead th { position: sticky; top: var(--cmp-top, 52px); z-index: 1; background: var(--panel); vertical-align: top; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); box-shadow: inset 0 -1px 0 var(--line); }
+.st-cmp-head { display: grid; gap: 5px; justify-items: start; }
+.st-cmp-name { text-align: left; font-size: 14.5px; font-weight: 650; }
+.st-cmp-mine { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st-cmp tbody th { font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--ink-2); font-weight: 600; vertical-align: top; }
+.st-cmp td { vertical-align: top; overflow-wrap: anywhere; }
 .st-cmp .st-sub { padding-left: 10px; font-weight: 500; color: var(--ink-3); }
-.st-cmp td.st-best { background: color-mix(in oklab, var(--ok) 14%, transparent); }
-.st-cmp-img { width: 120px; height: 72px; object-fit: cover; border-radius: 8px; }
+.st-cmp td.st-best { background: color-mix(in oklab, var(--ok) 14%, transparent); box-shadow: inset 3px 0 0 var(--ok); }
+.st-cmp-img { width: 100%; max-width: 220px; aspect-ratio: 16 / 10; height: auto; object-fit: cover; border-radius: 8px; }
 
 /* ---- option form ---- */
 .st-opt-form fieldset > .form { gap: 10px; }
 .st-booked { align-self: end; min-height: 38px; }
 
+/* ---- phone summary + nights in order (AC-ST-13); hidden on wider screens by markup, not CSS ---- */
+.st-ph-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; }
+.st-ph-sum > div { display: grid; gap: 2px; align-content: start; }
+.st-ph-sum > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
+.st-ph-big { font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+.st-ph-list { display: grid; }
+.st-ph-head { position: sticky; top: var(--bar-h, 52px); z-index: 5; margin: 0 -16px; padding: 10px 16px 8px; background: var(--bg); font-size: 15px; border-bottom: 1px solid var(--line); }
+.st-ph-list ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.st-ph-item { border-bottom: 1px solid var(--line); }
+.st-ph-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px 0; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; min-height: 76px; }
+.st-ph-row:active { background: var(--panel-2); }
+.st-ph-photo { position: relative; width: 56px; height: 56px; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; }
+.st-ph-photo img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+.st-ph-main { display: grid; gap: 2px; min-width: 0; }
+.st-ph-name { font-size: 15px; }
+.st-ph-city { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink-2); }
+.st-ph-city .chip { flex: 0 0 auto; }
+.st-ph-price { display: grid; justify-items: end; text-align: right; white-space: nowrap; }
+.st-ph-alts { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: -4px 0 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--accent); font: inherit; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.st-ph-alts span { font-size: 18px; line-height: 1; }
+.st-ph-quiet { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; color: var(--ink-2); font-size: 13.5px; }
+.st-ph-gap { padding: 10px 0 0; }
+.st-ph-gaprow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; font-size: 13.5px; }
+.st-ph-more { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); }
+.st-ph-more > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; font-weight: 600; cursor: pointer; }
+.st-ph-more[open] > summary { border-bottom: 1px solid var(--line); }
+.st-ph-more-body { display: grid; gap: 14px; padding: 12px; }
+
 /* ---- phone ---- */
 @media (max-width: 759px) {
+  .st-cmp2 col:first-child, .st-cmp2 thead th:first-child { width: 92px; }
+  .st-cmp td, .st-cmp th { padding: 6px; font-size: 12.5px; }
+  .st-cmp-bar { flex-basis: 100%; order: 3; }
+  .st-ph-more .st-section { padding: 10px; border-left: 0; border-right: 0; border-radius: 0; }
   .st-strip { display: flex; flex-direction: column; gap: 12px; overflow: visible; padding: 0; }
   .st-card { grid-template-rows: none; grid-template-columns: 112px minmax(0, 1fr); column-gap: 0; row-gap: 5px; padding-bottom: 8px; }
   .st-card > .st-photo { grid-row: 1 / span 4; grid-column: 1; aspect-ratio: auto; height: 100%; min-height: 112px; }
@@ -149,3 +207,4 @@ a.st-run:hover .st-run-name { text-decoration: underline; }
   .st-stat { text-align: left; }
   .st-gallery { margin: -16px -20px 0; }
 }
+.stays-page.is-phone > .tools { position: static; }

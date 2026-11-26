@@ -9,6 +9,8 @@
 //   PATCH  /api/trips/:tripId/items/:itemId                    (editor, version)
 //   DELETE /api/trips/:tripId/items/:itemId                    (editor, version) — cascades its alternatives
 //   POST   /api/trips/:tripId/items/:itemId/done               (editor) { done } — no version (ADR-0003), logged
+// Item `done` is the EFFECTIVE tick (AC-BO-13): an explicit tick/untick wins (done_set = true); otherwise a booked or
+// paid row counts as done. `done_set` tells the two apart (migration 005_board.sql).
 //   POST   /api/trips/:tripId/items/:itemId/move               (editor) { day_id, version } — alternatives follow
 'use strict';
 const { err, readJson, sendJson } = require('../lib/http');
@@ -21,7 +23,7 @@ repo.defineTable('days', { entity: 'day', label: (r) => `${r.date}${r.city ? ` �
 repo.defineTable('items', { entity: 'item', json: ['extra'], label: (r) => r.title });
 
 const KINDS = ['flight', 'transport', 'hotel', 'resto', 'sight', 'activity', 'shopping', 'tour', 'visa', 'rest', 'other'];
-const BOOLS = ['time_fixed', 'is_action', 'to_decide', 'core', 'est_placeholder', 'booked', 'done'];
+const BOOLS = ['time_fixed', 'is_action', 'to_decide', 'core', 'est_placeholder', 'booked', 'done', 'done_set'];
 const URLS = ['map_url', 'link', 'image_url'];
 const MAX_DAYS = 400;
 
@@ -68,10 +70,13 @@ const ITEM_FIELDS = {
   extra: { type: 'json', max: 4096 },
 };
 
-/** Decode the boolean columns repo.decode does not know about. */
+const isBooked = (r) => !!(r.booked || (r.paid_amount !== null && r.paid_amount !== undefined && Number(r.paid_amount) > 0));
+
+/** Decode the boolean columns repo.decode does not know about; `done` becomes the effective tick. */
 function item(row) {
   if (!row) return row;
   for (const c of BOOLS) if (c in row) row[c] = !!row[c];
+  if ('done_set' in row && !row.done_set) row.done = isBooked(row);
   return row;
 }
 
@@ -214,9 +219,10 @@ module.exports = function register(router, { db }) {
     const { done } = clean(await readJson(req), { done: { type: 'bool', required: true } });
     const row = db.tx(() => {
       const before = getItem(ctx, req.params.itemId);
-      if (before.done === done) return before;
-      // last-writer-wins tick (ADR-0003): no version check and no version bump, so open edit forms do not conflict
-      db.run('UPDATE items SET done = ?, done_by = ?, done_at = ? WHERE id = ? AND trip_id = ?',
+      if (before.done === done) return before; // already in that state (incl. a booked row that counts as done)
+      // last-writer-wins tick (ADR-0003): no version check and no version bump, so open edit forms do not conflict.
+      // done_set = 1 records that someone decided, so an unticked booked row stays unticked.
+      db.run('UPDATE items SET done = ?, done_set = 1, done_by = ?, done_at = ? WHERE id = ? AND trip_id = ?',
         done ? 1 : 0, done ? ctx.user.id : null, done ? repo.now() : null, before.id, ctx.trip.id);
       const after = getItem(ctx, before.id);
       recordChange(ctx, { entity: 'item', entityId: before.id, action: 'update', label: `${done ? 'Done' : 'Not done'}: ${before.title}`.slice(0, 200), before, after });

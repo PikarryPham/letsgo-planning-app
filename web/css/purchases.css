@@ -103,3 +103,7 @@
   .pu-table tr.pu-fold-row td { display: block; }
   .pu-paid-text { white-space: normal; }
 }
+
+/* Offline queue (AC-PU-11) */
+.pu-wait { justify-self: start; font-size: 11px; padding: 1px 7px; gap: 4px; margin-top: 2px; }
+.pu-wait .ic { width: 12px; height: 12px; }

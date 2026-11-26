@@ -5,6 +5,7 @@ const path = require('node:path');
 const { Router, HttpError, sendJson } = require('./lib/http');
 const { securityHeaders } = require('./lib/security');
 const { loadUser } = require('./lib/access');
+const idempotency = require('./lib/idempotency');
 
 const ROOT = path.resolve(__dirname, '..');
 const WEB = path.join(ROOT, 'web');
@@ -66,6 +67,8 @@ function createApp({ db, config }) {
         if (!m) throw new HttpError(404, 'not_found', 'No such endpoint');
         if (m.methodNotAllowed) throw new HttpError(405, 'method_not_allowed', 'Method not allowed');
         req.params = m.params;
+        // Offline-queue replays (Idempotency-Key): answer a write already done from the stored response.
+        if (idempotency.begin(db, req, res, p)) return;
         for (const h of m.handlers) await h(req, res);
         return;
       }

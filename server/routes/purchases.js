@@ -8,11 +8,13 @@
 //   DELETE /api/trips/:tripId/purchases/:id                   {version}                       (editor)
 //   POST   /api/trips/:tripId/purchases/:id/done              {done}  no version (last-writer-wins) (editor)
 //   POST   /api/trips/:tripId/purchases/:id/charged           {charged: number|null, version} (editor; stamps who/when)
+// Past trips are read-only (AC-PU-11): every write answers 409 trip_ended once the end date is over (domain/trip-state.js).
 // Amounts are in the trip's base currency; `amount` is the planned price for the whole party, `pax` how many it covers.
 'use strict';
 const { err, readJson, sendJson } = require('../lib/http');
 const { clean, expectVersion } = require('../lib/validate');
 const { tripAccess } = require('../lib/access');
+const { assertTripOpen } = require('../domain/trip-state');
 const { recordChange } = require('../lib/changes');
 const repo = require('../lib/repo');
 
@@ -96,6 +98,7 @@ module.exports = function register(router, { db }) {
   // ---- groups -------------------------------------------------------------
   router.post('/api/trips/:tripId/purchase-groups', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const b = checkGroup(db, ctx.trip.id, clean(await readJson(req), GROUP));
     if (b.position === undefined) b.position = repo.nextPosition(db, 'purchase_groups', ctx.trip.id);
     sendJson(res, 201, { group: repo.insertRow(ctx, 'purchase_groups', b) });
@@ -103,6 +106,7 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/purchase-groups/:groupId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = checkGroup(db, ctx.trip.id, clean(body, GROUP, { partial: true }));
@@ -111,6 +115,7 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/purchase-groups/:groupId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const version = expectVersion(await readJson(req));
     // FK ON DELETE SET NULL keeps the group's items (they move to "Other").
     sendJson(res, 200, { group: repo.deleteRow(ctx, 'purchase_groups', req.params.groupId, version) });
@@ -119,6 +124,7 @@ module.exports = function register(router, { db }) {
   // ---- items --------------------------------------------------------------
   router.post('/api/trips/:tripId/purchases', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const b = checkItem(db, ctx.trip.id, clean(await readJson(req), ITEM));
     if (b.who === undefined || b.who === null) b.who = [];
     if (b.optional === undefined) b.optional = false;
@@ -129,6 +135,7 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/purchases/:id', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = checkItem(db, ctx.trip.id, clean(body, ITEM, { partial: true }));
@@ -138,12 +145,14 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/purchases/:id', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const version = expectVersion(await readJson(req));
     sendJson(res, 200, { item: decodeItem(repo.deleteRow(ctx, 'purchases', req.params.id, version)) });
   });
 
   router.post('/api/trips/:tripId/purchases/:id/done', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const b = clean(await readJson(req), { done: { type: 'bool', required: true } });
     const item = db.tx(() => {
       const before = getItem(ctx, req.params.id);
@@ -161,6 +170,7 @@ module.exports = function register(router, { db }) {
 
   router.post('/api/trips/:tripId/purchases/:id/charged', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Purchases');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = clean(body, { charged: { type: 'number', min: 0, max: 1e13, nullable: true } });

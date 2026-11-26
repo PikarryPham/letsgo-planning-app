@@ -3,9 +3,15 @@
 const ZERO_DECIMALS = new Set(['VND', 'JPY', 'KRW', 'IDR', 'CLP', 'ISK', 'HUF', 'TWD']);
 const SYMBOL = { VND: '₫', USD: '$', EUR: '€', JPY: '¥', CNY: '¥', RUB: '₽', GBP: '£', KRW: '₩', THB: '฿' };
 
-export function money(amount, cur = 'VND', { sign = false, compact = false } = {}) {
+/** At-a-glance planned figures: VND rounds UP to the next 5,000 (as the reference); exact amounts stay in Money/Paid. */
+// Rounded to cents first so float noise (e.g. 4000000/3*3) never bumps a value to the next step — same as
+// ceil5k() in server/domain/summary.js.
+export const glance = (v, cur) => (cur === 'VND' && v > 0 ? Math.ceil(Math.round(v * 100) / 100 / 5000) * 5000 : v);
+
+/** money(v, cur, { glance: true }) formats a planned figure rounded with glance(). */
+export function money(amount, cur = 'VND', { sign = false, compact = false, glance: g = false } = {}) {
   if (amount === null || amount === undefined || Number.isNaN(+amount)) return '—';
-  const n = +amount;
+  const n = g ? glance(+amount, cur) : +amount;
   const digits = ZERO_DECIMALS.has(cur) ? 0 : 2;
   let body;
   if (compact && Math.abs(n) >= 1e6) body = (Math.abs(n) / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'M';

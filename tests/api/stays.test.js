@@ -317,3 +317,53 @@ test('client score + money helpers (pure, shared with the view)', async () => {
     [{ id: 's', city: 'Osaka', check_in: '2027-01-01', check_out: '2027-01-03', options: [{ id: 'o', name: 'A', status: 'chosen' }] }], ['2027-01-04']);
   assert.deepEqual(runs.map((r) => [r.kind, r.start, r.nights]), [['stay', '2027-01-01', 2], ['none', '2027-01-03', 1], ['air', '2027-01-04', 1]]);
 });
+
+test('read shape: picks[] per section and paid_total per option (linked expenses)', async () => {
+  const { a, tripId, T } = await setup();
+  const s = await mkSection(a, T);
+  const o = await mkOption(a, T, s.id, { status: 'chosen', booked: true });
+  let sec = (await a.get(`${T}/stays`)).body.sections[0];
+  assert.deepEqual(sec.picks, []);
+  assert.equal(sec.options[0].paid_total, null);
+  // an expense linked to the option (written directly: the Money module is not loaded in this run)
+  const view = (await a.get(T)).body;
+  srv.db.run(`INSERT INTO expenses (id, trip_id, title, amount, currency, base_amount, paid_by, split_method, spent_on, link_type, link_id, created_at, updated_at)
+              VALUES ('exp1', ?, 'Hotel', 3900000, 'VND', 3900000, ?, 'equal', '2027-01-01', 'stay_option', ?, '2027-01-01', '2027-01-01')`, tripId, view.people[0].id, o.id);
+  sec = (await a.get(`${T}/stays`)).body.sections[0];
+  assert.equal(sec.options[0].paid_total, 3900000);
+});
+
+test('pick helpers (pure, shared with the view)', async () => {
+  const h = await import('../../web/js/shared/stays-picks.js');
+  const A = { id: 'A', name: 'Hotel A', status: 'chosen', booked: false, price_total: 4000000 };
+  const B = { id: 'B', name: 'Hôtel  B', status: 'option', price_total: 5000000 };
+  const s = { options: [A, B], picks: [{ option_id: 'B', person_id: 'p1' }] };
+  const people = [{ id: 'p1', user_id: 'u1' }, { id: 'p2', user_id: 'u2' }, { id: 'p3', user_id: null }];
+  const ps = h.pickSummary(s, people, 'p1');
+  assert.equal(ps.mine, 'B');
+  assert.deepEqual(ps.needed, ['p1', 'p2'], 'travellers without an account are not needed');
+  assert.deepEqual(h.stillToPick(ps, 'B'), ['p2']);
+  assert.equal(h.pickNote(A), 'Pick this instead of Hotel A');
+  assert.equal(h.isClosed(s), false);
+  assert.equal(h.isClosed({ options: [{ ...A, booked: true }, B] }), true);
+  assert.equal(h.paidTotal(A), null, 'not booked → no paid figure');
+  assert.equal(h.paidTotal({ ...A, booked: true }), 4000000, 'booked → its price');
+  assert.equal(h.paidTotal({ ...A, booked: true, paid_total: 3900000 }), 3900000, 'linked expenses win');
+  assert.equal(h.payLater({ pay_note: 'Pay at the hotel' }), 1);
+  assert.equal(h.payLater({ pay_note: 'Prepaid by card' }), 0);
+  assert.equal(h.payLater({}), null);
+  assert.equal(h.bestValue([1, 2], 'low'), 1);
+  assert.equal(h.bestValue([1, 2], 'high'), 2);
+  assert.equal(h.bestValue([2, 2], 'low'), null, 'tie → no highlight');
+  assert.equal(h.bestValue([2, null], 'low'), null, 'missing → no highlight');
+  // #card=stays|<name>
+  const secs = [{ id: 's', options: [A, B] }];
+  assert.equal(h.findByCardKey(secs, 'stays|Hotel A').option.id, 'A');
+  assert.equal(h.findByCardKey(secs, 'stays|hôtel b').option.id, 'B', 'case/space-insensitive');
+  assert.equal(h.findByCardKey(secs, 'B').option.id, 'B', 'id still works');
+  assert.equal(h.findByCardKey(secs, 'stays|Nope'), null);
+  assert.deepEqual(h.parseStaysHash(`#card=${encodeURIComponent(h.cardKey(B))}`), { kind: 'card', key: 'Hôtel  B' });
+  assert.deepEqual(h.parseStaysHash('#option-abc'), { kind: 'card', key: 'abc' });
+  assert.deepEqual(h.parseStaysHash('#section-s1'), { kind: 'section', key: 's1' });
+  assert.equal(h.parseStaysHash('#other'), null);
+});

@@ -8,12 +8,14 @@
 //   PATCH  /api/trips/:tripId/packing/:id                     {…, version}                    (any member)
 //   DELETE /api/trips/:tripId/packing/:id                     {version}                       (any member)
 //   POST   /api/trips/:tripId/packing/:id/tick                {packed}  needs a claimed person (any member)
+// Past trips are read-only (AC-CL-14): every write answers 409 trip_ended once the end date is over (domain/trip-state.js).
 // Packing is collaborative by design (reference §3.3: any member may add/edit/tick/delete), so its writes
 // need only trip membership (viewer role) — still trip-scoped, validated and change-logged.
 'use strict';
 const { err, readJson, sendJson } = require('../lib/http');
 const { clean, expectVersion } = require('../lib/validate');
 const { tripAccess } = require('../lib/access');
+const { assertTripOpen } = require('../domain/trip-state');
 const { recordChange } = require('../lib/changes');
 const repo = require('../lib/repo');
 
@@ -106,6 +108,7 @@ module.exports = function register(router, { db }) {
   // ---- prep tasks ---------------------------------------------------------
   router.post('/api/trips/:tripId/checklist', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'the checklist');
     const b = checkTask(db, ctx.trip.id, clean(await readJson(req), TASK));
     if (b.position === undefined) b.position = repo.nextPosition(db, 'checklist_items', ctx.trip.id);
     for (const c of ['to_decide', 'est_placeholder']) if (b[c] === undefined) b[c] = false;
@@ -115,6 +118,7 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/checklist/:itemId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'the checklist');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = clean(body, TASK, { partial: true });
@@ -126,12 +130,14 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/checklist/:itemId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'the checklist');
     const version = expectVersion(await readJson(req));
     sendJson(res, 200, { item: decodeTask(repo.deleteRow(ctx, 'checklist_items', req.params.itemId, version)) });
   });
 
   router.post('/api/trips/:tripId/checklist/:itemId/done', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'the checklist');
     const b = clean(await readJson(req), { done: { type: 'bool', required: true } });
     const item = db.tx(() => {
       const before = repo.getRow(db, 'checklist_items', ctx.trip.id, req.params.itemId);
@@ -151,6 +157,7 @@ module.exports = function register(router, { db }) {
   // ---- packing ------------------------------------------------------------
   router.post('/api/trips/:tripId/packing', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    assertTripOpen(ctx, 'the checklist');
     const b = checkPack(db, ctx.trip.id, clean(await readJson(req), PACK));
     if (b.position === undefined) b.position = repo.nextPosition(db, 'packing_items', ctx.trip.id);
     sendJson(res, 201, { item: repo.insertRow(ctx, 'packing_items', b) });
@@ -158,6 +165,7 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/packing/:id', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    assertTripOpen(ctx, 'the checklist');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = checkPack(db, ctx.trip.id, clean(body, PACK, { partial: true }));
@@ -166,12 +174,14 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/packing/:id', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    assertTripOpen(ctx, 'the checklist');
     const version = expectVersion(await readJson(req));
     sendJson(res, 200, { item: repo.deleteRow(ctx, 'packing_items', req.params.id, version) });
   });
 
   router.post('/api/trips/:tripId/packing/:id/tick', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    assertTripOpen(ctx, 'the checklist');
     const b = clean(await readJson(req), { packed: { type: 'bool', required: true } });
     if (!ctx.person) throw err.conflict('Pick who you are in this trip first (Settings → "You are"), so your ticks show your initial.', { code_hint: 'no_person' });
     const item = db.tx(() => {

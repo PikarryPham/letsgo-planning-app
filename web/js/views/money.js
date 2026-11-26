@@ -1,13 +1,16 @@
 // Money page: shared expenses (list + balance card), Balances (nets, settle up, settlements) and History.
 // Split maths live in ../shared/money.js — the same code the server runs (it is authoritative).
+// Offline (AC-MO-15): expense add / edit / delete / restore that cannot reach the server wait in the outbox. They are
+// laid over the server list at once with a "Waiting to send" chip (balances recomputed locally with the same maths),
+// cannot be edited or deleted while waiting, and are sent in order later; a rejection shows "Not saved: …" once.
 import { html, render, md } from '../core/html.js';
-import { api } from '../core/api.js';
+import { api, outbox, isQueued } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, icon, toast, emptyState } from '../core/ui.js';
 import { money, dateLong } from '../core/format.js';
 import {
   CATEGORIES, CATEGORY_LABEL, METHOD_LABEL, round, decimals, glance, splitExpense, validateExpense, splitStatus,
-  groupExpenses, perPerson, fxChoice, fxWhy, describeChange,
+  groupExpenses, perPerson, fxChoice, fxWhy, describeChange, computeBalances,
 } from '../shared/money.js';
 
 export const title = 'Money';
@@ -19,7 +22,8 @@ const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday
 const SYM = { VND: '₫', USD: '$', EUR: '€', JPY: '¥', CNY: 'CN¥', RUB: '₽', GBP: '£', KRW: '₩', THB: '฿' };
 
 let root = null;
-let data = null;
+let data = null;      // what the page shows: the server answer + writes still waiting on this device
+let server = null;    // the last server answer
 let tab = 'expenses';
 let tripId = null;
 
@@ -33,6 +37,9 @@ const avatar = (id) => html`<span class="avatar pc-${personColor(id)}" aria-hidd
 const dayHeading = (d) => `${WEEKDAY[new Date(d + 'T00:00:00Z').getUTCDay()]} ${dateLong(d)}`;
 const nowHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** AC-MO-16: a past trip (end_date < today, same rule as Checklist and Purchases) shows no Add, Edit, Delete or Settle. */
+const past = () => !!(state.trip && state.trip.end_date && state.trip.end_date < localToday());
+const writable = () => canEdit() && !past();
 const parseAmount = (s) => { const t = String(s ?? '').replace(/[,\s]/g, ''); return t === '' ? null : Number(t); };
 const stripMarkup = (s) => String(s || '').replace(/\*\*|==|\[\[|\]\]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 
@@ -68,12 +75,42 @@ export async function mount(el, ctx) {
 
 async function load() {
   try {
-    data = await api.get(tripPath('/money'));
+    server = await api.get(tripPath('/money'));
+    data = overlay(server);
   } catch (e) {
     data = null;
     if (root) render(root, html`<div class="page">${emptyState('Money could not be loaded', e.message)}</div>`);
   }
 }
+
+// ------------------------------------------------------------------------------------------ offline overlay
+const pendingMoney = () => outbox.pending(tripId, 'expense');
+const WAIT_LABEL = { create: 'Waiting to send', edit: 'Edit waiting to send', delete: 'Delete waiting to send', restore: 'Restore waiting to send' };
+
+/** Server data + queued expense writes, in queue order. Balances are recomputed with the shared maths when needed. */
+function overlay(s) {
+  const pend = pendingMoney();
+  if (!s || !pend.length) return s;
+  let expenses = s.expenses.map((e) => ({ ...e }));
+  let deleted = [...(s.deleted || [])];
+  for (const p of pend) {
+    const m = p.meta;
+    if (m.op === 'create') expenses.unshift({ ...m.preview, id: `pending-${p.id}`, _pending: 'create' });
+    else if (m.op === 'edit') expenses = expenses.map((e) => (e.id === m.id ? { ...e, ...m.preview, id: e.id, _pending: 'edit' } : e));
+    else if (m.op === 'delete') expenses = expenses.map((e) => (e.id === m.id ? { ...e, _pending: 'delete' } : e));
+    else if (m.op === 'restore') {
+      const before = (s.log || []).find((c) => c.entity === 'expense' && c.action === 'delete' && c.entity_id === m.id && c.before);
+      deleted = deleted.filter((d) => d.id !== m.id);
+      if (before && !expenses.some((e) => e.id === m.id)) expenses.unshift({ ...before.before, id: m.id, deleted_at: null, _pending: 'restore' });
+    }
+  }
+  const counted = expenses.filter((e) => e._pending !== 'delete');
+  const balances = computeBalances({ people: people(), expenses: counted, settlements: s.settlements, base_currency: B() });
+  return { ...s, expenses, deleted, balances };
+}
+const isWaiting = (e) => !!(e && e._pending);
+const waitChip = (e) => html`<span class="chip chip-wait mo-wait">${icon('clock')}${WAIT_LABEL[e._pending] || 'Waiting to send'}</span>`;
+const redrawPending = () => { data = overlay(server); draw(); };
 
 function setTab(t) {
   tab = t;
@@ -87,7 +124,7 @@ function setTab(t) {
 // ------------------------------------------------------------------------------------------ page
 function draw() {
   if (!root || !data) return;
-  const edit = canEdit();
+  const edit = writable();
   render(root, html`<div class="page money-page">
     <div class="tools"><div class="toolbar mo-toolbar">
       <nav class="seg mo-tabs" aria-label="Money views">${TABS.map(([id, label, ic]) => html`
@@ -95,6 +132,7 @@ function draw() {
       <span class="mo-rate small muted">${rateNote()}</span>
       ${edit ? html`<button type="button" class="btn btn-primary mo-add" data-act="add">${icon('plus')}Add expense</button>` : ''}
     </div></div>
+    ${past() ? html`<p class="notice mo-past">${icon('info')}<span>This trip is over — money is read-only.</span></p>` : ''}
     ${tab === 'balances' ? balancesView() : tab === 'history' ? historyView() : expensesView()}
     ${edit && tab !== 'history' ? html`<button type="button" class="btn btn-primary mo-fab" data-act="add">${icon('plus')}Add expense</button>` : ''}
   </div>`);
@@ -112,8 +150,8 @@ function expensesView() {
   return html`<div class="mo-grid">
     <aside class="mo-aside">${balanceCard()}</aside>
     <div class="mo-list">${groups.length ? groups.map(section)
-      : emptyState('No expenses yet', canEdit() ? 'Add what someone paid for the group: the app works out who owes whom.' : 'Nobody has added an expense yet.',
-        canEdit() ? html`<button type="button" class="btn btn-primary" data-act="add">${icon('plus')}Add expense</button>` : '')}</div>
+      : emptyState('No expenses yet', writable() ? 'Add what someone paid for the group: the app works out who owes whom.' : 'Nobody has added an expense yet.',
+        writable() ? html`<button type="button" class="btn btn-primary" data-act="add">${icon('plus')}Add expense</button>` : '')}</div>
   </div>`;
 }
 
@@ -128,7 +166,7 @@ function balanceCard() {
       <div class="mo-bal-amt">${atGlance(first.amount)}</div>
       ${localEquivalent(first.amount) ? html`<div class="small muted">≈ ${localEquivalent(first.amount)}</div>` : ''}
       <div class="small muted">${t.length > 1 ? `1 of ${t.length} payments to settle everything` : 'After this, everyone is settled'}</div>
-      ${canEdit() ? html`<button type="button" class="btn btn-sm mo-settle-btn" data-act="settle" data-i="0">Settle up</button>` : ''}`
+      ${writable() ? html`<button type="button" class="btn btn-sm mo-settle-btn" data-act="settle" data-i="0">Settle up</button>` : ''}`
     : html`<div class="mo-bal-amt mo-ok">${icon('check')} All settled</div><div class="small muted">Nobody owes anything.</div>`}
   </div>`;
 }
@@ -159,10 +197,10 @@ function ppText(e) {
 
 function row(e) {
   const cat = e.category || 'other';
-  return html`<button type="button" class="mo-row" data-act="open" data-id="${e.id}" aria-label="${e.title}, ${exact(e.base_amount)}">
+  return html`<button type="button" class="mo-row ${e._pending ? `is-pending mo-p-${e._pending}` : ''}" data-act="open" data-id="${e.id}" aria-label="${e.title}, ${exact(e.base_amount)}${e._pending ? ` (${WAIT_LABEL[e._pending]})` : ''}">
     <span class="type-tile ${TILE[cat] || 't-other'}" aria-hidden="true">${GLYPH[cat] || '•'}</span>
     <span class="mo-row-main">
-      <span class="mo-row-title ellipsis">${e.title}</span>
+      <span class="mo-row-title ellipsis">${e.title}</span>${e._pending ? waitChip(e) : ''}
       <span class="mo-row-sub small muted">Paid by ${who(e.paid_by)}${e.spent_at ? ` · ${e.spent_at}` : ''}${e.has_receipt ? html` ${icon('receipt')}<span class="sr-only">has a receipt</span>` : ''}</span>
       <span class="mo-row-narrow small muted"><span class="chip chip-soft">${METHOD_LABEL[e.split_method]}</span> ${ppText(e)}</span>
     </span>
@@ -198,9 +236,10 @@ function openDetail(id) {
       return html`<div class="mo-share-row"><span>${who(p.id)}</span><span class="num">${has ? html`${exact(s.computed_base_amount)}${foreign ? html` <span class="tiny faint">${money(s.computed_amount, e.currency)}</span>` : ''}` : html`<span class="faint">Nothing</span>`}</span></div>`;
     })}</div>
     ${e.note ? html`<h3 class="eyebrow">Note</h3><div class="mo-note">${md(e.note)}</div>` : ''}
-    ${e.has_receipt ? html`<h3 class="eyebrow">Receipt</h3><div class="mo-receipt"><img src="/api/trips/${tripId}/expenses/${e.id}/receipt?v=${e.updated_at}-${Date.now()}" alt="Receipt for ${e.title}" loading="lazy"></div>` : ''}
-    <p class="tiny faint mo-meta">Added by ${e.created_by_name || '—'}, ${dateLong(e.created_at.slice(0, 10))}${e.version > 1 && e.updated_at !== e.created_at ? ` · Edited by ${e.updated_by_name || '—'}, ${dateLong(e.updated_at.slice(0, 10))}` : ''}</p>
-    ${canEdit() ? html`<div class="form-actions"><button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Delete</button><button type="button" class="btn btn-primary" data-edit>${icon('edit')}Edit</button></div>` : ''}
+    ${isWaiting(e) ? html`<p class="notice notice-warn">${icon('clock')}<span>${WAIT_LABEL[e._pending]}: saved in this browser only, sent in order when the connection is back. It can be edited or deleted once it is sent.</span></p>` : ''}
+    ${e.has_receipt && e._pending !== 'create' ? html`<h3 class="eyebrow">Receipt</h3><div class="mo-receipt"><img src="/api/trips/${tripId}/expenses/${e.id}/receipt?v=${e.updated_at}-${Date.now()}" alt="Receipt for ${e.title}" loading="lazy"></div>` : ''}
+    <p class="tiny faint mo-meta">Added by ${e.created_by_name || '—'}, ${dateLong(String(e.created_at || '').slice(0, 10))}${e.version > 1 && e.updated_at !== e.created_at ? ` · Edited by ${e.updated_by_name || '—'}, ${dateLong(e.updated_at.slice(0, 10))}` : ''}</p>
+    ${writable() && !isWaiting(e) ? html`<div class="form-actions"><button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Delete</button><button type="button" class="btn btn-primary" data-edit>${icon('edit')}Edit</button></div>` : ''}
   </div>`;
   openModal({
     title: e.title, body, className: 'mo-modal',
@@ -213,8 +252,11 @@ function openDetail(id) {
       if (del) del.onclick = async () => {
         if (!(await confirmDialog(`Delete "${e.title}"? Everyone sees it gone; History keeps it.`, { okLabel: 'Delete', danger: true }))) return;
         try {
-          await api.del(tripPath(`/expenses/${e.id}`), { version: e.version });
+          const r = await api.del(tripPath(`/expenses/${e.id}`), { version: e.version }, {
+            queue: { label: `Delete expense: ${e.title}`, meta: { kind: 'expense', op: 'delete', id: e.id, okStatuses: [404] } },
+          });
           close();
+          if (isQueued(r)) { toast('Deleted on this device: waiting to send', { kind: 'warn', action: { label: 'Undo', run: () => restore(e.id) } }); redrawPending(); return; }
           toast('Deleted', { kind: 'ok', action: { label: 'Undo', run: () => restore(e.id) } });
           await syncNow();
         } catch (err) { failToast(err); if (err.status === 409 || err.status === 404) { close(); await syncNow(); } }
@@ -224,7 +266,15 @@ function openDetail(id) {
 }
 
 async function restore(id) {
-  try { await api.post(tripPath(`/expenses/${id}/restore`)); toast('Restored', { kind: 'ok' }); await syncNow(); } catch (e) { failToast(e); }
+  // Undo of a delete that never left this device: forget the delete instead of sending delete + restore.
+  const localDelete = pendingMoney().find((p) => p.meta.op === 'delete' && p.meta.id === id);
+  if (localDelete) { outbox.remove(localDelete.id); toast('Restored', { kind: 'ok' }); redrawPending(); return; }
+  try {
+    const r = await api.post(tripPath(`/expenses/${id}/restore`), {}, { queue: { label: 'Restore an expense', meta: { kind: 'expense', op: 'restore', id } } });
+    if (isQueued(r)) { toast('Restored on this device: waiting to send', { kind: 'warn' }); redrawPending(); return; }
+    toast('Restored', { kind: 'ok' });
+    await syncNow();
+  } catch (e) { failToast(e); }
 }
 
 function failToast(e) {
@@ -350,7 +400,7 @@ function openSheet(existing = null) {
     <div class="mo-sheet-foot">
       <p class="form-error" data-part="error" role="alert" hidden></p>
       <button type="submit" class="btn btn-primary btn-block" ${f.receipt.busy ? 'disabled' : ''}>${existing ? 'Save changes' : 'Save'}</button>
-      <p class="tiny faint">Needs a connection (offline saves are not queued yet). A receipt is uploaded after the expense saves.</p>
+      <p class="tiny faint">Saves offline too; a receipt needs a connection and is uploaded after the expense saves.</p>
     </div>`;
   };
 
@@ -494,11 +544,30 @@ function openSheet(existing = null) {
     };
     const btn = dlg.querySelector('[type=submit]');
     btn.disabled = true;
+    const linkSel = dlg.querySelector('[data-part="link"]');
+    const linkLabel = !f.link ? null : existing && existing.link_type && `${existing.link_type}:${existing.link_id}` === f.link ? existing.link_label
+      : (linkSel && linkSel.selectedOptions[0] ? linkSel.selectedOptions[0].textContent : null);
+    const nowIso = new Date().toISOString();
+    const preview = {
+      ...body, fx_rate_date: f.currency === base ? null : f.fx_rate_date, base_amount: v.base_amount, fee_amount: v.fee_amount, shares: v.shares,
+      link_label: linkLabel, has_receipt: existing ? !!existing.has_receipt : false, version: existing ? existing.version : 1,
+      created_at: existing ? existing.created_at : nowIso, updated_at: nowIso,
+      created_by_name: existing ? existing.created_by_name : (state.user && state.user.display_name) || null,
+    };
+    const queue = { label: `${existing ? 'Edit' : 'Add'} expense: ${body.title}`, meta: { kind: 'expense', op: existing ? 'edit' : 'create', id: existing ? existing.id : null, preview } };
     let saved;
     try {
-      saved = existing
-        ? (await api.patch(tripPath(`/expenses/${existing.id}`), { ...body, version: existing.version })).expense
-        : (await api.post(tripPath('/expenses'), body)).expense;
+      const r = existing
+        ? await api.patch(tripPath(`/expenses/${existing.id}`), { ...body, version: existing.version }, { queue })
+        : await api.post(tripPath('/expenses'), body, { queue });
+      if (isQueued(r)) {
+        closeFn();
+        if (f.receipt.blob || f.receipt.remove) toast('Saved on this device, waiting to send. The receipt photo needs a connection: add it once the expense is sent.', { kind: 'warn', timeout: 9000 });
+        else toast('Saved on this device: waiting to send', { kind: 'warn' });
+        redrawPending();
+        return;
+      }
+      saved = r.expense;
     } catch (e) {
       btn.disabled = false;
       if (e.status === 409) {
@@ -623,7 +692,7 @@ function balancesView() {
   const byId = new Map(bal.people.map((p) => [p.person_id, p]));
   const counts = Object.entries(bal.counts || {}).map(([k, n]) => `${n} ${METHOD_LABEL[k] || k}`).join(', ');
   const signed = (n) => (n === 0 ? exact(0) : money(round(n, B()), B(), { sign: true }));
-  const edit = canEdit();
+  const edit = writable();
   return html`<div class="mo-bal-grid">
     <div class="mo-bal-main">
       ${t.length ? t.map((x, i) => html`<div class="card mo-settle ${i ? '' : 'mo-settle-main'}">
@@ -781,7 +850,7 @@ function historyView() {
         const t = new Date(c.at);
         const isExpense = c.entity === 'expense' || c.entity === 'receipt';
         const canOpen = isExpense && live.has(c.entity_id);
-        const canRestore = canEdit() && c.entity === 'expense' && c.action === 'delete' && deleted.has(c.entity_id) && !shownRestore.has(c.entity_id);
+        const canRestore = writable() && c.entity === 'expense' && c.action === 'delete' && deleted.has(c.entity_id) && !shownRestore.has(c.entity_id);
         if (canRestore) shownRestore.add(c.entity_id);
         return html`<div class="mo-h-row">
           <span class="mono small faint mo-h-time">${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}</span>
@@ -804,6 +873,8 @@ async function onClick(e) {
     e.preventDefault();
     e.stopPropagation();
     setTab(b.dataset.tab);
+  } else if (act !== 'open' && !writable()) {
+    // a past trip is read-only (AC-MO-16); controls are hidden, this guards stale markup
   } else if (act === 'add') {
     openSheet();
   } else if (act === 'open') {

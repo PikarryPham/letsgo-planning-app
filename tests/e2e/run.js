@@ -12,6 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
+const { iteration2, signOutWithPending } = require('./iteration2');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SHOTS = process.argv.includes('--shots') ? path.join(ROOT, 'docs', 'screenshots', 'app') : null;
@@ -62,7 +63,16 @@ async function main() {
 
 function watch(page, label) {
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) errors.push(`${label} console: ${m.text()}`); });
+  // Expected on purpose: ERR_INTERNET_DISCONNECTED while the offline-queue checks cut the network, and the 404 of a
+  // queued tick whose purchase another user deleted meanwhile (the "Not saved: …" rejection check).
+  let expected404 = false;
+  page.on('response', (r) => { if (r.status() === 404 && /\/purchases\/[^/]+\/done$/.test(r.url())) expected404 = true; });
+  page.on('console', (m) => {
+    const t = m.text();
+    if (m.type() !== 'error' || /fonts\.(googleapis|gstatic)|ERR_INTERNET_DISCONNECTED/.test(t)) return;
+    if (expected404 && /status of 404/.test(t)) return;
+    errors.push(`${label} console: ${t}`);
+  });
   page.on('pageerror', (e) => errors.push(`${label} pageerror: ${e.message}`));
   page.on('response', (r) => { if (r.status() >= 500) errors.push(`${label} HTTP ${r.status()} ${r.url()}`); });
   return errors;
@@ -173,6 +183,13 @@ async function scenario(browser, BASE) {
     check('rejected item leaves the total per person (agreed state)', sum.body.total_pp === 0, `total_pp=${sum.body.total_pp}`);
   }
 
+  // --- iteration 2: board journeys / hover / board feedback / booked, timeline nights, stays consensus, offline queue, phone frame
+  const apiB = (method, p, body) => b.evaluate(async ([m, url, bd]) => {
+    const r = await fetch('/api' + url, { method: m, headers: { 'X-Requested-With': 'travelplan', 'Content-Type': 'application/json' }, body: bd ? JSON.stringify(bd) : undefined });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  }, [method, p, body]);
+  try { await iteration2({ a, b, ctxA, ctxB, BASE, tripId, api, apiB, check }); } catch (e) { check('iteration 2 scenario ran to the end', false, e.message.split(String.fromCharCode(10))[0]); }
+
   // --- every page, 3 widths: renders, no errors, no horizontal overflow
   const pages = ['timeline', 'stays', 'money', 'board', 'checklist', 'purchases', 'changes', 'settings'];
   for (const [w, h, tag] of [[1440, 900, 'desktop'], [768, 1024, 'tablet'], [390, 844, 'mobile']]) {
@@ -199,6 +216,8 @@ async function scenario(browser, BASE) {
   // --- legacy deck still served
   const legacy = await a.goto(`${BASE}/index.html`);
   check('legacy Japan deck still served', legacy.status() === 200);
+
+  try { await signOutWithPending({ b, ctxB, BASE, tripId, check }); } catch (e) { check('sign-out scenario ran to the end', false, e.message.split(String.fromCharCode(10))[0]); }
 
   check('no console/page errors for user A', errA.length === 0, errA.slice(0, 5).join(' | '));
   check('no console/page errors for user B', errB.length === 0, errB.slice(0, 5).join(' | '));

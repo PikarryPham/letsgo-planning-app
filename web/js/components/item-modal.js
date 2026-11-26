@@ -7,11 +7,12 @@
 //     getOrder  () → [itemId…] page order for ← / → (defaults to every item in day order)
 //   openItemEditor({ item?, dayId?, parent?, days, onSaved })
 import { html, render, md, safeUrl, raw } from '../core/html.js';
-import { api } from '../core/api.js';
+import { api, isQueued } from '../core/api.js';
 import { state, canEdit, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt } from '../core/ui.js';
 import { money, dateLong, dateShort, dayName, plural } from '../core/format.js';
 import { computePlan, stateChip, priceTier, tierThresholds } from '../shared/plan.js';
+import { flightOf } from '../shared/journeys.js';
 import { mountReview } from './review.js';
 
 // ---------------------------------------------------------------- kinds + icons
@@ -102,6 +103,26 @@ export function orderDay(items) {
   const flat = groups.flatMap((g) => g.list);
   const lastHotel = (it) => it.kind === 'hotel' && !it.time_start;
   return flat.filter((it) => !lastHotel(it)).concat(flat.filter(lastHotel));
+}
+
+/** Minutes in a free-text duration ("5 h 30", "~2 h", "1h30", "45 min", "1.5 hours"), or null. */
+export function durationMinutes(text) {
+  const t = String(text || '').toLowerCase();
+  const h = /(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h)(?![a-z])\s*(\d{1,2})?/.exec(t);
+  if (h) return Math.round(Number(h[1].replace(',', '.')) * 60) + (h[2] ? Number(h[2]) : 0);
+  const m = /(\d+)\s*(?:minutes?|mins?|m)(?![a-z])/.exec(t);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Timeline Compact rows (AC-TL-2): the day's core rows (`core` flag; flights always count as core — [I], the reference
+ * data flags them). A day without any falls back to long transport (≥ 1 h, [I] threshold) and tours.
+ * `ordered` = the day's top-level items in display order.
+ */
+export function coreRows(ordered) {
+  const core = ordered.filter((it) => it.core || it.kind === 'flight');
+  if (core.length) return core;
+  return ordered.filter((it) => it.kind === 'tour' || (it.kind === 'transport' && (durationMinutes(it.duration) || 0) >= 60));
 }
 
 /** Part of day per item id (0 morning < 12:00, 1 afternoon < 18:00, 2 evening); never goes backwards within a day. */
@@ -257,6 +278,49 @@ export function reviewTally(model) {
 }
 export const tallyHtml = (t) => (t ? html`<span class="legend-item"><span class="dot pc-${personColor(state.view.me.person_id)}"></span>Your reviews: ${t.confirmed} confirmed · ${t.rejected} rejected · ${plural(t.notes, 'note')}</span>` : '');
 
+// ---------------------------------------------------------------- everyone's review (Board hover card + modal, AC-BO-12)
+let versionsCache = { trip: null, list: null, p: null };
+/** Published versions of the trip (cached per trip) — to say which version addressed a review. */
+export function loadVersions() {
+  const tid = state.trip ? state.trip.id : null;
+  if (versionsCache.trip === tid && versionsCache.p) return versionsCache.p;
+  const entry = { trip: tid, list: null, p: null };
+  entry.p = api.get(tripPath('/versions')).then((r) => { entry.list = (r && r.versions) || []; return entry.list; }).catch(() => { entry.list = []; return entry.list; });
+  versionsCache = entry;
+  return entry.p;
+}
+/** Version that shipped an addressed review = first version published at/after addressed_at (same rule as review.js). */
+export function addressedIn(at, versions = versionsCache.list || []) {
+  const v = versions.filter((x) => x.created_at >= at).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))[0];
+  return v ? v.label : 'the next version';
+}
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "10 November at 16:49" in the viewer's time zone. */
+export function reviewWhen(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} at ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+/** One line per reviewer (people with an account): status, note, when, addressed. */
+export function reviewLines(model, it) {
+  const rows = model.feedback.filter((r) => r.target_type === 'item' && r.target_id === it.id);
+  return model.reviewers.map((pid) => {
+    const r = rows.find((x) => x.person_id === pid);
+    const has = !!(r && (r.status || r.note));
+    return { person: pid, status: has ? r.status : null, note: has ? r.note || '' : '', when: has ? r.updated_at : null, addressed: has ? r.addressed_at : null, has };
+  });
+}
+export function reviewLinesHtml(lines, { notes = true } = {}) {
+  if (!lines.length) return '';
+  return html`<ul class="rv-lines">${lines.map((l) => html`<li class="pc-${personColor(l.person)}">
+    <span class="person">${personName(l.person)}</span>
+    ${l.status === 'confirmed' ? html`<span class="chip chip-ok chip-xs">Confirmed</span>` : l.status === 'rejected' ? html`<span class="chip chip-bad chip-xs">Rejected</span>` : l.has ? html`<span class="chip chip-xs">Note only</span>` : html`<span class="faint">No review yet</span>`}
+    ${l.when ? html`<span class="faint">${reviewWhen(l.when)}</span>` : ''}
+    ${l.addressed ? html`<span class="chip chip-accent chip-xs">Addressed in ${addressedIn(l.addressed)}</span>` : ''}
+    ${notes && l.note ? html`<span class="rv-line-note">“${l.note.length > 220 ? `${l.note.slice(0, 220)}…` : l.note}”</span>` : ''}
+  </li>`)}</ul>`;
+}
+
 // ---------------------------------------------------------------- bits of an item
 export const itemTitle = (it) => it.short_title || it.title;
 
@@ -280,20 +344,25 @@ export function chipsFor(model, it, { withState = true } = {}) {
   return out;
 }
 
-/** Price block: base per person (bold), local amount small, "estimate" tag, "?" when unpriced, "Free" for 0. */
-export function priceHtml(model, it, { saving = true } = {}) {
+/**
+ * Price block: base per person (bold, VND rounded up to 5,000 as a planned figure, AC-FR-24), local amount small,
+ * "estimate" tag, "?" when unpriced, "Free" for 0, "incl." for a later flight leg priced on its first leg (`included`).
+ * Paid amounts stay exact.
+ */
+export function priceHtml(model, it, { saving = true, included = false } = {}) {
   const base = model.base;
   const local = it.est_amount !== null && it.est_amount !== undefined && it.est_currency && it.est_currency !== base ? money(it.est_amount, it.est_currency) : '';
   const st = model.plan.get(it.id);
   const est = it.est_placeholder ? html`<span class="est-tag" title="Budget estimate, not a real price">estimate</span>` : '';
   let main;
-  if (it.price_pp === 0) main = html`<span class="pr-free">Free</span>`;
+  if (included && !it.price_pp && !it.paid_amount) main = html`<span class="pr-incl" title="Included in the price of the first leg of this ticket">incl.</span>`;
+  else if (it.price_pp === 0) main = html`<span class="pr-free">Free</span>`;
   else if (it.price_pp === null || it.price_pp === undefined) main = it.paid_amount ? html`<b>${money(it.paid_amount, base)}</b>` : html`<span class="pr-none" title="Not priced yet">?</span>`;
-  else main = html`<b class="${it.est_placeholder ? 'pr-est' : ''}">${money(it.price_pp, base)}</b>`;
+  else main = html`<b class="${it.est_placeholder ? 'pr-est' : ''}">${money(it.price_pp, base, { glance: true })}</b>`;
   const paid = it.paid_amount !== null && it.paid_amount !== undefined && it.price_pp !== null && it.price_pp !== undefined
     ? html`<span class="pr-paid">${it.paid_amount >= it.price_pp ? 'paid' : `paid ${money(it.paid_amount, base)}`}</span>` : '';
   const sv = saving && it.parent_id && st && st.saving !== null && st.saving !== 0
-    ? html`<span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `saves ${money(st.saving, base)}` : `+${money(-st.saving, base)}`}</span>` : '';
+    ? html`<span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `saves ${money(st.saving, base, { glance: true })}` : `+${money(-st.saving, base, { glance: true })}`}</span>` : '';
   return html`<span class="price">${local ? html`<span class="pr-local">${local}</span>` : ''}${main}${est}${paid}${sv}</span>`;
 }
 
@@ -411,24 +480,25 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
       ${it.sub ? html`<p class="muted im-sub">${md(it.sub)}</p>` : ''}
       <dl class="facts im-facts">${facts(model, it, day, st)}</dl>
       ${parent ? html`<div class="im-rel"><span class="eyebrow">Alternative of</span> <button type="button" class="btn-link" data-goto="${parent.id}">${itemTitle(parent)}</button>
-        ${st.saving !== null && st.saving !== 0 ? html` · <span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `saves ${money(st.saving, model.base)}` : `costs ${money(-st.saving, model.base)} more`}</span>` : ''}
+        ${st.saving !== null && st.saving !== 0 ? html` · <span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `saves ${money(st.saving, model.base, { glance: true })}` : `costs ${money(-st.saving, model.base, { glance: true })} more`}</span>` : ''}
         ${it.tradeoff ? html`<p class="small"><b>Trade-off:</b> ${md(it.tradeoff)}</p>` : ''}</div>` : ''}
       ${alts.length ? html`<div class="im-rel"><span class="eyebrow">${plural(alts.length, 'alternative')}</span><ul class="im-alts">${alts.map((a) => {
         const ast = model.plan.get(a.id);
         return html`<li><button type="button" class="btn-link" data-goto="${a.id}">${itemTitle(a)}</button>
-          ${ast.saving !== null && ast.saving !== 0 ? html` <span class="pr-saving ${ast.saving > 0 ? 'good' : ''}">${ast.saving > 0 ? `saves ${money(ast.saving, model.base)}` : `+${money(-ast.saving, model.base)}`}</span>` : ''}
+          ${ast.saving !== null && ast.saving !== 0 ? html` <span class="pr-saving ${ast.saving > 0 ? 'good' : ''}">${ast.saving > 0 ? `saves ${money(ast.saving, model.base, { glance: true })}` : `+${money(-ast.saving, model.base, { glance: true })}`}</span>` : ''}
           ${chipsFor(model, a)}${a.tradeoff ? html`<span class="small muted"> — ${a.tradeoff}</span>` : ''}</li>`;
       })}</ul></div>` : ''}
       ${bullets.length > 1 ? html`<ul class="im-detail">${bullets.map((b) => html`<li>${md(b)}</li>`)}</ul>` : bullets.length ? html`<p class="im-detail">${md(bullets[0])}</p>` : ''}
       ${noteLines.length ? html`<div class="im-note"><span class="eyebrow">Planner's note</span>${noteLines.length > 1 ? html`<ul>${noteLines.map((l) => html`<li>${md(l)}</li>`)}</ul>` : html`<p>${md(noteLines[0])}</p>`}</div>` : ''}
+      ${model.reviewers.length > 1 ? html`<div class="im-everyone"><span class="eyebrow">Where everyone stands</span>${reviewLinesHtml(reviewLines(model, it), { notes: st.booked })}</div>` : ''}
       ${st.booked ? html`<div class="im-booked">${icon('check')}<div><b>Booked${it.paid_amount ? ' and paid' : ''}</b>
-          <p class="small">${it.paid_amount ? html`Paid ${money(it.paid_amount, model.base)} per person. ` : ''}${it.done ? 'Marked done. ' : ''}Booked items are settled: no review needed.</p></div></div>`
+          <p class="small">${it.paid_amount ? html`Paid ${money(it.paid_amount, model.base)} per person. ` : ''}${it.done ? (it.done_set ? 'Ticked done. ' : 'Counts as done until someone unticks it. ') : 'Unticked on the Board. '}Booked items are settled: no review needed.</p></div></div>`
         : html`${notesOnly ? html`<p class="notice small">${icon('info')}<span>${KIND_LABEL[it.kind]} items are fixed: reviews here are notes for the planner and do not change the plan.</span></p>` : ''}
           <div class="im-review ${notesOnly ? 'notes-only' : ''}" data-review></div>`}
       ${editor ? html`<div class="im-actions">
           <button type="button" class="btn btn-sm" data-edit>${icon('edit')}Edit</button>
           ${!parent ? html`<button type="button" class="btn btn-sm" data-alt>${icon('plus')}Add alternative</button>` : ''}
-          <label class="check small im-done"><input type="checkbox" data-done ${it.done ? 'checked' : ''}> Done</label>
+          <label class="check small im-done"><input type="checkbox" data-done ${it.done ? 'checked' : ''}> ${st.booked ? 'Booked or done' : 'Done'}</label>
           ${!parent && !it.time_start ? html`<button type="button" class="btn btn-sm btn-ghost" data-move="-1" title="Earlier in the day">↑ Earlier</button><button type="button" class="btn btn-sm btn-ghost" data-move="1" title="Later in the day">↓ Later</button>` : ''}
           <span class="grow"></span>
           <button type="button" class="btn btn-sm btn-danger-ghost" data-delete>${icon('trash')}Delete</button>
@@ -464,10 +534,19 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
     host.querySelector('[data-alt]')?.addEventListener('click', () => openItemEditor({ parent: it, days: model.days, onSaved: async (saved) => { await refreshData(); if (saved && model.byId.has(saved.id)) current = saved.id; draw(); } }));
     host.querySelector('[data-done]').addEventListener('change', async (e) => {
       const box = e.currentTarget;
-      const r = await attempt(() => api.post(tripPath(`/items/${it.id}/done`), { done: box.checked }));
-      if (!r) { box.checked = !box.checked; return; }
+      const want = box.checked;
+      const r = await attempt(() => api.post(tripPath(`/items/${it.id}/done`), { done: want }, { queue: { label: `${want ? 'Done' : 'Not done'}: ${itemTitle(it)}`, meta: { kind: 'item-done', itemId: it.id, done: want } } }));
+      if (!r) { box.checked = !want; return; }
+      if (isQueued(r)) {
+        Object.assign(it, { done: want, done_set: true, pending: true });
+        toast('Saved in this browser only: it is sent when the connection is back.');
+        draw();
+        return;
+      }
       it.done = r.item.done;
+      it.done_set = r.item.done_set;
       await refreshData();
+      draw();
     });
     host.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', async () => {
       const list = model.ordered.get(day.id).map((x) => x.id);
@@ -512,14 +591,17 @@ function facts(model, it, day, st) {
   const local = it.est_amount !== null && it.est_amount !== undefined && it.est_currency ? money(it.est_amount, it.est_currency) : '';
   const est = it.est_placeholder ? html` <span class="est-tag">estimate</span>` : '';
   if (it.paid_amount !== null && it.paid_amount !== undefined) {
-    add('Planned', it.price_pp !== null && it.price_pp !== undefined ? html`${money(it.price_pp, base)}${local && it.est_currency !== base ? html` <span class="muted">(${local})</span>` : ''}${est}` : '—');
+    add('Planned', it.price_pp !== null && it.price_pp !== undefined ? html`${money(it.price_pp, base, { glance: true })}${local && it.est_currency !== base ? html` <span class="muted">(${local})</span>` : ''}${est}` : '—');
     add('Paid', money(it.paid_amount, base));
   } else {
     add('Price per person', it.price_pp === 0 ? 'Free' : it.price_pp === null || it.price_pp === undefined ? (local ? html`${local}${est} <span class="muted">· not converted</span>` : 'Not priced yet')
-      : html`${money(it.price_pp, base)}${local && it.est_currency !== base ? html` <span class="muted">(${local})</span>` : ''}${est}`);
+      : html`${money(it.price_pp, base, { glance: true })}${local && it.est_currency !== base ? html` <span class="muted">(${local})</span>` : ''}${est}`);
   }
-  const x = it.extra && typeof it.extra === 'object' ? it.extra : {};
-  if (x.dep || x.arr) add('Route', `${x.dep || '?'} → ${x.arr || '?'}`);
+  const rawX = it.extra && typeof it.extra === 'object' ? it.extra : {};
+  const x = { ...rawX, ...(rawX.flight && typeof rawX.flight === 'object' ? rawX.flight : {}) };
+  delete x.flight;
+  const route = it.kind === 'flight' ? flightOf(it) : x;
+  if (route.dep || route.arr) add('Route', `${route.dep || '?'} → ${route.arr || '?'}`);
   const XL = { airline: 'Airline', code: 'Flight number', aircraft: 'Aircraft', bags: 'Bags', ticket: 'Ticket', seat: 'Seat', terminal: 'Terminal', checkin: 'Check-in', checkout: 'Check-out', room: 'Room', breakfast: 'Breakfast', cancel: 'Cancellation' };
   for (const [k, label] of Object.entries(XL)) if (x[k] !== undefined && x[k] !== null && x[k] !== '') add(label, typeof x[k] === 'boolean' ? (x[k] ? 'Included' : 'Not included') : String(x[k]));
   for (const [k, v] of Object.entries(x)) if (!XL[k] && !['dep', 'arr'].includes(k) && (typeof v === 'string' || typeof v === 'number')) add(k.replace(/_/g, ' '), String(v));
@@ -527,7 +609,7 @@ function facts(model, it, day, st) {
   if (map) add('Map', html`<a href="${map}" target="_blank" rel="noopener noreferrer">${icon('pin')} Open map</a>`);
   const link = safeUrl(it.link);
   if (link) add('Link', html`<a href="${link}" target="_blank" rel="noopener noreferrer">${icon('external')} ${linkHost(link)}</a>`);
-  if (it.done) add('Done', 'Ticked on the Board');
+  if (it.done) add('Done', it.done_set ? 'Ticked on the Board' : 'Booked, so it counts as done');
   if (st.agreed) add('Agreed', 'Everyone confirmed');
   return out;
 }
@@ -568,7 +650,10 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
   const isAlt = !!(parent || (item && item.parent_id));
   const v = item || { kind: parent ? parent.kind : 'activity', day_id: parent ? parent.day_id : dayId || (days[0] && days[0].id) };
   let version = item ? item.version : null;
-  const x = (item && item.extra && typeof item.extra === 'object') ? item.extra : {};
+  const x0 = (item && item.extra && typeof item.extra === 'object') ? item.extra : {};
+  // flight details live in extra.flight (schema comment in 002_features.sql); older rows kept them flat in extra
+  const xf = x0.flight && typeof x0.flight === 'object' ? x0.flight : {};
+  const x = { ...x0, ...xf };
   const val = (k) => (v[k] === null || v[k] === undefined ? '' : v[k]);
   const check = (name, label, hint = '') => html`<label class="check small" title="${hint}"><input type="checkbox" name="${name}" ${v[name] ? 'checked' : ''}> ${label}</label>`;
   const title = item ? `Edit ${isAlt ? 'alternative' : 'item'}` : parent ? `Alternative to “${itemTitle(parent)}”` : 'New item';
@@ -646,11 +731,14 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
         e.preventDefault();
         const r = await submitForm(form, async (d) => {
           const body = {};
-          const extra = { ...x };
+          const extra = { ...x0 };
+          const flight = { ...xf };
+          for (const [k] of X_FIELDS) if (k in extra) { if (!(k in flight)) flight[k] = extra[k]; delete extra[k]; } // migrate flat keys
+          delete extra.flight;
           for (const [k, value] of Object.entries(d)) {
-            if (k.startsWith('x_')) { const key = k.slice(2); if (value === null) delete extra[key]; else extra[key] = value; } else body[k] = value;
+            if (k.startsWith('x_')) { const key = k.slice(2); if (value === null) delete flight[key]; else flight[key] = value; } else body[k] = value;
           }
-          if (form.elements.kind.value !== 'flight') for (const [k] of X_FIELDS) if (!(k in x)) delete extra[k];
+          if (Object.keys(flight).length) extra.flight = flight;
           body.extra = Object.keys(extra).length ? extra : null;
           if (body.est_currency) body.est_currency = String(body.est_currency).toUpperCase();
           const dayTo = body.day_id;
@@ -677,7 +765,7 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
 function fillForm(form, row) {
   for (const el of form.elements) {
     if (!el.name) continue;
-    if (el.name.startsWith('x_')) { const k = el.name.slice(2); const x = row.extra || {}; el.value = x[k] === undefined || x[k] === null ? '' : x[k]; continue; }
+    if (el.name.startsWith('x_')) { const k = el.name.slice(2); const e = row.extra || {}; const x = { ...e, ...(e.flight || {}) }; el.value = x[k] === undefined || x[k] === null ? '' : x[k]; continue; }
     if (!(el.name in row)) continue;
     if (el.type === 'checkbox') el.checked = !!row[el.name];
     else el.value = row[el.name] === null || row[el.name] === undefined ? '' : row[el.name];

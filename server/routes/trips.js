@@ -7,6 +7,7 @@ const { newId, sha256 } = require('../lib/security');
 const { requireUser, tripAccess } = require('../lib/access');
 const repo = require('../lib/repo');
 const { recordChange } = require('../lib/changes');
+const { runPeopleHooks } = require('../lib/feedback-hooks');
 
 const CURRENCY = { type: 'string', max: 3 };
 const TRIP_FIELDS = {
@@ -146,7 +147,8 @@ module.exports = function register(router, { db }) {
                               + (SELECT COUNT(*) FROM expense_shares s JOIN expenses e ON e.id = s.expense_id WHERE e.trip_id = ? AND s.person_id = ? AND e.deleted_at IS NULL) AS n`,
       ctx.trip.id, pid, ctx.trip.id, pid);
     if (used && used.n > 0) throw err.conflict('This person has expenses. Reassign or delete those expenses first.');
-    sendJson(res, 200, { person: repo.deleteRow(ctx, 'trip_people', pid, expectVersion(body)) });
+    const person = db.tx(() => { const r = repo.deleteRow(ctx, 'trip_people', pid, expectVersion(body)); runPeopleHooks(ctx); return r; });
+    sendJson(res, 200, { person });
   });
 
   /** Claim a person ("You are: …"). Members claim for themselves; the owner may assign anyone. */
@@ -161,6 +163,7 @@ module.exports = function register(router, { db }) {
       if (p.user_id && p.user_id !== targetUser && ctx.role !== 'owner') throw err.conflict(`${p.name} is already claimed by another member`);
       db.run('UPDATE trip_people SET user_id = NULL WHERE trip_id = ? AND user_id = ?', ctx.trip.id, targetUser);
       db.run('UPDATE trip_people SET user_id = ?, version = version + 1 WHERE id = ?', targetUser, p.id);
+      runPeopleHooks(ctx);
       repo.bumpRevision(ctx);
     });
     sendJson(res, 200, tripView(db, tripAccess(db, req, ctx.trip.id)));
@@ -190,6 +193,7 @@ module.exports = function register(router, { db }) {
       if (m.role === 'owner' && db.get("SELECT COUNT(*) n FROM trip_members WHERE trip_id = ? AND role = 'owner'", ctx.trip.id).n < 2) throw err.conflict('Hand ownership to someone else before leaving');
       db.run('DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?', ctx.trip.id, req.params.userId);
       db.run('UPDATE trip_people SET user_id = NULL WHERE trip_id = ? AND user_id = ?', ctx.trip.id, req.params.userId);
+      runPeopleHooks(ctx);
       repo.bumpRevision(ctx);
     });
     sendJson(res, 200, { ok: true });

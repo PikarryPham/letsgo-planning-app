@@ -9,7 +9,7 @@ const { newId } = require('../lib/security');
 const { tripAccess } = require('../lib/access');
 const { diff, costPerPerson } = require('../lib/changes');
 
-const HIDDEN = new Set(['id', 'trip_id', 'position', 'created_at', 'created_by', 'updated_at', 'updated_by', 'version', 'deleted_at', 'deleted_by', 'password_hash', 'code_hash', 'revision']);
+const HIDDEN = new Set(['id', 'trip_id', 'position', 'created_at', 'created_by', 'updated_at', 'updated_by', 'version', 'deleted_at', 'deleted_by', 'password_hash', 'code_hash', 'revision', 'done_set']);
 
 function present(row, names) {
   const before = row.before_json ? JSON.parse(row.before_json) : null;

@@ -44,3 +44,23 @@ test('dates', () => {
   assert.equal(addDays('2027-02-28', 1), '2027-03-01');
   assert.equal(daysBetween('2027-01-01', '2027-01-04'), 3);
 });
+
+test('phone places (AC-FR-2): 5 places, page → place, Today day rule', () => {
+  const { PLACES, PAGES, placeOf, todayDay, TODAY_HASH } = require('../../web/js/frame.js');
+  assert.deepEqual(PLACES.map((p) => p.label), ['Today', 'Plan', 'Lists', 'Money', 'More']);
+  for (const p of PAGES) assert.ok(PLACES.some((x) => x.pages.includes(p.id)), `${p.id} belongs to a place`);
+  assert.equal(placeOf('timeline'), 'plan');
+  assert.equal(placeOf('timeline', TODAY_HASH), 'today');
+  assert.equal(placeOf('board'), 'plan');
+  assert.equal(placeOf('stays'), 'plan');
+  assert.equal(placeOf('purchases'), 'lists');
+  assert.equal(placeOf('money'), 'money');
+  assert.equal(placeOf('settings'), 'more');
+  assert.equal(placeOf('changes'), 'more');
+  const days = [{ id: 'c', date: '2027-01-04' }, { id: 'a', date: '2027-01-01' }, { id: 'b', date: '2027-01-02' }];
+  assert.equal(todayDay(days, '2026-12-20').id, 'a', 'before the trip: first day');
+  assert.equal(todayDay(days, '2027-01-02').id, 'b', 'during: today');
+  assert.equal(todayDay(days, '2027-01-03').id, 'c', 'no row for today: next upcoming day');
+  assert.equal(todayDay(days, '2027-02-01').id, 'a', 'after the trip: first day');
+  assert.equal(todayDay([], '2027-01-01'), null);
+});

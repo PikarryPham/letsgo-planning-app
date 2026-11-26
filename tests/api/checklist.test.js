@@ -207,3 +207,40 @@ test('packing: validation, owner, tick sets packed_by = my person and clears it'
   const list = (await a.get(T('/checklist'))).body.packing;
   assert.deepEqual(list.map((x) => x.label), ['Adapter', 'Socks']);
 });
+
+// AC-CL-14: a past trip is read-only; the server refuses writes the page no longer offers.
+test('past trip: every checklist and packing write answers 409 trip_ended; reads still work; moving the end date reopens it', async () => {
+  const { a, T, tripId } = await setup();
+  const task = (await a.post(T('/checklist'), { title: 'Visa' })).body.item;
+  const pack = (await a.post(T('/packing'), { label: 'Socks' })).body.item;
+  srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
+  const writes = [
+    a.post(T('/checklist'), { title: 'New' }),
+    a.patch(T(`/checklist/${task.id}`), { version: task.version, title: 'X' }),
+    a.del(T(`/checklist/${task.id}`), { version: task.version }),
+    a.post(T(`/checklist/${task.id}/done`), { done: true }),
+    a.post(T('/packing'), { label: 'Hat' }),
+    a.patch(T(`/packing/${pack.id}`), { version: pack.version, label: 'Y' }),
+    a.del(T(`/packing/${pack.id}`), { version: pack.version }),
+    a.post(T(`/packing/${pack.id}/tick`), { packed: true }),
+  ];
+  for (const r of await Promise.all(writes)) {
+    assert.equal(r.status, 409, JSON.stringify(r.body));
+    assert.equal(r.body.error.code, 'trip_ended');
+    assert.match(r.body.error.message, /This trip is over/);
+  }
+  const list = await a.get(T('/checklist'));
+  assert.equal(list.status, 200);
+  assert.equal(list.body.items[0].done, false, 'nothing changed');
+  srv.db.run("UPDATE trips SET end_date = '2099-01-05' WHERE id = ?", tripId);
+  assert.equal((await a.post(T(`/checklist/${task.id}/done`), { done: true })).status, 200);
+});
+
+test('trip-state: a trip ends only once its end date is over everywhere (UTC−12)', () => {
+  const { tripEnded, latestToday } = require('../../server/domain/trip-state.js');
+  const at = (iso) => Date.parse(iso);
+  assert.equal(latestToday(at('2027-01-06T11:59:00Z')), '2027-01-05');
+  assert.equal(tripEnded({ end_date: '2027-01-05' }, at('2027-01-06T11:59:00Z')), false, 'still 5 January in UTC−12');
+  assert.equal(tripEnded({ end_date: '2027-01-05' }, at('2027-01-06T12:00:00Z')), true);
+  assert.equal(tripEnded({ end_date: null }, at('2099-01-01T00:00:00Z')), false, 'no end date never ends');
+});

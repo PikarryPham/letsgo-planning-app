@@ -1,12 +1,16 @@
 // Stays page: nights bar (one cell per trip night, a segment per run at the chosen stay), bookings list,
 // per-city sections with a strip of option cards (aligned slots), detail modal, compare modal, editor forms.
-// Pure helpers (score, money, night runs) are exported for tests.
+// Phone (< 760 px, same breakpoint as the frame): summary + "Nights, in order" rows with "N alternatives · from X"
+// lines that open Compare; the city sections fold into one panel underneath (AC-ST-13).
+// "Pick this instead" / "Undo pick" (AC-ST-11) live in Compare and in the detail modal; the server turns a unanimous
+// pick of the linked travellers into the chosen stay. Pure helpers (score, money, night runs) are exported for tests.
 import { html, render, md, safeUrl } from '../core/html.js';
 import { api } from '../core/api.js';
-import { state, canEdit, syncNow, tripPath } from '../core/store.js';
+import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt, emptyState } from '../core/ui.js';
 import { money, dateShort, dayName, plural, addDays, daysBetween } from '../core/format.js';
 import { mountReview, reviewsFor } from '../components/review.js';
+import { chosenOf, isClosed, pickSummary, stillToPick, pickNote, paidTotal, payLater, bestValue, cardKey, findByCardKey, parseStaysHash } from '../shared/stays-picks.js';
 
 export const title = 'Stays';
 
@@ -186,11 +190,34 @@ const ratingPct = (r) => (r.score <= 5 ? r.score / 5 : r.score <= 10 ? r.score /
 const ORDER = { chosen: 0, option: 1, rejected: 2 };
 const sortedOptions = (s) => [...(s.options || [])].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.position - b.position);
 
+const PHONE_MQ = '(max-width: 759px)'; // same breakpoint as the frame's phone shell
+
+/** Price shown for an option: Paid (booked: linked expenses, else its price) or the planned total. */
+function priceOf(o) {
+  const paid = paidTotal(o);
+  return paid !== null ? { total: paid, paid: true } : { total: o.price_total === undefined ? null : o.price_total, paid: false };
+}
+/** A planned figure rounds up to the display step (VND 5,000, AC-FR-24); a paid amount stays exact. */
+function figure(v, c, paid = false) {
+  if (v === null || v === undefined) return '—';
+  return money(paid ? +v : roundUp(v, c), c);
+}
+function perNightOf(o, s, p) {
+  const { total } = priceOf(o);
+  const nights = nightsOf(o, s);
+  return total === null || total === undefined || !nights ? null : total / nights / Math.max(1, p);
+}
+
 export async function mount(el, ctx) {
   let sections = [];
   let feedback = [];
   let loadError = null;
   let alive = true;
+  const mq = typeof matchMedia === 'function' ? matchMedia(PHONE_MQ) : null;
+  let phone = !!(mq && mq.matches);
+  let moreOpen = false;   // phone: the "Cities, options and notes" panel
+  let cmpOpen = null;     // { redraw } while Compare is open
+  let detailOpen = null;  // { optionId, redraw } while a detail modal is open
 
   async function load() {
     try {
@@ -210,6 +237,20 @@ export async function mount(el, ctx) {
     for (const s of sections) for (const o of s.options || []) if (o.id === id) return { section: s, option: o };
     return null;
   };
+  const me = () => (state.view && state.view.me) || null;
+  const picksOf = (s) => pickSummary(s, (state.view && state.view.people) || [], me() && me().person_id);
+  const personChip = (pid) => html`<span class="chip st-picker pc-${personColor(pid)}">${icon('check')}${personName(pid)}</span>`;
+  const names = (ids) => ids.map((id) => personName(id)).join(', ');
+
+  /** Σ per stay (planned: rounded up per stay, as the header sums ceil5000 per row; paid: exact). */
+  function hotelsPerPerson() {
+    return sections.reduce((a, s) => {
+      const o = chosenOf(s);
+      const pr = o ? priceOf(o) : null;
+      if (!pr || !pr.total) return a;
+      return a + (pr.paid ? pr.total / pax() : roundUp(pr.total / pax(), cur()));
+    }, 0);
+  }
 
   // ---- drawing ------------------------------------------------------------------------------
   function draw() {
@@ -219,13 +260,14 @@ export async function mount(el, ctx) {
       return;
     }
     const edit = canEdit();
-    render(el, html`<div class="page stays-page">
-      <div class="tools"><div class="toolbar">
-        ${chipsRow()}
+    const add = edit ? html`<button type="button" class="btn btn-sm btn-primary" data-add-section>${icon('plus')}Add a city</button>` : '';
+    render(el, html`<div class="page stays-page ${phone ? 'is-phone' : ''}">
+      ${!phone || edit ? html`<div class="tools"><div class="toolbar">
+        ${phone ? '' : chipsRow()}
         <span class="grow"></span>
-        ${edit ? html`<button type="button" class="btn btn-sm btn-primary" data-add-section>${icon('plus')}Add a city</button>` : ''}
-      </div></div>
-      ${sections.length ? html`${nightsPanel()}${sections.map((s, i) => sectionCard(s, i))}`
+        ${add}
+      </div></div>` : ''}
+      ${sections.length ? (phone ? phoneLayout() : html`${nightsPanel()}${sections.map((s, i) => sectionCard(s, i))}`)
         : emptyState('No stays yet', edit ? 'Add a city for each place you sleep, then the options you are considering. Choose one per city to fill the nights.' : 'Nobody has added stays to this trip yet.',
           edit ? html`<button type="button" class="btn btn-primary" data-add-section>${icon('plus')}Add a city</button>` : '')}
     </div>`);
@@ -248,22 +290,23 @@ export async function mount(el, ctx) {
     </div>`;
   }
 
-  function nightsPanel() {
+  const hasDates = () => { const t = state.trip; return !!(t.start_date && t.end_date && t.end_date > t.start_date); };
+  const datesNotice = () => html`<section class="card st-nights"><div class="notice">${icon('info')}<span>Set the trip dates in <a href="/app/t/${state.trip.id}/settings">Settings</a> to see the nights bar.</span></div></section>`;
+  function nightStats() {
     const trip = state.trip;
-    if (!trip.start_date || !trip.end_date || trip.end_date <= trip.start_date) {
-      return html`<section class="card st-nights"><div class="notice">${icon('info')}<span>Set the trip dates in <a href="/app/t/${trip.id}/settings">Settings</a> to see the nights bar.</span></div></section>`;
-    }
     const air = (state.summary && state.summary.nights && state.summary.nights.air) || [];
     const runs = nightRuns(trip, sections, air);
     const total = daysBetween(trip.start_date, trip.end_date);
     const bed = runs.filter((r) => r.kind === 'stay').reduce((a, r) => a + r.nights, 0);
     const inAir = runs.filter((r) => r.kind === 'air').reduce((a, r) => a + r.nights, 0);
-    const none = total - bed - inAir;
+    return { runs, total, bed, inAir, none: total - bed - inAir };
+  }
+
+  function nightsPanel() {
+    const trip = state.trip;
+    if (!hasDates()) return datesNotice();
+    const { runs, total, bed, inAir, none } = nightStats();
     const secIdx = new Map(sections.map((s, i) => [s.id, i]));
-    const hotelsPp = sections.reduce((a, s) => {
-      const o = (s.options || []).find((x) => x.status === 'chosen');
-      return a + (o && o.price_total ? o.price_total / pax() : 0);
-    }, 0);
     const nights = [];
     for (let i = 0; i < total; i += 1) nights.push(addDays(trip.start_date, i));
     return html`<section class="card st-nights" aria-label="Nights">
@@ -271,7 +314,7 @@ export async function mount(el, ctx) {
         <h2>Nights</h2>
         <span class="muted">${dayLabel(trip.start_date)} → ${dayLabel(trip.end_date)} · <b>${plural(total, 'night')}</b> · ${bed} with a bed${inAir ? `, ${inAir} in the air` : ''}${none ? html`, <span class="st-bad-text">${none} no stay picked</span>` : ''}</span>
         <span class="grow"></span>
-        <span class="st-stat"><span class="tiny faint">Hotels per person</span><b>${money(roundUp(hotelsPp, cur()), cur())}</b></span>
+        <span class="st-stat"><span class="tiny faint">Hotels per person</span><b>${money(hotelsPerPerson(), cur())}</b></span>
       </div>
       <div class="st-bar-scroll">
         <div class="st-bar" style="--n:${total}">
@@ -311,65 +354,142 @@ export async function mount(el, ctx) {
     </section>`;
   }
 
+  // ---- phone (AC-ST-13) ---------------------------------------------------------------------
+  /** Cheapest per-person-per-night among options other than `exceptId` (rejected ones left out). */
+  function cheapestOther(s, exceptId) {
+    const others = sortedOptions(s).filter((x) => x.id !== exceptId && x.status !== 'rejected');
+    const prices = others.map((x) => perNight(x, s, pax())).filter((v) => v !== null);
+    return { n: others.length, from: prices.length ? Math.min(...prices) : null };
+  }
+  const altLine = (s, exceptId, word) => {
+    const { n, from } = cheapestOther(s, exceptId);
+    if (!n || isClosed(s)) return '';
+    const c = cur();
+    return html`<button type="button" class="st-ph-alts" data-compare="${s.id}">${plural(n, word)}${from !== null ? ` · from ${figure(from, c)} /pax/night` : ''}<span aria-hidden="true">›</span></button>`;
+  };
+
+  function phoneLayout() {
+    const c = cur();
+    const chosenCount = sections.filter((s) => chosenOf(s)).length;
+    const stats = hasDates() ? nightStats() : null;
+    const secIdx = new Map(sections.map((s, i) => [s.id, i]));
+    const stayRuns = stats ? stats.runs.filter((r) => r.kind === 'stay') : [];
+    const allBooked = stats && stayRuns.length && !stats.none && stayRuns.every((r) => r.option.booked);
+    const seenAlt = new Set();
+    const row = (r) => {
+      if (r.kind === 'stay') {
+        const s = r.section;
+        const o = r.option;
+        const photo = (o.photos || []).map((x) => safeUrl(x.url)).find(Boolean);
+        const ppn = perNightOf(o, s, pax());
+        const price = ppn !== null ? ppn * r.nights : null;
+        const showAlts = !seenAlt.has(s.id);
+        seenAlt.add(s.id);
+        return html`<li class="st-ph-item ${scClass(secIdx.get(s.id))} ${o.booked ? 'is-booked' : ''}">
+          <button type="button" class="st-ph-row" data-open="${o.id}" aria-label="${o.name}, ${stayDates(r.start, r.end)}">
+            <span class="st-ph-photo">${photo ? html`<img src="${photo}" alt="" loading="lazy" referrerpolicy="no-referrer">` : html`<span class="type-tile t-hotel">${icon('bed')}</span>`}${o.booked ? html`<span class="st-disc st-disc-sm" title="Booked">${icon('check')}</span>` : ''}</span>
+            <span class="st-ph-main">
+              <b class="st-ph-name ellipsis">${o.name}</b>
+              <span class="small muted">${stayDates(r.start, r.end)} · ${plural(r.nights, 'night')}</span>
+              <span class="small st-ph-city"><span class="st-swatch"></span><span class="ellipsis">${s.flag ? `${s.flag} ` : ''}${s.city}</span>${o.booked ? html`<span class="chip chip-ok">Booked</span>` : html`<span class="chip chip-accent">In the plan</span>`}</span>
+            </span>
+            <span class="st-ph-price">${price !== null ? html`<b>${figure(price, c, priceOf(o).paid)}</b><span class="tiny faint">${o.booked && priceOf(o).paid ? 'paid' : '/pax'}</span>` : ''}</span>
+          </button>
+          ${showAlts ? altLine(s, o.id, 'alternative') : ''}
+        </li>`;
+      }
+      if (r.kind === 'air') {
+        return html`<li class="st-ph-item st-ph-quiet"><span class="st-swatch st-swatch-air"></span><span class="grow">Night in the air</span><span class="small muted">${stayDates(r.start, r.end)} · ${plural(r.nights, 'night')}</span></li>`;
+      }
+      const s = sections.find((x) => x.check_in && x.check_out && x.check_in <= r.start && r.start < x.check_out);
+      const showAlts = s && !seenAlt.has(s.id);
+      if (s) seenAlt.add(s.id);
+      return html`<li class="st-ph-item st-ph-gap">
+        <div class="st-ph-gaprow"><span class="st-swatch st-swatch-none"></span><span class="grow st-bad-text">No stay picked${s ? html` <span class="muted">· ${s.city}</span>` : ''}</span><span class="small muted">${stayDates(r.start, r.end)} · ${plural(r.nights, 'night')}</span></div>
+        ${showAlts ? altLine(s, null, 'option') : ''}
+      </li>`;
+    };
+    return html`
+      <section class="card st-ph-sum" aria-label="Nights summary">
+        <div><span class="eyebrow">Nights</span><b class="st-ph-big">${stats ? stats.total : '–'}</b>
+          ${stats ? html`<span class="small muted">${stats.bed} in a bed${stats.inAir ? `, ${stats.inAir} in the air` : ''}${stats.none ? html`, <span class="st-bad-text">${stats.none} no stay picked</span>` : ''}</span>` : ''}</div>
+        <div><span class="eyebrow">Hotels per person</span><b class="st-ph-big">${money(hotelsPerPerson(), c)}</b><span class="small muted">${plural(chosenCount, 'stay')} picked</span></div>
+      </section>
+      ${stats ? html`<section class="st-ph-list" aria-labelledby="st-ph-h">
+          <h2 class="st-ph-head" id="st-ph-h">Nights, in order${allBooked ? html` <span class="muted">· all booked</span>` : ''}</h2>
+          <ul>${stats.runs.map(row)}</ul>
+        </section>` : datesNotice()}
+      <details class="st-ph-more" ${moreOpen ? 'open' : ''}>
+        <summary><span>Cities, options and notes</span><span class="small muted">${plural(sections.length, 'city', 'cities')}</span></summary>
+        <div class="st-ph-more-body">${chipsRow()}${sections.map((s, i) => sectionCard(s, i))}</div>
+      </details>`;
+  }
+
   function sectionCard(s, idx) {
     const edit = canEdit();
     const n = sectionNights(s);
     const opts = sortedOptions(s);
     const chosen = opts.find((o) => o.status === 'chosen');
-    return html`<section class="st-section ${scClass(idx)}" id="section-${s.id}" aria-labelledby="sh-${s.id}">
+    const closed = isClosed(s);
+    const ps = picksOf(s);
+    return html`<section class="st-section ${scClass(idx)} ${closed ? 'is-closed' : ''}" id="section-${s.id}" aria-labelledby="sh-${s.id}">
       <header class="st-sec-head">
         <span class="st-swatch"></span>
         <div class="grow">
           <h2 id="sh-${s.id}">${s.flag ? html`<span class="flag">${s.flag}</span> ` : ''}${s.city}</h2>
-          <p class="small muted">${stayDates(s.check_in, s.check_out)}${n ? ` · ${plural(n, 'night')}` : ''}${chosen ? html` · <b>${chosen.name}</b>` : opts.length ? html` · <span class="st-bad-text">No stay picked</span>` : ''}</p>
+          <p class="small muted">${stayDates(s.check_in, s.check_out)}${n ? ` · ${plural(n, 'night')}` : ''}${chosen ? html` · <b>${chosen.name}</b>${closed ? ' · booked' : ''}` : opts.length ? html` · <span class="st-bad-text">No stay picked</span>` : ''}</p>
         </div>
         <div class="row gap wrap-row st-sec-actions">
-          ${opts.length >= 2 ? html`<button type="button" class="btn btn-sm" data-compare="${s.id}">Compare</button>` : ''}
+          ${opts.length >= 2 && !closed ? html`<button type="button" class="btn btn-sm" data-compare="${s.id}">Compare</button>` : ''}
           ${edit ? html`<button type="button" class="btn btn-sm" data-add-option="${s.id}">${icon('plus')}Add option</button>
             <button type="button" class="icon-btn" data-edit-section="${s.id}" aria-label="Edit ${s.city}" title="Edit city">${icon('edit')}</button>` : ''}
         </div>
       </header>
       ${s.notes && s.notes.length ? html`<div class="st-notes notice">${icon('info')}<ul>${s.notes.map((t) => html`<li>${md(t)}</li>`)}</ul></div>` : ''}
-      ${opts.length ? html`<div class="st-strip" style="--slots:${SLOTS}">${opts.map((o) => optionCard(s, o, opts, chosen))}</div>`
+      ${opts.length ? html`<div class="st-strip" style="--slots:${SLOTS}">${opts.map((o) => optionCard(s, o, opts, chosen, ps, closed))}</div>`
         : html`<p class="small faint st-empty-strip">No options yet.${edit ? ' Add the places you are considering.' : ''}</p>`}
     </section>`;
   }
 
-  function optionCard(s, o, opts, chosen) {
+  function optionCard(s, o, opts, chosen, ps, closed) {
     const p = pax();
     const c = cur();
-    const ppn = perNight(o, s, p);
+    const pr = priceOf(o);
+    const ppn = perNightOf(o, s, p);
     const nights = nightsOf(o, s);
     const sc = stayScore(o, s, opts);
     const photo = (o.photos || []).map((x) => safeUrl(x.url)).find(Boolean);
-    const diff = chosen && o.id !== chosen.id && ppn !== null ? ppn - perNight(chosen, s, p) : null;
+    const diff = chosen && o.id !== chosen.id && ppn !== null && perNightOf(chosen, s, p) !== null ? ppn - perNightOf(chosen, s, p) : null;
     const am = amenitiesOf(o);
     const rv = reviewsFor(feedback, 'stay_option', o.id);
     const ok = rv.filter((r) => r.status === 'confirmed').length;
     const no = rv.filter((r) => r.status === 'rejected').length;
     const amen = AMENITIES.filter(([k]) => listed(am[k]));
+    const by = o.status === 'chosen' ? [] : ps.byOption.get(o.id) || [];
     const edit = canEdit();
-    return html`<article class="st-card is-${o.status} ${o.booked ? 'is-booked' : ''}" id="option-${o.id}" data-open="${o.id}" tabindex="0" aria-label="${o.name}, ${STATUS_LABEL[o.status]}">
+    return html`<article class="st-card is-${o.status} ${o.booked ? 'is-booked' : ''} ${by.length ? 'is-picked' : ''}" id="option-${o.id}" data-open="${o.id}" tabindex="0" aria-label="${o.name}, ${o.booked ? 'booked' : STATUS_LABEL[o.status]}">
       <div class="st-photo">
         ${photo ? html`<img src="${photo}" alt="" loading="lazy" referrerpolicy="no-referrer">` : html`<span class="st-photo-ph type-tile t-hotel">${icon('bed')}</span>`}
-        <span class="chip ${STATUS_CHIP[o.status]} st-photo-chip">${STATUS_LABEL[o.status]}</span>
+        <span class="chip ${STATUS_CHIP[o.status]} st-photo-chip">${o.status === 'chosen' ? 'Picked' : STATUS_LABEL[o.status]}</span>
         ${o.booked ? html`<span class="st-disc" title="Booked">${icon('check')}</span>` : ''}
         ${(o.photos || []).length > 1 ? html`<span class="st-photo-n">${icon('copy')} ${o.photos.length}</span>` : ''}
       </div>
       <div class="st-slot st-name"><h3 class="clamp2">${o.name}</h3>${o.channel || o.room ? html`<p class="tiny faint ellipsis">${[o.channel, o.room].filter(Boolean).join(' · ')}</p>` : ''}</div>
       <div class="st-slot st-chiprow">
-        ${o.booked ? html`<span class="chip chip-ok">Booked</span>` : ''}
+        ${o.booked ? html`<span class="chip chip-ok">${icon('check')}Booked</span>` : ''}
         ${nights ? html`<span class="chip chip-soft">${plural(nights, 'night')}</span>` : ''}
-        ${o.cancel_by ? html`<span class="chip ${o.cancel_by < new Date().toISOString().slice(0, 10) ? 'chip-bad' : 'chip-warn'}" title="Free cancellation until">Cancel by ${dateShort(o.cancel_by)}</span>` : ''}
+        ${o.cancel_by && !o.booked ? html`<span class="chip ${o.cancel_by < new Date().toISOString().slice(0, 10) ? 'chip-bad' : 'chip-warn'}" title="Free cancellation until">Cancel by ${dateShort(o.cancel_by)}</span>` : ''}
+        ${by.map(personChip)}
       </div>
       <div class="st-slot st-price">
-        ${ppn !== null ? html`<p><b class="st-big">${shortMoney(roundUp(ppn, c), c)}</b> <span class="small muted">/pax/night</span></p>
-          <p class="small muted">${shortMoney(roundUp(o.price_total / p, c), c)} /pax · ${plural(nights, 'night')}</p>`
+        ${ppn !== null ? html`<p><b class="st-big">${pr.paid ? shortMoney(ppn, c) : shortMoney(roundUp(ppn, c), c)}</b> <span class="small muted">/pax/night</span>${pr.paid ? html` <span class="chip chip-ok st-paid">Paid</span>` : ''}</p>
+          <p class="small muted">${pr.paid ? shortMoney(pr.total / p, c) : shortMoney(roundUp(pr.total / p, c), c)} /pax · ${plural(nights, 'night')}${pr.paid ? ' · paid' : ''}</p>`
           : html`<p class="small faint">No price yet</p>`}
       </div>
       <div class="st-slot st-diff">
-        ${o.id === (chosen && chosen.id) ? html`<span class="small st-ok-text">${icon('check')} The picked stay</span>`
-          : diff !== null ? html`<span class="chip ${diff > 2500 ? 'chip-warn' : diff < -2500 ? 'chip-ok' : 'chip-soft'}">${diffLabel(diff, c)} /night vs picked</span>` : ''}
+        ${o.id === (chosen && chosen.id) ? html`<span class="small st-ok-text">${icon('check')} ${o.booked ? 'Booked and paid' : 'The picked stay'}</span>`
+          : closed ? html`<span class="small faint">Closed: the city is booked</span>`
+          : diff !== null ? html`<span class="chip ${diff > 2500 ? 'chip-warn' : diff < -2500 ? 'chip-ok' : 'chip-soft'}" title="Per person for ${plural(nights || 1, 'night')}, vs the picked stay (${chosen.name})">${diffLabel(diff * (nights || 1), c)} /pax</span>` : ''}
       </div>
       <div class="st-slot st-score" title="${sc.parts.map((x) => `${x.label} ${x.value === null ? '–' : x.value} (×${x.weight})`).join(' · ')}">
         ${sc.total !== null ? html`<span class="small muted">Score</span> <b>${sc.total}</b><span class="small faint">/100</span><span class="st-meter" aria-hidden="true"><i style="width:${sc.total}%"></i></span>` : html`<span class="small faint">Score –</span>`}
@@ -383,7 +503,7 @@ export async function mount(el, ctx) {
       <div class="st-slot st-amen">${amen.map(([k, label]) => html`<span class="st-am ${amenityGood(k, am[k]) ? 'yes' : 'no'}" title="${label}: ${amenityText(k, am[k])}">${amenityGood(k, am[k]) ? '✓' : '✗'} ${k === 'bed' ? BED_LABEL[am.bed] || 'Bed' : label}</span>`)}</div>
       <div class="st-slot st-foot">
         <span class="btn-link small">Details ›</span>
-        ${ok || no ? html`<span class="tiny faint">${ok ? `✓${ok}` : ''} ${no ? `✕${no}` : ''}</span>` : ''}
+        ${(ok || no) && !o.booked ? html`<span class="tiny faint">${ok ? `✓${ok}` : ''} ${no ? `✕${no}` : ''}</span>` : ''}
         <span class="grow"></span>
         ${edit && (s.options || []).length > 1 ? html`<button type="button" class="icon-btn st-move" data-move="-1" data-id="${o.id}" aria-label="Move left" title="Move earlier">‹</button><button type="button" class="icon-btn st-move" data-move="1" data-id="${o.id}" aria-label="Move right" title="Move later">›</button>` : ''}
       </div>
@@ -395,7 +515,7 @@ export async function mount(el, ctx) {
     el.querySelectorAll('[data-add-section]').forEach((b) => b.addEventListener('click', () => sectionForm(null)));
     el.querySelectorAll('[data-edit-section]').forEach((b) => b.addEventListener('click', () => sectionForm(sections.find((s) => s.id === b.dataset.editSection))));
     el.querySelectorAll('[data-add-option]').forEach((b) => b.addEventListener('click', () => optionForm(sections.find((s) => s.id === b.dataset.addOption), null)));
-    el.querySelectorAll('[data-compare]').forEach((b) => b.addEventListener('click', () => compareModal(sections.find((s) => s.id === b.dataset.compare))));
+    el.querySelectorAll('[data-compare]').forEach((b) => b.addEventListener('click', () => compareModal(b.dataset.compare)));
     el.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
@@ -405,12 +525,17 @@ export async function mount(el, ctx) {
       card.addEventListener('click', (e) => { if (e.target.closest('button')) return; openDetail(card.dataset.open); });
       card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); openDetail(card.dataset.open); } });
     });
+    el.querySelectorAll('button.st-ph-row[data-open]').forEach((b) => b.addEventListener('click', () => openDetail(b.dataset.open)));
     el.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); move(b.dataset.id, +b.dataset.move); }));
+    const more = el.querySelector('.st-ph-more');
+    if (more) more.addEventListener('toggle', () => { moreOpen = more.open; });
   }
 
   function goTo(sectionId, optionId) {
     const sec = el.querySelector(`#section-${CSS.escape(sectionId)}`);
     if (!sec) return;
+    const more = sec.closest('details');
+    if (more && !more.open) { more.open = true; moreOpen = true; }
     try { history.replaceState(history.state, '', `#section-${sectionId}`); } catch { /* ignore */ }
     const s = sections.find((x) => x.id === sectionId);
     const target = optionId || (s && (s.options || []).find((o) => o.status === 'chosen') || {}).id;
@@ -444,54 +569,173 @@ export async function mount(el, ctx) {
     if (ok) await syncNow();
   }
 
+  /** After a write: reload this page now (so open modals redraw with fresh data), then refresh the header. */
+  async function reloadAll() {
+    await load();
+    draw();
+    if (cmpOpen) cmpOpen.redraw(true);
+    if (detailOpen) detailOpen.redraw();
+    syncNow().catch(() => { /* header refresh only; polling retries */ });
+  }
+
+  // ---- Pick this instead / Undo pick (AC-ST-11) ----------------------------------------------
+  async function doPick(o, note) {
+    try {
+      const r = await api.post(tripPath(`/stays/options/${o.id}/pick`), { note: note || null });
+      if (r.chosen) toast(r.replaced ? `Everyone picked it: it replaces ${r.replaced.name}` : `Everyone picked it: ${o.name} is now the picked stay`, { kind: 'ok', timeout: 6000 });
+      else {
+        const waiting = (r.needed || []).filter((id) => !(r.picked_by || []).includes(id));
+        toast(`Saved as your pick; the plan updates once everyone has picked it${waiting.length ? ` (waiting for ${names(waiting)})` : ''}`, { kind: 'ok', timeout: 6000 });
+      }
+      await reloadAll();
+      return r;
+    } catch (e) {
+      toast(`Not saved: ${e.message}`, { kind: 'error' });
+      return null;
+    }
+  }
+  async function doUndo(o) {
+    try {
+      await api.del(tripPath(`/stays/options/${o.id}/pick`));
+      toast('Pick undone: your previous review is back', { kind: 'ok' });
+      await reloadAll();
+      return true;
+    } catch (e) {
+      toast(`Not undone: ${e.message}`, { kind: 'error' });
+      return false;
+    }
+  }
+  const myNoteOn = (o) => { const m = me(); const r = m && reviewsFor(feedback, 'stay_option', o.id).find((x) => x.person_id === m.person_id); return (r && r.note) || ''; };
+
+  /** The note editor shown before a pick is saved (prefilled, editable). */
+  const pickForm = (o, chosen, mine) => html`<form class="st-pick-form" data-pick-form novalidate>
+      <label class="field"><span class="field-label">${mine ? 'Your note for this pick' : `Why pick ${o.name}?`}</span>
+        <textarea name="note" rows="2" maxlength="4000">${mine ? myNoteOn(o) || pickNote(chosen) : pickNote(chosen)}</textarea></label>
+      <div class="row gap wrap-row"><button type="submit" class="btn btn-sm btn-primary">${icon('check')}${mine ? 'Save note' : 'Save pick'}</button>
+        <button type="button" class="btn btn-sm" data-pick-cancel>Cancel</button>
+        <span class="tiny faint">Saved as your Confirm review with this note.</span></div>
+    </form>`;
+
+  /** Wire a pick form inside `root`; onDone(savedOk) after submit/cancel. */
+  function wirePickForm(root, o, onDone) {
+    const form = root.querySelector('[data-pick-form]');
+    if (!form) return;
+    const ta = form.querySelector('textarea');
+    let busy = false;
+    const submit = async () => {
+      if (busy) return;
+      busy = true;
+      form.querySelector('[type=submit]').disabled = true;
+      const r = await doPick(o, ta.value.trim());
+      busy = false;
+      onDone(!!r);
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
+    form.querySelector('[data-pick-cancel]').addEventListener('click', () => onDone(false));
+    ta.focus();
+    ta.select();
+  }
+
+  /** "Pick this instead" block in the detail modal (alternatives of an open city only). */
+  function pickBlock(s, o, editing) {
+    const ps = picksOf(s);
+    const chosen = chosenOf(s);
+    const by = ps.byOption.get(o.id) || [];
+    const mine = ps.mine === o.id;
+    const waiting = stillToPick(ps, o.id);
+    const m = me();
+    let hint;
+    if (!ps.needed.length) hint = 'Nobody in this trip is linked to an account yet, so picks cannot decide; an editor can still choose.';
+    else if (by.length) hint = `It replaces ${chosen ? chosen.name : 'the empty slot'} once everyone has picked it${waiting.length ? ` · waiting for ${names(waiting)}` : ''}.`;
+    else hint = `It replaces ${chosen ? chosen.name : 'the empty slot'} once ${ps.needed.length === 1 ? names(ps.needed) : `all ${ps.needed.length} travellers with an account`} pick it.`;
+    return html`<section class="st-pick ${mine ? 'is-mine' : ''}" aria-label="Pick this instead">
+      <div class="st-pick-head">
+        <span class="eyebrow">Pick this instead</span>
+        ${by.length ? html`<span class="st-pick-who">${by.map(personChip)}<span class="small muted">picked this</span></span>` : html`<span class="small faint">Nobody has picked this yet</span>`}
+      </div>
+      <p class="tiny faint">${hint}</p>
+      ${!m ? html`<div class="notice">${icon('info')}<span>To pick, first choose who you are: <a href="/app/t/${state.trip.id}/settings">Trip settings → You are</a>.</span></div>`
+        : editing ? pickForm(o, chosen, mine)
+        : mine ? html`<div class="row gap wrap-row"><span class="chip chip-accent">${icon('check')}Your pick</span>
+            <button type="button" class="btn btn-sm" data-undo-pick>${icon('undo')}Undo pick</button>
+            <button type="button" class="btn-link small" data-edit-pick>Edit note</button></div>`
+        : html`<div class="row gap wrap-row"><button type="button" class="btn btn-sm btn-primary" data-start-pick>${icon('check')}Pick this instead</button>
+            ${ps.mine ? html`<span class="tiny faint">This replaces your pick of ${(findOption(ps.mine) || { option: { name: 'another stay' } }).option.name}.</span>` : ''}</div>`}
+    </section>`;
+  }
+
   // ---- detail modal -------------------------------------------------------------------------
-  function openDetail(optionId) {
-    const f = findOption(optionId);
-    if (!f) return;
-    const { section: s, option: o } = f;
+  const cardHash = (o) => `#card=${encodeURIComponent(cardKey(o))}`;
+
+  async function shareOption(box, o) {
+    const url = `${location.origin}${location.pathname}${location.search}${cardHash(o)}`;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: o.name, url }); return; } catch { /* cancelled: fall back to copy */ }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Link copied', { kind: 'ok' });
+    } catch {
+      box.hidden = false;
+      render(box, html`<label class="field"><span class="field-label">Copy this link</span><input readonly value="${url}"></label>`);
+      const input = box.querySelector('input');
+      input.focus();
+      input.select();
+    }
+  }
+
+  function detailBody(s, o, editingPick) {
     const p = pax();
     const c = cur();
     const opts = sortedOptions(s);
     const chosen = opts.find((x) => x.status === 'chosen');
     const nights = nightsOf(o, s);
-    const ppn = perNight(o, s, p);
+    const pr = priceOf(o);
+    const ppn = perNightOf(o, s, p);
     const sc = stayScore(o, s, opts);
     const am = amenitiesOf(o);
     const photos = (o.photos || []).filter((x) => safeUrl(x.url));
     const idx = sections.indexOf(s);
-    const diff = chosen && chosen.id !== o.id && ppn !== null && perNight(chosen, s, p) !== null ? ppn - perNight(chosen, s, p) : null;
+    const diff = chosen && chosen.id !== o.id && ppn !== null && perNightOf(chosen, s, p) !== null ? ppn - perNightOf(chosen, s, p) : null;
+    const closed = isClosed(s);
+    const isAlt = o.status !== 'chosen';
     const edit = canEdit();
     const fact = (label, value) => (value ? html`<div><dt>${label}</dt><dd>${value}</dd></div>` : '');
     const mapUrl = safeUrl(o.map_url) || (o.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}` : '');
     const list = (heading, items, cls = '') => (items && items.length ? html`<div><h3 class="eyebrow">${heading}</h3><ul class="st-list ${cls}">${items.map((t) => html`<li>${t}</li>`)}</ul></div>` : '');
-
-    openModal({
-      title: o.name,
-      wide: true,
-      className: 'st-modal',
-      body: html`
+    const doneBits = [
+      pr.paid && pr.total !== null ? `${figure(pr.total, c, true)} for the stay (${figure(pr.total / p, c, true)} per person)` : '',
+      o.pay_note, o.cancel_by ? `Free cancellation until ${dateShort(o.cancel_by)}` : '',
+    ].filter(Boolean).map((t) => `${t.replace(/\.$/, '')}.`).join(' ');
+    return html`
         ${photos.length ? html`<div class="st-gallery">
             <div class="st-gal-track" tabindex="0" aria-label="Photos">${photos.map((ph, i) => html`<figure><img src="${safeUrl(ph.url)}" alt="${o.name} photo ${i + 1}" loading="lazy" referrerpolicy="no-referrer">${ph.credit ? html`<figcaption>Photo: ${ph.credit}</figcaption>` : ''}</figure>`)}</div>
             ${photos.length > 1 ? html`<button type="button" class="st-gal-btn prev" data-gal="-1" aria-label="Previous photo">‹</button><button type="button" class="st-gal-btn next" data-gal="1" aria-label="Next photo">›</button>` : ''}
             <span class="st-gal-n" aria-live="polite">1/${photos.length}</span>
+            ${o.booked ? html`<span class="st-disc st-disc-lg" title="Booked">${icon('check')}</span>` : ''}
           </div>` : ''}
         <div class="st-eyebrow ${scClass(idx)}">
           <span class="st-swatch"></span><span class="eyebrow">${s.flag ? `${s.flag} ` : ''}${s.city}</span>
-          <span class="chip ${STATUS_CHIP[o.status]}">${STATUS_LABEL[o.status]}</span>
+          <span class="chip ${STATUS_CHIP[o.status]}">${o.status === 'chosen' ? 'Picked' : isAlt && o.status === 'option' ? 'Alternative' : STATUS_LABEL[o.status]}</span>
           ${o.booked ? html`<span class="chip chip-ok">${icon('check')}Booked</span>` : ''}
           ${o.channel ? html`<span class="chip">${o.channel}</span>` : ''}
+          <span class="grow"></span>
+          <button type="button" class="btn btn-sm" data-share>${icon('share')}Share</button>
         </div>
-        ${o.booked ? html`<div class="st-done">${icon('check')}<span><b>Booked.</b> ${[o.pay_note, o.cancel_by ? `Free cancellation until ${dateShort(o.cancel_by)}` : ''].filter(Boolean).map((t) => `${t.replace(/\.$/, '')}.`).join(' ')}</span></div>` : ''}
-        <div class="st-pricebox">
-          <div class="st-pb-main"><span class="eyebrow">Total for the stay</span>
-            <p>${o.price_total !== null && o.price_total !== undefined ? html`<b class="st-big">${money(roundUp(o.price_total, c), c)}</b>` : html`<span class="faint">No price yet</span>`}
+        <div data-share-box hidden></div>
+        ${o.booked ? html`<div class="st-done">${icon('check')}<span><b>Booked and paid.</b> ${doneBits}</span></div>` : ''}
+        <div class="st-pricebox ${pr.paid ? 'is-paid' : ''}">
+          <div class="st-pb-main"><span class="eyebrow">${pr.paid ? 'Paid for the stay' : 'Total for the stay'}</span>
+            <p>${pr.total !== null && pr.total !== undefined ? html`<b class="st-big">${figure(pr.total, c, pr.paid)}</b>` : html`<span class="faint">No price yet</span>`}
               <span class="small muted">${nights ? ` · ${plural(nights, 'night')}` : ''} · whole party</span></p>
             ${o.price_local ? html`<p class="small muted">${money(o.price_local, o.price_currency || c)} in ${o.price_currency || c}</p>` : ''}
+            ${pr.paid && o.price_total && Math.abs(o.price_total - pr.total) >= 1 ? html`<p class="small muted">Planned ${money(roundUp(o.price_total, c), c)}</p>` : ''}
           </div>
           ${ppn !== null ? html`<dl class="st-pb-grid">
-            <div><dt>Per room per night</dt><dd>${money(roundUp(o.price_total / nights, c), c)}</dd></div>
-            <div><dt>Per person per night</dt><dd><b>${money(roundUp(ppn, c), c)}</b></dd></div>
-            <div><dt>Per person for the stay</dt><dd>${money(roundUp(o.price_total / p, c), c)}</dd></div>
+            <div><dt>Per room per night</dt><dd>${figure(pr.total / nights, c, pr.paid)}</dd></div>
+            <div><dt>Per person per night</dt><dd><b>${figure(ppn, c, pr.paid)}</b></dd></div>
+            <div><dt>Per person for the stay</dt><dd>${figure(pr.total / p, c, pr.paid)}</dd></div>
             ${diff !== null ? html`<div><dt>Vs picked (${chosen.name})</dt><dd>${diffLabel(diff, c)} /night · ${diffLabel(diff * nights, c)} /pax for the stay</dd></div>` : ''}
           </dl>` : ''}
         </div>
@@ -530,33 +774,67 @@ export async function mount(el, ctx) {
           ${list('Walking', (o.walk || []).map((w) => `${w.to} · ${w.min} min`))}
         </div>
         ${o.note ? html`<div class="notice st-mt">${icon('info')}<div><b>Planner's note</b><div>${md(o.note)}</div></div></div>` : ''}
-        <div data-review></div>
-        ${edit ? html`<div class="form-actions st-mt">
-          <button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Delete</button>
+        ${o.booked ? ''
+          : closed && isAlt ? html`<div class="notice">${icon('info')}<span>${s.city} is booked at ${chosen.name}, so its alternatives are closed: no picks or reviews.</span></div>`
+          : html`${isAlt ? pickBlock(s, o, editingPick) : ''}<div data-review></div>`}
+        <div class="form-actions st-mt">
+          ${edit ? html`<button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Delete</button>` : ''}
           <span class="grow"></span>
-          <button type="button" class="btn" data-edit>${icon('edit')}Edit</button>
-          ${o.status !== 'chosen' ? html`<button type="button" class="btn btn-primary" data-choose>${icon('check')}Choose this stay</button>` : ''}
-        </div>` : ''}`,
+          ${opts.length >= 2 && !closed ? html`<button type="button" class="btn" data-cmp-from>Compare</button>` : ''}
+          ${edit ? html`<button type="button" class="btn" data-edit>${icon('edit')}Edit</button>
+            ${o.status !== 'chosen' ? html`<button type="button" class="btn btn-primary" data-choose title="Editors can choose directly, without waiting for picks">${icon('check')}Choose this stay</button>` : ''}` : ''}
+        </div>`;
+  }
+
+  function openDetail(optionId) {
+    const f = findOption(optionId);
+    if (!f) return;
+    if (detailOpen && detailOpen.optionId === optionId) return;
+    let editingPick = false;
+    openModal({
+      title: f.option.name,
+      wide: true,
+      className: 'st-modal',
+      body: html`<div class="st-detail" data-detail></div>`,
       onMount: (dlg, close) => {
-        try { history.replaceState(history.state, '', `#option-${o.id}`); } catch { /* ignore */ }
-        mountReview(dlg.querySelector('[data-review]'), { targetType: 'stay_option', targetId: o.id, feedback, onSaved: () => syncNow() });
-        const track = dlg.querySelector('.st-gal-track');
-        if (track) {
-          const counter = dlg.querySelector('.st-gal-n');
-          const at = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-          track.addEventListener('scroll', () => { counter.textContent = `${at() + 1}/${photos.length}`; }, { passive: true });
-          const go = (d) => track.scrollTo({ left: Math.max(0, Math.min(photos.length - 1, at() + d)) * track.clientWidth, behavior: 'smooth' });
-          dlg.querySelectorAll('[data-gal]').forEach((b) => b.addEventListener('click', () => go(+b.dataset.gal)));
-          track.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } });
-        }
-        const ch = dlg.querySelector('[data-choose]');
-        if (ch) ch.addEventListener('click', async () => { close(); await choose(o); });
-        const ed = dlg.querySelector('[data-edit]');
-        if (ed) ed.addEventListener('click', () => { close(); optionForm(s, o); });
-        const del = dlg.querySelector('[data-del]');
-        if (del) del.addEventListener('click', async () => { close(); await deleteOption(o); });
+        const host = dlg.querySelector('[data-detail]');
+        const redraw = () => {
+          const found = findOption(optionId);
+          if (!found) { close(); return; }
+          const { section: s, option: o } = found;
+          render(host, detailBody(s, o, editingPick));
+          const rv = host.querySelector('[data-review]');
+          if (rv) mountReview(rv, { targetType: 'stay_option', targetId: o.id, feedback, label: o.name, onSaved: () => reloadAll() });
+          const track = host.querySelector('.st-gal-track');
+          if (track) {
+            const n = track.children.length;
+            const counter = host.querySelector('.st-gal-n');
+            const at = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+            track.addEventListener('scroll', () => { counter.textContent = `${at() + 1}/${n}`; }, { passive: true });
+            const go = (d) => track.scrollTo({ left: Math.max(0, Math.min(n - 1, at() + d)) * track.clientWidth, behavior: 'smooth' });
+            host.querySelectorAll('[data-gal]').forEach((b) => b.addEventListener('click', () => go(+b.dataset.gal)));
+            track.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } });
+          }
+          const on = (sel, fn) => { const b = host.querySelector(sel); if (b) b.addEventListener('click', fn); };
+          on('[data-share]', () => shareOption(host.querySelector('[data-share-box]'), o));
+          on('[data-start-pick]', () => { editingPick = true; redraw(); });
+          on('[data-edit-pick]', () => { editingPick = true; redraw(); });
+          on('[data-undo-pick]', async (e) => { e.currentTarget.disabled = true; await doUndo(o); });
+          wirePickForm(host, o, () => { editingPick = false; redraw(); });
+          on('[data-cmp-from]', () => { close(); compareModal(s.id, o.status === 'chosen' ? null : o.id); });
+          on('[data-choose]', async () => { close(); await choose(o); });
+          on('[data-edit]', () => { close(); optionForm(s, o); });
+          on('[data-del]', async () => { close(); await deleteOption(o); });
+        };
+        detailOpen = { optionId, redraw: () => { if (!editingPick) redraw(); } };
+        try { history.replaceState(history.state, '', cardHash(f.option)); } catch { /* ignore */ }
+        redraw();
       },
-      onClose: () => { if (location.hash === `#option-${o.id}`) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* ignore */ } } },
+      onClose: () => {
+        detailOpen = null;
+        const h = parseStaysHash(location.hash);
+        if (h && h.kind === 'card') { try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* ignore */ } }
+      },
     });
   }
 
@@ -572,106 +850,171 @@ export async function mount(el, ctx) {
     await syncNow();
   }
 
-  // ---- compare modal ------------------------------------------------------------------------
-  function compareModal(s) {
-    if (!s) return;
+  // ---- compare modal (AC-ST-10): the picked stay vs one alternative, ← → to switch ----------
+  /** base = the chosen option (else the first one shown), alts = every other option in display order. */
+  function compareSet(s) {
     const opts = sortedOptions(s);
-    const pick = new Set(opts.filter((o) => o.status !== 'rejected').slice(0, 4).map((o) => o.id));
-    if (pick.size < 2) opts.slice(0, 2).forEach((o) => pick.add(o.id));
+    const base = chosenOf(s) || opts[0];
+    return { base, alts: opts.filter((o) => o.id !== base.id), all: opts };
+  }
+
+  function compareModal(sectionId, altId = null) {
+    const s0 = sections.find((x) => x.id === sectionId);
+    if (!s0) return;
+    if (compareSet(s0).alts.length === 0) { toast('Add another option to compare.'); return; }
+    const st = { altId, editing: false };
     openModal({
-      title: `Compare stays · ${s.city}`,
+      title: 'Compare stays',
       wide: true,
       className: 'st-modal st-compare',
-      body: html`<fieldset class="st-cmp-pick"><legend>Pick 2–4 options</legend>
-          ${opts.map((o) => html`<label class="check"><input type="checkbox" value="${o.id}" ${pick.has(o.id) ? 'checked' : ''}> ${o.name} <span class="chip ${STATUS_CHIP[o.status]}">${STATUS_LABEL[o.status]}</span></label>`)}
-        </fieldset>
-        <p class="tiny faint" data-hint></p>
-        <div class="st-cmp-scroll" data-table></div>`,
+      body: html`<div class="st-cmp-host" data-cmp></div>`,
       onMount: (dlg, close) => {
-        const drawTable = () => {
-          const sel = opts.filter((o) => pick.has(o.id));
-          dlg.querySelector('[data-hint]').textContent = sel.length < 2 ? 'Pick at least 2 options.' : 'The better value in each row is tinted green.';
-          render(dlg.querySelector('[data-table]'), sel.length >= 2 ? compareTable(s, sel, opts) : html``);
-          dlg.querySelectorAll('[data-cmp-choose]').forEach((b) => b.addEventListener('click', async () => {
-            const f = findOption(b.dataset.cmpChoose);
-            close();
-            if (f) await choose(f.option);
-          }));
-          dlg.querySelectorAll('[data-cmp-open]').forEach((b) => b.addEventListener('click', () => { close(); openDetail(b.dataset.cmpOpen); }));
+        const host = dlg.querySelector('[data-cmp]');
+        // The switcher lives in the modal head (fixed top: city · Compare stays · ‹ Alternative j of n › · ×).
+        const headEl = dlg.querySelector('.modal-head');
+        const bar = document.createElement('div');
+        bar.className = 'st-cmp-bar';
+        headEl.insertBefore(bar, headEl.querySelector('[data-close]'));
+        let alts = [];
+        const redraw = () => {
+          const s = sections.find((x) => x.id === sectionId);
+          if (!s || !(s.options || []).length) { close(); return; }
+          const set = compareSet(s);
+          alts = set.alts;
+          if (!alts.length) { render(bar, html``); render(host, html`<p class="small faint">Nothing left to compare: ${s.city} has one option.</p>`); return; }
+          let j = alts.findIndex((a) => a.id === st.altId);
+          if (j < 0) j = 0;
+          st.altId = alts[j].id;
+          render(bar, compareBar(s, alts, j));
+          render(host, compareBody(s, set, j, st.editing));
+          dlg.style.setProperty('--cmp-top', `${headEl.offsetHeight}px`);
+          bar.querySelectorAll('[data-alt]').forEach((b) => b.addEventListener('click', () => go(+b.dataset.alt)));
+          host.querySelectorAll('[data-cmp-open]').forEach((b) => b.addEventListener('click', () => { close(); openDetail(b.dataset.cmpOpen); }));
+          host.querySelectorAll('[data-cmp-choose]').forEach((b) => b.addEventListener('click', async () => { const f = findOption(b.dataset.cmpChoose); close(); if (f) await choose(f.option); }));
+          host.querySelectorAll('[data-cmp-pick]').forEach((b) => b.addEventListener('click', () => { st.editing = true; redraw(); }));
+          host.querySelectorAll('[data-cmp-undo]').forEach((b) => b.addEventListener('click', async () => { b.disabled = true; const f = findOption(b.dataset.cmpUndo); if (f) await doUndo(f.option); }));
+          const alt = alts[j];
+          wirePickForm(host, alt, () => { st.editing = false; redraw(); });
         };
-        dlg.querySelectorAll('.st-cmp-pick input').forEach((cb) => cb.addEventListener('change', () => {
-          if (cb.checked && pick.size >= 4) { cb.checked = false; toast('Compare up to 4 options at a time.'); return; }
-          if (cb.checked) pick.add(cb.value); else pick.delete(cb.value);
-          drawTable();
-        }));
-        drawTable();
+        const go = (d) => {
+          const j = alts.findIndex((a) => a.id === st.altId);
+          const k = Math.max(0, Math.min(alts.length - 1, j + d));
+          if (k === j) return;
+          st.altId = alts[k].id;
+          st.editing = false;
+          redraw();
+          const btn = bar.querySelector(`[data-alt="${d}"]`);
+          if (btn && !btn.disabled) btn.focus({ preventScroll: true });
+        };
+        dlg.addEventListener('keydown', (e) => {
+          if (e.target.closest('textarea, input, select') || e.altKey || e.ctrlKey || e.metaKey) return;
+          if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+          if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+        });
+        cmpOpen = { redraw: (force) => { if (force || !st.editing) { if (force) st.editing = false; redraw(); } } };
+        redraw();
       },
+      onClose: () => { cmpOpen = null; },
     });
   }
 
-  function compareTable(s, sel, all) {
+  function compareBar(s, alts, j) {
+    return html`<span class="st-cmp-city ${scClass(sections.indexOf(s))}"><span class="st-swatch"></span><span class="eyebrow ellipsis">${s.flag ? `${s.flag} ` : ''}${s.city}</span></span>
+      <span class="st-cmp-switch" role="group" aria-label="Switch alternative">
+        <button type="button" class="icon-btn" data-alt="-1" aria-label="Previous alternative" ${j === 0 ? 'disabled' : ''}>‹</button>
+        <span class="small" aria-live="polite">Alternative <b>${j + 1}</b> of ${alts.length}</span>
+        <button type="button" class="icon-btn" data-alt="1" aria-label="Next alternative" ${j === alts.length - 1 ? 'disabled' : ''}>›</button>
+      </span>`;
+  }
+
+  function compareBody(s, { base, alts, all }, j, editing) {
+    const alt = alts[j];
+    const sel = [base, alt];
     const p = pax();
     const c = cur();
-    const chosen = all.find((o) => o.status === 'chosen');
+    const chosen = chosenOf(s);
+    const ps = picksOf(s);
+    const m = me();
+    const edit = canEdit();
     const scores = new Map(sel.map((o) => [o.id, stayScore(o, s, all)]));
     const ams = new Map(sel.map((o) => [o.id, amenitiesOf(o)]));
     const rows = [];
     const row = (label, cell, value, better) => rows.push({ label, cell, value, better });
+    const tot = (o) => { const t = priceOf(o).total; return t === null || t === undefined ? null : t / p; };
     row('Photo', (o) => { const u = (o.photos || []).map((x) => safeUrl(x.url)).find(Boolean); return u ? html`<img class="st-cmp-img" src="${u}" alt="" loading="lazy" referrerpolicy="no-referrer">` : html`<span class="type-tile t-hotel">${icon('bed')}</span>`; });
-    row('Per person per night', (o) => { const v = perNight(o, s, p); return v === null ? '–' : html`<b>${money(roundUp(v, c), c)}</b>`; }, (o) => perNight(o, s, p), 'low');
-    row('Per person for the stay', (o) => (o.price_total === null || o.price_total === undefined ? '–' : `${money(roundUp(o.price_total / p, c), c)} · ${plural(nightsOf(o, s) || 0, 'night')}`), (o) => (o.price_total === null || o.price_total === undefined ? null : o.price_total / p), 'low');
-    if (chosen) row('Difference vs picked', (o) => { if (o.id === chosen.id) return 'Picked'; const a = perNight(o, s, p); const b = perNight(chosen, s, p); return a === null || b === null ? '–' : `${diffLabel(a - b, c)} /night`; });
-    row('Score /100', (o) => { const t = scores.get(o.id).total; return t === null ? '–' : html`<b>${t}</b>`; }, (o) => scores.get(o.id).total, 'high');
-    for (const key of Object.keys(SCORE_WEIGHTS)) {
-      row(html`<span class="st-sub">${PART_LABEL[key]} (×${SCORE_WEIGHTS[key]})</span>`, (o) => { const v = scores.get(o.id).parts.find((x) => x.key === key).value; return v === null ? '–' : String(v); },
-        (o) => scores.get(o.id).parts.find((x) => x.key === key).value, 'high');
-    }
+    row('Area and street', (o) => o.address || (o.near && o.near[0]) || '–');
     const sources = [...new Set(sel.flatMap((o) => (o.ratings || []).map((r) => r.source)))];
     for (const src of sources) {
       const get = (o) => (o.ratings || []).find((r) => r.source === src);
       row(`Rating · ${src}`, (o) => (get(o) ? ratingText(get(o)) : '–'), (o) => (get(o) ? ratingPct(get(o)) : null), 'high');
     }
+    row('Room and bed', (o) => [o.room, listed(ams.get(o.id).bed) ? BED_LABEL[ams.get(o.id).bed] : ''].filter(Boolean).join(' · ') || '–');
+    row('Per person per night', (o) => { const v = perNightOf(o, s, p); return v === null ? '–' : html`<b>${figure(v, c, priceOf(o).paid)}</b>`; }, (o) => perNightOf(o, s, p), 'low');
+    row('For the stay', (o) => (tot(o) === null ? '–' : `${figure(tot(o), c, priceOf(o).paid)} /pax · ${plural(nightsOf(o, s) || 0, 'night')}${priceOf(o).paid ? ' · paid' : ''}`), tot, 'low');
+    row('Difference', (o) => {
+      if (o.id === base.id) return chosen ? 'The picked stay' : '–';
+      const a = perNightOf(o, s, p); const b = perNightOf(base, s, p);
+      if (a === null || b === null) return '–';
+      const d = (a - b) * (nightsOf(o, s) || 1);
+      const label = diffLabel(d, c);
+      return label === '±0' ? 'Same price' : d > 0 ? `${label} /pax` : `Saves ${shortMoney(roundUp(-d, c), c)} /pax`;
+    });
+    row('Payment', (o) => o.pay_note || '–', payLater, 'high');
+    row('Cancellation', (o) => [o.cancel_policy, o.cancel_by ? `free until ${dateShort(o.cancel_by)}` : ''].filter(Boolean).join(' · ') || '–', (o) => scores.get(o.id).parts.find((x) => x.key === 'cancel').value, 'high');
+    row('Breakfast', (o) => o.breakfast || (listed(ams.get(o.id).breakfast) ? amenityText('breakfast', ams.get(o.id).breakfast) : '–'), (o) => (listed(ams.get(o.id).breakfast) ? amenityGood('breakfast', ams.get(o.id).breakfast) : null), 'high');
+    row('Check-in / out', (o) => (o.check_in_time || o.check_out_time ? `${o.check_in_time || '–'} / ${o.check_out_time || '–'}` : '–'));
     const places = [...new Set(sel.flatMap((o) => (o.walk || []).map((w) => w.to)))];
     for (const to of places) {
       const get = (o) => (o.walk || []).find((w) => w.to === to);
       row(`Walk to ${to}`, (o) => (get(o) ? `${get(o).min} min` : '–'), (o) => (get(o) ? get(o).min : null), 'low');
     }
+    row('Also nearby', (o) => ((o.near || []).length ? o.near.slice(0, 4).join(' · ') : '–'));
     for (const [k, label] of AMENITIES) {
-      if (!sel.some((o) => listed(ams.get(o.id)[k]))) continue;
+      if (k === 'bed' || k === 'breakfast' || !sel.some((o) => listed(ams.get(o.id)[k]))) continue;
       row(label, (o) => { const v = ams.get(o.id)[k]; return listed(v) ? html`<span class="st-am ${amenityGood(k, v) ? 'yes' : 'no'}">${amenityGood(k, v) ? '✓' : '✗'} ${amenityText(k, v)}</span>` : html`<span class="faint">–</span>`; },
         (o) => (listed(ams.get(o.id)[k]) ? amenityGood(k, ams.get(o.id)[k]) : null), 'high');
     }
-    row('Room', (o) => o.room || '–');
-    row('Cancellation', (o) => [o.cancel_policy, o.cancel_by ? `by ${dateShort(o.cancel_by)}` : ''].filter(Boolean).join(' · ') || '–', (o) => scores.get(o.id).parts.find((x) => x.key === 'cancel').value, 'high');
-    row('Payment', (o) => o.pay_note || '–');
-    row('Check-in / out', (o) => (o.check_in_time || o.check_out_time ? `${o.check_in_time || '–'} / ${o.check_out_time || '–'}` : '–'));
     row('Listing', (o) => html`${safeUrl(o.link) ? html`<a href="${safeUrl(o.link)}" target="_blank" rel="noopener noreferrer">Open listing ↗</a>` : '–'}${safeUrl(o.map_url) ? html` · <a href="${safeUrl(o.map_url)}" target="_blank" rel="noopener noreferrer">Map ↗</a>` : ''}`);
+    row(html`<b>Score /100</b>`, (o) => { const t = scores.get(o.id).total; return t === null ? '–' : html`<b>${t}</b>`; }, (o) => scores.get(o.id).total, 'high');
+    for (const key of Object.keys(SCORE_WEIGHTS)) {
+      row(html`<span class="st-sub">${PART_LABEL[key]} (×${SCORE_WEIGHTS[key]})</span>`, (o) => { const v = scores.get(o.id).parts.find((x) => x.key === key).value; return v === null ? '–' : String(v); },
+        (o) => scores.get(o.id).parts.find((x) => x.key === key).value, 'high');
+    }
 
-    const best = (r) => {
-      if (!r.better) return null;
-      const vals = sel.map((o) => r.value(o)).filter((v) => v !== null && v !== undefined && Number.isFinite(v));
-      if (vals.length < 2) return null;
-      const b = r.better === 'low' ? Math.min(...vals) : Math.max(...vals);
-      if (vals.every((v) => v === b)) return null;
-      return b;
-    };
-    const edit = canEdit();
-    return html`<table class="table st-cmp">
-      <thead><tr><th scope="col"><span class="sr-only">Field</span></th>${sel.map((o) => html`<th scope="col">
-        <span class="chip ${STATUS_CHIP[o.status]}">${STATUS_LABEL[o.status]}</span>
+    const head = (o, isBase) => {
+      const by = o.status === 'chosen' ? [] : ps.byOption.get(o.id) || [];
+      const mine = ps.mine === o.id;
+      const pill = o.status === 'chosen' ? html`<span class="chip chip-ok">${o.booked ? 'Booked' : 'Picked'}</span>`
+        : o.status === 'rejected' ? html`<span class="chip chip-bad">Rejected</span>` : html`<span class="chip chip-soft">${isBase ? 'Option' : 'Alternative'}</span>`;
+      return html`<div class="st-cmp-head">
+        ${pill}
         <button type="button" class="btn-link st-cmp-name" data-cmp-open="${o.id}">${o.name}</button>
-        ${edit && o.status !== 'chosen' ? html`<button type="button" class="btn btn-sm" data-cmp-choose="${o.id}">Choose this</button>` : ''}
-      </th>`)}</tr></thead>
-      <tbody>${rows.map((r) => {
-        const b = best(r);
-        return html`<tr><th scope="row">${r.label}</th>${sel.map((o) => {
-          const v = r.value ? r.value(o) : null;
-          return html`<td class="${b !== null && v === b ? 'st-best' : ''}">${r.cell(o)}</td>`;
-        })}</tr>`;
-      })}</tbody>
-    </table>`;
+        ${!isBase && m && !editing ? (mine
+          ? html`<span class="st-cmp-mine"><span class="chip chip-accent">${icon('check')}Your pick</span><button type="button" class="btn-link small" data-cmp-undo="${o.id}">Undo pick</button></span>`
+          : o.status !== 'chosen' ? html`<button type="button" class="btn btn-sm btn-primary" data-cmp-pick="${o.id}">Pick this instead</button>` : '') : ''}
+        ${by.length ? html`<span class="st-pick-who">${by.map(personChip)}<span class="tiny muted">picked this</span></span>` : ''}
+        ${edit && o.status !== 'chosen' ? html`<button type="button" class="btn btn-sm st-cmp-choose" data-cmp-choose="${o.id}" title="Editors can choose directly">Choose</button>` : ''}
+      </div>`;
+    };
+    const waiting = stillToPick(ps, alt.id);
+    return html`
+      <p class="tiny faint st-cmp-hint">← → switch alternatives · the better value in each row is tinted green${
+        ps.needed.length && alt.status !== 'chosen' ? ` · ${alt.name} replaces ${chosen ? chosen.name : 'the empty slot'} once everyone with an account has picked it${(ps.byOption.get(alt.id) || []).length && waiting.length ? ` (waiting for ${names(waiting)})` : ''}` : ''}</p>
+      ${editing && m ? pickForm(alt, chosen, ps.mine === alt.id) : ''}
+      <div class="st-cmp-wrap">
+        <table class="table st-cmp st-cmp2">
+          <thead><tr><th scope="col"><span class="sr-only">Field</span></th><th scope="col">${head(base, true)}</th><th scope="col">${head(alt, false)}</th></tr></thead>
+          <tbody>${rows.map((r) => {
+            const b = r.better ? bestValue(sel.map((o) => r.value(o)), r.better) : null;
+            return html`<tr><th scope="row">${r.label}</th>${sel.map((o) => {
+              const v = r.value ? r.value(o) : null;
+              const win = b !== null && v === b;
+              return html`<td class="${win ? 'st-best' : ''}">${r.cell(o)}${win ? html`<span class="sr-only"> (better)</span>` : ''}</td>`;
+            })}</tr>`;
+          })}</tbody>
+        </table>
+      </div>`;
   }
-
   // ---- forms --------------------------------------------------------------------------------
   function sectionForm(s) {
     const trip = state.trip;
@@ -827,22 +1170,31 @@ export async function mount(el, ctx) {
     });
   }
 
-  // ---- hash: #section-<id> scrolls + rings, #option-<id> opens the detail -------------------
+  // ---- hash: #section-<id> scrolls + rings; #card=stays|<name> (or #option-<id>) opens the detail (AC-ST-14) ----
   function followHash() {
-    const h = decodeURIComponent(location.hash || '');
-    let m = /^#section-([A-Za-z0-9_-]+)$/.exec(h);
-    if (m) { goTo(m[1]); return; }
-    m = /^#(?:option-|card=stays\|)([A-Za-z0-9_-]+)$/.exec(h);
-    if (m && findOption(m[1])) openDetail(m[1]);
+    const h = parseStaysHash(location.hash);
+    if (!h) return;
+    if (h.kind === 'section') { goTo(h.key); return; }
+    const f = findByCardKey(sections, h.key);
+    if (f) openDetail(f.option.id);
   }
+  const onHash = () => { if (alive) followHash(); };
+  const onMq = () => { const next = !!(mq && mq.matches); if (next !== phone) { phone = next; draw(); } };
 
   await load();
   draw();
   const hashTimer = setTimeout(followHash, 120); // after the router's scrollTo(0, 0)
+  window.addEventListener('hashchange', onHash);
+  if (mq) mq.addEventListener('change', onMq);
 
   return {
-    refresh: async () => { await load(); draw(); },
-    unmount() { alive = false; clearTimeout(hashTimer); },
+    refresh: async () => { await load(); draw(); if (cmpOpen) cmpOpen.redraw(false); },
+    unmount() {
+      alive = false;
+      clearTimeout(hashTimer);
+      window.removeEventListener('hashchange', onHash);
+      if (mq) mq.removeEventListener('change', onMq);
+    },
   };
 }
 

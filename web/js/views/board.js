@@ -1,18 +1,26 @@
-// Board page: one spreadsheet of every item of every day (merged Date / Stay / City cells, done ticks,
+// Board page: one spreadsheet of every item of every day (merged Date / Flight / Stay / City cells, done ticks,
 // review state, prices) with Type / Show / To action / Price / Core-and-costed filters and a money footer.
+// Flight and Stay columns start collapsed on every load (AC-BO-9; not persisted). Desktop rows have a hover card with
+// everyone's review (AC-BO-12). Whole-board feedback = comment only (AC-BO-17, PUT /feedback/trip/board).
 // Phone (< 760 px): money summary card + per-day lists. Rows open the shared item modal (#card=<id>).
 import { html, render, md, safeUrl } from '../core/html.js';
-import { api } from '../core/api.js';
-import { state, canEdit, syncNow, tripPath } from '../core/store.js';
-import { icon, toast, emptyState } from '../core/ui.js';
-import { money, dateLong, dateShort, dayName, plural } from '../core/format.js';
+import { api, isQueued, outbox } from '../core/api.js';
+import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
+import { icon, toast, emptyState, openModal } from '../core/ui.js';
+import { money, glance, dateLong, dateShort, dayName, plural, todayISO } from '../core/format.js';
 import {
   KINDS, KIND_LABEL, BD_TYPE_LABEL, svgIcon, kindIcon, typeTile, buildModel, matches, filterCounts, filterBar, wireFilters,
   filtersActive, filterSummary, emptyFilters, reviewTally, tallyHtml, reviewMarks, chipsFor, priceHtml, timeHtml, itemTitle,
-  bdKey, bdLabel, openItemModal, hashItemId, loadPref, savePref,
+  bdKey, bdLabel, openItemModal, hashItemId, loadPref, savePref, loadVersions, reviewLines, reviewLinesHtml, reviewWhen,
+  addressedIn, tierText, homeTime, utcLabel,
 } from '../components/item-modal.js';
+import { buildJourneys, journeyOfRows, flightKeys, includedLegs } from '../shared/journeys.js';
+import { stayForNight, stayRuns, staysTotal } from '../shared/nights.js';
+
+export { stayForNight } from '../shared/nights.js';
 
 const PHONE = '(max-width: 759px)';
+const HOVER = '(hover: hover) and (pointer: fine)';
 
 // ---------------------------------------------------------------- pure helpers (unit-tested)
 /** Core = core flag, flight, priced or paid. */
@@ -24,14 +32,16 @@ export const inCoreScope = (it, st) => !it.parent_id && isCore(it) && !(st && (s
 /**
  * Money total of the items, using the same rule as server/domain/summary.js: Σ price_pp of counted items
  * (agreed state in / kept / picked alternative). `kinds` limits it to some item kinds (Type filter).
+ * With `cur` = 'VND' every row is rounded up to 5,000 before summing (AC-FR-24: the reference sums ceil5000 per row,
+ * so a footer / day total equals the sum of the figures shown on the rows).
  */
-export function itemsTotal(items, plan, kinds = null) {
+export function itemsTotal(items, plan, kinds = null, cur = null) {
   let t = 0;
   for (const it of items) {
     if (kinds && !kinds.includes(it.kind)) continue;
     const st = plan.get(it.id);
     const counted = st ? st.counted : !it.parent_id;
-    if (counted && it.price_pp !== null && it.price_pp !== undefined) t += Number(it.price_pp) || 0;
+    if (counted && it.price_pp !== null && it.price_pp !== undefined) t += glance(Number(it.price_pp) || 0, cur);
   }
   return Math.round(t);
 }
@@ -46,41 +56,88 @@ export function mergeRuns(keys) {
   return spans;
 }
 
-/** The chosen stay for the night of `date` (check_in ≤ date < check_out), or null. */
-export function stayForNight(sections, date) {
-  for (const s of sections || []) {
-    if (!s.check_in || !s.check_out || !(s.check_in <= date && date < s.check_out)) continue;
-    const o = (s.options || []).find((x) => x.status === 'chosen');
-    if (o) return { key: o.id, name: o.name, city: s.city, flag: s.flag, section: s.id, booked: !!o.booked };
+/** Whole-journey price per person: Σ of the legs, each rounded up to 5,000 in VND (the figures shown per leg). */
+export const journeyTotal = (j, cur = null) => (j.total === null ? null : j.legs.reduce((a, l) => a + (l.price ? glance(l.price, cur) : 0), 0));
+
+/**
+ * Footer money (AC-BO-2/3/7): Show / Core / Price never change it. Unfiltered = the header total (one rule, incl. stays,
+ * preparation and purchases); Type = that type's rows + stays; a breakdown column = that column of the breakdown.
+ */
+export function footerMoney({ items, plan, type = '', bd = null, summary = null, sections = null, pax = 1, label = (k) => k, cur = null }) {
+  const stays = staysTotal(sections, pax, cur);
+  if (type) return { total: Math.round(itemsTotal(items, plan, [type], cur) + stays), scope: `planned, ${label(type)} rows of every day${sections ? ' (incl. stays)' : ''}` };
+  if (bd && bd.key !== null && bd.key !== undefined) {
+    const col = summary && summary.breakdown && (summary.breakdown[bd.view] || []).find((c) => c.key === bd.key);
+    return { total: col ? col.planned : 0, scope: `planned, ${bd.label || bd.key} column of the breakdown` };
   }
-  return null;
+  if (summary) return { total: summary.total_pp, scope: 'planned, whole trip (incl. stays, preparation and purchases)' };
+  return { total: Math.round(itemsTotal(items, plan, null, cur) + stays), scope: `planned, whole trip${sections ? ' (incl. stays)' : ''}` };
 }
+
+const isPast = (trip) => !!(trip && ((trip.end_date && trip.end_date < todayISO()) || trip.archived_at));
 
 // ---------------------------------------------------------------- view
 export async function mount(el) {
   const tripId = state.trip.id;
   const FKEY = `tp-board-filters-${tripId}`;
   const S = {
-    days: [], feedback: [], sections: null, model: null,
+    days: [], feedback: [], boardFb: [], sections: null, model: null, runs: [], journeys: [], jById: new Map(), jOf: new Map(), incl: new Set(), hotelNights: new Set(),
     f: { ...emptyFilters(), ...loadPref(FKEY, {}), bd: null },
     type: '',
     scope: loadPref('tp-board-scope', 'all'),
+    cols: { flight: false, stay: false }, // AC-BO-9: both start collapsed on every load; toggling is not saved
     phone: window.matchMedia(PHONE).matches,
     modal: null,
   };
 
   async function load() {
-    const [tl, fb, stays] = await Promise.all([
+    const [tl, fb, tfb, stays] = await Promise.all([
       api.get(tripPath('/timeline')),
       api.get(tripPath('/feedback?type=item')),
+      api.get(tripPath('/feedback?type=trip')).catch(() => ({ feedback: [] })),
       api.get(tripPath('/stays')).catch(() => null), // the Stays module may be absent → hide the column
     ]);
     S.days = tl.days;
     S.feedback = fb.feedback;
+    S.boardFb = (tfb.feedback || []).filter((r) => r.target_type === 'trip' && r.target_id === 'board');
     S.sections = stays && Array.isArray(stays.sections) ? stays.sections : null;
     S.model = buildModel(S.days, S.feedback);
+    overlayPendingTicks(S.model);
+    S.runs = stayRuns(S.sections, state.view.trip.pax);
+    computeJourneys();
+  }
+
+  /** Ticks saved offline (outbox, kind 'item-done') win over the server copy until they are sent (AC-BO-14). */
+  function overlayPendingTicks(m) {
+    let pending = [];
+    try { pending = outbox.pending ? outbox.pending(tripId, 'item-done') : []; } catch { pending = []; }
+    for (const e of pending) {
+      const it = m.byId.get(e.meta.itemId);
+      if (it) Object.assign(it, { done: !!e.meta.done, done_set: true, pending: true });
+    }
+  }
+
+  function computeJourneys() {
+    const m = S.model;
+    S.hotelNights = new Set();
+    for (const d of S.days) if (d.items.some((it) => it.kind === 'hotel' && !it.parent_id && m.plan.get(it.id)?.counted)) S.hotelNights.add(d.date);
+    const seq = [];
+    const ids = [];
+    for (const d of S.days) {
+      ids.push(`day:${d.id}`);
+      for (const it of m.ordered.get(d.id)) {
+        seq.push({ item: it, date: d.date });
+        ids.push(it.id);
+        for (const a of m.altsOf.get(it.id) || []) ids.push(a.id);
+      }
+    }
+    S.journeys = buildJourneys(seq, { stayNight: (date) => S.hotelNights.has(date) || !!stayForNight(S.sections, date) });
+    S.jById = new Map(S.journeys.map((j) => [j.id, j]));
+    S.incl = includedLegs(S.journeys);
+    S.jOf = journeyOfRows(ids, S.journeys, (id) => { const x = m.byId.get(id); return x ? x.parent_id : null; });
   }
   const saveFilters = () => savePref(FKEY, { show: S.f.show, act: S.f.act, tiers: S.f.tiers });
+  const past = () => isPast(state.view.trip);
 
   /** Rows in scope (before Show / To action / Price): type + scope. */
   const scoped = () => {
@@ -90,12 +147,15 @@ export async function mount(el) {
   const visible = (it) => matches(S.model, it, S.f);
 
   function draw() {
+    hideHover();
     const m = S.model;
     const prevFocus = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.card : null;
     const typeCount = {};
     for (const it of m.items) if (S.scope === 'all' || inCoreScope(it, m.plan.get(it.id))) typeCount[it.kind] = (typeCount[it.kind] || 0) + 1;
     const inScope = scoped();
     const counts = filterCounts(m, inScope, S.f);
+    const hasFlight = S.journeys.length > 0;
+    const hasStay = !!S.sections;
 
     render(el, html`<div class="page bo-page ${S.phone ? 'is-phone' : ''}">
       <div class="tools"><div class="toolbar">
@@ -109,8 +169,11 @@ export async function mount(el) {
           <button type="button" data-scope="all" aria-pressed="${S.scope === 'all'}">All rows</button>
         </div>
         ${filterBar(S.f, counts)}
+        ${S.phone ? '' : html`<span class="grow"></span>${hasFlight || hasStay ? html`<div class="tb-group bo-display" role="group" aria-label="Columns"><span class="toolbar-label">Columns</span>
+          <div class="seg">${hasFlight ? html`<button type="button" data-col="flight" aria-pressed="${S.cols.flight}" title="Expand or collapse the Flight column">${svgIcon('flight')}Flight</button>` : ''}${hasStay ? html`<button type="button" data-col="stay" aria-pressed="${S.cols.stay}" title="Expand or collapse the Stay column">${icon('bed')}Stay</button>` : ''}</div></div>` : ''}
+          <button type="button" class="icon-btn bo-keysbtn" data-keys aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>`}
       </div>
-      <div class="tl-legend small">${tallyHtml(reviewTally(m))}<span class="legend-item"><span class="chip chip-strict">${icon('clock')}Fixed time</span></span><span class="legend-item"><span class="chip chip-strict">${svgIcon('bolt')}Action</span></span></div>
+      <div class="tl-legend small">${tallyHtml(reviewTally(m))}<span class="legend-item"><span class="chip chip-strict">${icon('clock')}Fixed time</span></span><span class="legend-item"><span class="chip chip-strict">${svgIcon('bolt')}Action</span></span><span class="legend-item"><span class="booked-disc">${icon('check')}</span>Booked (counts as done)</span></div>
       </div>
       ${S.f.bd && S.f.bd.key !== null ? html`<p class="tl-note">${icon('info')}Showing <b>${bdLabel(S.f.bd)}</b> only · <button type="button" class="btn-link" data-clear-bd>clear</button></p>` : ''}
       ${!S.days.length ? emptyState('Nothing on the board yet', 'The board lists every item of every day. Create the days on the Timeline first.', html`<a class="btn btn-primary" href="/app/t/${tripId}/timeline">Open the Timeline</a>`)
@@ -144,9 +207,18 @@ export async function mount(el) {
       else if (!active) rows.push({ day: d, it: null, hidden: hiddenHere });
     }
     const showStay = !!S.sections;
+    const showFlight = S.journeys.length > 0;
+    const lastDay = S.days[S.days.length - 1];
+    const air = new Set((state.summary && state.summary.nights && state.summary.nights.air) || []);
     const dateSpans = mergeRuns(rows.map((r) => r.day.id));
-    const stayKeys = rows.map((r) => { const s = showStay ? stayForNight(S.sections, r.day.date) : null; return s ? s.key : `none-${r.day.id === S.days[S.days.length - 1].id ? 'last' : 'gap'}`; });
+    const stayKeys = rows.map((r) => {
+      const s = showStay ? stayForNight(S.sections, r.day.date) : null;
+      if (s) return s.key;
+      return r.day.id === lastDay.id ? 'none-last' : air.has(r.day.date) ? 'none-air' : 'none-gap';
+    });
     const staySpans = mergeRuns(stayKeys);
+    const fKeys = flightKeys(rows.map((r) => ({ id: r.it ? r.it.id : `day:${r.day.id}`, dayId: r.day.id })), S.jOf);
+    const flightSpans = mergeRuns(fKeys);
     const cityOf = (r) => (r.it ? r.it.city || r.day.city || '' : r.day.city || '');
     const citySpans = mergeRuns(rows.map(cityOf));
     const n = S.days.length;
@@ -154,21 +226,29 @@ export async function mount(el) {
     const total = inScope.length;
     const doneN = rows.filter((r) => r.it && r.it.done).length;
     const unpriced = rows.filter((r) => r.it && !r.it.parent_id && r.it.price_pp === null && r.it.paid_amount === null).length;
-    const kinds = S.type ? [S.type] : null;
-    const money$ = itemsTotal(m.items.filter((it) => !S.f.bd || S.f.bd.view !== 'type' || bdKey(m, it, 'type') === S.f.bd.key), m.plan, kinds);
+    const foot = footerMoney({
+      items: m.items, plan: m.plan, type: S.type, summary: state.summary, sections: S.sections, pax: state.view.trip.pax,
+      bd: S.f.bd && S.f.bd.key !== null ? { ...S.f.bd, label: bdLabel(S.f.bd) } : null, label: (k) => KIND_LABEL[k] || k, cur: m.base,
+    });
     const editor = canEdit();
     const base = m.base;
-    const s = state.summary;
+    const colsBefore = 6 + (showFlight ? 1 : 0) + (showStay ? 1 : 0);
+    const fbN = S.boardFb.filter((r) => r.note).length;
 
     if (!rows.length) {
       return emptyState(`No rows for ${[S.type ? KIND_LABEL[S.type] : '', filterSummary(S.f)].filter(Boolean).join(' · ') || 'this view'}`, `${plural(m.items.length, 'row')} under All rows.`, html`<button type="button" class="btn" data-show-all>Show all</button>`);
     }
+    const colHead = (key, label, ic) => {
+      const open = S.cols[key];
+      return html`<th class="c-${key} ${open ? '' : 'is-collapsed'}" scope="col"><button type="button" class="bo-colbtn" data-col="${key}" aria-expanded="${open}" title="${open ? 'Collapse' : 'Expand'} the ${label} column">${ic}${open ? html`<span>${label}</span>` : ''}<span class="bo-colarrow" aria-hidden="true">${open ? '⇤' : '⇥'}</span></button></th>`;
+    };
     return html`<div class="bo-card">
       <div class="bo-scroll" tabindex="-1">
       <table class="bo-sheet">
         <thead><tr>
-          <th class="c-date" scope="col">Date</th>
-          ${showStay ? html`<th class="c-stay" scope="col">${icon('bed')} Stay</th>` : ''}
+          <th class="c-date" scope="col"><span class="bo-datehead">Date${past() ? '' : html`<button type="button" class="bo-fbpill" data-board-fb title="Feedback on the whole board (comment only)">${icon('edit')}Feedback${fbN ? html`<span class="n">${fbN}</span>` : ''}</button>`}</span></th>
+          ${showFlight ? colHead('flight', 'Flight', svgIcon('flight')) : ''}
+          ${showStay ? colHead('stay', 'Stay', icon('bed')) : ''}
           <th class="c-done" scope="col"><span title="Done">✓</span></th>
           <th class="c-time" scope="col">Time</th>
           <th class="c-type" scope="col">Type</th>
@@ -181,43 +261,71 @@ export async function mount(el) {
         <tbody>${rows.map((r, i) => {
           const d = r.day;
           const dateCell = dateSpans[i] ? html`<th class="c-date" scope="rowgroup" rowspan="${dateSpans[i]}"><span class="bo-wd">${dayName(d.date)}</span><b>${dateLong(d.date)}</b><span class="tiny faint">day ${d.index + 1} of ${n}</span></th>` : '';
+          const flightCell = showFlight && flightSpans[i] ? flightCellHtml(S.jById.get(fKeys[i]), flightSpans[i]) : '';
           const stayCell = showStay && staySpans[i] ? stayCellHtml(stayForNight(S.sections, d.date), staySpans[i], stayKeys[i]) : '';
           const cityCell = citySpans[i] ? html`<td class="c-city" rowspan="${citySpans[i]}">${cityOf(r) ? html`<span class="bo-city">${d.flag ? html`<span class="flag">${d.flag}</span> ` : ''}<b>${cityOf(r)}</b></span>` : ''}</td>` : '';
           if (!r.it) {
-            return html`<tr class="bo-row bo-empty" data-dayrow="${d.id}">${dateCell}${stayCell}<td class="c-done"></td><td colspan="3" class="small faint">${r.hidden ? html`${plural(r.hidden, 'row')} hidden · <button type="button" class="btn-link" data-scope="all">All rows</button> shows them` : 'Nothing planned.'}</td>${cityCell}<td></td><td></td><td></td></tr>`;
+            return html`<tr class="bo-row bo-empty" data-dayrow="${d.id}">${dateCell}${flightCell}${stayCell}<td class="c-done"></td><td colspan="3" class="small faint">${r.hidden ? html`${plural(r.hidden, 'free row')} hidden · <button type="button" class="btn-link" data-scope="all">All rows</button> shows them` : 'Nothing planned.'}</td>${cityCell}<td></td><td></td><td></td></tr>`;
           }
           const it = r.it;
           const st = m.plan.get(it.id);
           const map = safeUrl(it.map_url);
           const brief = it.brief || (it.note || '').split('\n')[0];
           return html`<tr class="bo-row t-${it.kind} ${it.parent_id ? 'is-alt' : ''} ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''} ${st.state === 'removed' || st.state === 'swapped' ? 'is-out' : ''} ${st.toDecide ? 'is-decide' : ''} ${it.done ? 'is-done' : ''}" data-card="${it.id}" tabindex="0">
-            ${dateCell}${stayCell}
-            <td class="c-done"><input type="checkbox" data-done="${it.id}" ${it.done ? 'checked' : ''} ${editor ? '' : 'disabled'} aria-label="Done: ${itemTitle(it)}"></td>
+            ${dateCell}${flightCell}${stayCell}
+            <td class="c-done ${it.pending ? 'is-pending' : ''}"><input type="checkbox" data-done="${it.id}" ${it.done ? 'checked' : ''} ${editor && !past() ? '' : 'disabled'} aria-label="Done: ${itemTitle(it)}" title="${it.pending ? 'Waiting in this browser: sent when the connection is back' : st.booked && !it.done_set ? 'Booked: counts as done until someone unticks it' : it.done ? 'Done' : 'Not done'}"></td>
             <td class="c-time">${timeHtml(it, d)}${it.duration ? html`<span class="tiny faint">${it.duration}</span>` : ''}</td>
             <td class="c-type"><span class="bo-kind t-${it.kind}">${kindIcon(it.kind)}${KIND_LABEL[it.kind]}</span></td>
-            <td class="c-item"><div class="bo-item">${it.parent_id ? html`<span class="bo-alt-mark" aria-label="Alternative">↳</span>` : ''}${reviewMarks(m, it)}
+            <td class="c-item"><div class="bo-item">${it.parent_id ? html`<span class="bo-alt-mark" aria-label="Alternative">↳</span>` : ''}${st.booked ? html`<span class="booked-disc" title="Booked: no review needed">${icon('check')}</span>` : reviewMarks(m, it)}
               <b class="bo-title">${md(itemTitle(it))}</b>${it.is_action ? html`<span class="chip chip-strict chip-xs">${svgIcon('bolt')}Action</span>` : ''}${map ? html`<a class="bo-map" href="${map}" target="_blank" rel="noopener noreferrer" title="Open map" aria-label="Open map">↗</a>` : ''}</div>
               ${it.location || it.sub ? html`<div class="tiny muted ellipsis bo-sub">${[it.location, it.sub].filter(Boolean).join(' · ')}</div>` : ''}</td>
             ${cityCell}
-            <td class="c-price num">${priceHtml(m, it)}</td>
-            <td class="c-note"><span class="ellipsis bo-note" title="${brief}">${st.toDecide ? svgIcon('hourglass') : ''}${brief}</span></td>
+            <td class="c-price num">${priceHtml(m, it, { included: S.incl.has(it.id) })}</td>
+            <td class="c-note"><span class="ellipsis bo-note">${st.toDecide ? svgIcon('hourglass') : ''}${brief}</span></td>
             <td class="c-status">${chipsFor(m, it)}</td>
           </tr>`;
         })}</tbody>
+        <tfoot><tr>
+          <td class="bo-foot-text" colspan="${colsBefore}">${shownItems} of ${plural(total, 'row')} shown${freeHidden ? ` (${plural(freeHidden, 'free row')} hidden)` : ''} · ${doneN} done · ${unpriced} not yet priced · <span class="bo-scope">${foot.scope}</span>${active ? html` · <button type="button" class="btn-link" data-show-all>Show all</button>` : ''}</td>
+          <td class="c-price num bo-foot-total"><b>${money(foot.total, base, { glance: true })}</b><span class="tiny muted">per person</span></td>
+          <td colspan="2"></td>
+        </tr></tfoot>
       </table>
-      </div>
-      <div class="bo-foot">
-        <span>${shownItems} of ${plural(total, 'row')} shown${freeHidden ? ` (${plural(freeHidden, 'row')} hidden by Core & costed)` : ''} · ${doneN} done · ${unpriced} not yet priced${active ? html` · <button type="button" class="btn-link" data-show-all>Show all</button>` : ''}</span>
-        <span class="grow"></span>
-        <span class="bo-total"><span class="small muted">${S.type ? `${KIND_LABEL[S.type]} items, whole trip` : S.f.bd && S.f.bd.view === 'type' ? `${BD_TYPE_LABEL[S.f.bd.key] || S.f.bd.key} items, whole trip` : 'Timeline items, whole trip'} · per person</span> <b>${money(money$, base)}</b></span>
-        ${!S.type && s ? html`<span class="bo-total small muted">Whole trip incl. stays, checklist &amp; purchases <b>${money(s.total_pp, base)}</b></span>` : ''}
       </div>
     </div>`;
   }
 
+  function flightCellHtml(j, span) {
+    const open = S.cols.flight;
+    if (!j) return html`<td class="c-flight ${open ? '' : 'is-collapsed'} is-empty" rowspan="${span}"><span class="bo-none" title="No flight">–</span></td>`;
+    const chain = j.chain.join(' → ') || j.legs.map((l) => l.code).filter(Boolean).join(' · ');
+    if (!open) {
+      return html`<td class="c-flight is-collapsed ${j.booked ? 'is-booked' : ''}" rowspan="${span}"><button type="button" class="bo-jcell" data-journey="${j.id}" title="${j.label}${j.booked ? ' · booked' : ''} — open the journey">
+        <span class="bo-vert">${svgIcon('flight')}<span>${j.airlines.length ? `${j.airlines.join(' / ')} / ` : ''}${j.chain.join(' – ')}</span></span></button></td>`;
+    }
+    return html`<td class="c-flight ${j.booked ? 'is-booked' : ''}" rowspan="${span}"><button type="button" class="bo-jcell" data-journey="${j.id}" title="Open the journey">
+      <b class="bo-chain">${chain}</b>
+      ${j.airlines.length ? html`<span class="tiny muted">${j.airlines.join(' / ')}</span>` : ''}
+      <ul class="bo-legs">${j.legs.map((l) => html`<li>${[l.code || 'Leg', `${dateShort(l.date)}`, l.time, l.duration].filter(Boolean).join(' · ')}</li>`)}</ul>
+      <span class="bo-jprice">${j.total !== null ? html`<b>${money(journeyTotal(j, S.model.base), S.model.base)}</b>` : html`<span class="pr-none">?</span>`}${j.booked ? html`<span class="chip chip-ok chip-xs">${icon('check')}booked</span>` : ''}</span>
+    </button></td>`;
+  }
+
   function stayCellHtml(stay, span, key) {
-    if (!stay) return html`<td class="c-stay ${key.endsWith('gap') ? 'no-bed' : ''}" rowspan="${span}">${key.endsWith('gap') ? html`<span class="tiny">No stay picked</span>` : ''}</td>`;
-    return html`<td class="c-stay has-stay" rowspan="${span}"><a href="/app/t/${tripId}/stays#section-${stay.section}" class="bo-stay"><b>${stay.name}</b><span class="tiny muted">${stay.flag ? `${stay.flag} ` : ''}${stay.city}</span>${stay.booked ? html`<span class="chip chip-ok chip-xs">Booked</span>` : ''}</a></td>`;
+    const open = S.cols.stay;
+    if (!stay) {
+      const kind = key.endsWith('gap') ? 'no-bed' : key.endsWith('air') ? 'in-air' : 'is-last';
+      const text = kind === 'no-bed' ? 'No stay picked' : kind === 'in-air' ? 'in transit' : '';
+      return html`<td class="c-stay ${open ? '' : 'is-collapsed'} ${kind}" rowspan="${span}">${text ? (open ? html`<span class="tiny">${text}</span>` : html`<span class="bo-vert tiny">${text}</span>`) : ''}</td>`;
+    }
+    if (!open) {
+      return html`<td class="c-stay is-collapsed has-stay" rowspan="${span}"><button type="button" class="bo-scell" data-stay="${stay.key}" title="${stay.name}${stay.booked ? ' · booked' : ''} — open the stay"><span class="bo-vert">${icon('bed')}<span>${stay.name}</span></span></button></td>`;
+    }
+    const run = S.runs.find((x) => x.key === stay.key);
+    return html`<td class="c-stay has-stay" rowspan="${span}"><button type="button" class="bo-scell bo-stay" data-stay="${stay.key}" title="Open the stay">
+      <b>${stay.name}</b><span class="tiny muted">${stay.flag ? `${stay.flag} ` : ''}${stay.city}</span>
+      ${run ? html`<span class="tiny muted">${plural(run.nights, 'night')}${run.option.room ? ` · ${run.option.room}` : ''}</span>${run.totalPP !== null ? html`<b class="small">${money(run.totalPP, S.model.base, { glance: true })}</b>` : ''}` : ''}
+      ${stay.booked ? html`<span class="chip chip-ok chip-xs">Booked</span>` : ''}</button></td>`;
   }
 
   // ---- phone -------------------------------------------------------------------------
@@ -228,37 +336,244 @@ export async function mount(el) {
     const inScopeSet = new Set(inScope.map((it) => it.id));
     const cols = s ? s.breakdown.type.filter((c) => c.planned > 0) : [];
     const sum = cols.reduce((a, c) => a + c.planned, 0) || 1;
+    const fbN = S.boardFb.filter((r) => r.note).length;
+    const fbRow = past() ? '' : html`<button type="button" class="bo-fbrow" data-board-fb>${icon('edit')}<span>Feedback on the whole board${fbN ? html` <span class="n">${fbN}</span>` : ''}</span><span class="bo-chev" aria-hidden="true">›</span></button>`;
     return html`
       ${s ? html`<section class="bo-money card">
-        <div class="bo-money-top"><div><span class="eyebrow">Planned per person</span><b class="bo-money-big">${money(s.total_pp, base)}</b></div>
+        <div class="bo-money-top"><div><span class="eyebrow">Planned per person</span><b class="bo-money-big">${money(s.total_pp, base, { glance: true })}</b></div>
           <div class="bo-money-sub"><span><span class="eyebrow">Paid</span><b>${money(s.paid_pp, base)}</b></span><span><span class="eyebrow">Remaining</span><b class="warn">${money(s.remaining_pp, base)}</b></span></div></div>
         ${cols.length ? html`<div class="bo-bar" role="img" aria-label="Planned per person by type">${cols.map((c) => html`<span class="bo-bar-seg bt-${c.key}" style="flex-grow:${Math.max(1, Math.round((c.planned / sum) * 1000))}"></span>`)}</div>
-          <ul class="bo-bar-legend">${cols.map((c) => html`<li><span class="bo-sw bt-${c.key}"></span>${BD_TYPE_LABEL[c.key] || c.key}<b>${money(c.planned, base)}</b></li>`)}</ul>` : html`<p class="small muted">Nothing priced yet.</p>`}
-      </section>` : ''}
+          <ul class="bo-bar-legend">${cols.map((c) => html`<li><span class="bo-sw bt-${c.key}"></span>${BD_TYPE_LABEL[c.key] || c.key}<b>${money(c.planned, base, { glance: true })}</b></li>`)}</ul>` : html`<p class="small muted">Nothing priced yet.</p>`}
+        ${fbRow}
+      </section>` : fbRow}
       ${S.days.map((d) => {
         const list = [];
         for (const it of m.ordered.get(d.id)) for (const x of [it, ...(m.altsOf.get(it.id) || [])]) if (inScopeSet.has(x.id) && visible(x)) list.push(x);
         if (!list.length && (filtersActive(S.f) || S.type)) return '';
-        const dayTotal = itemsTotal(d.items, m.plan);
+        const dayTotal = itemsTotal(d.items, m.plan, null, base);
         return html`<section class="bo-pday" data-day="${d.id}">
-          <header class="bo-phead"><b>${dayName(d.date)} ${dateShort(d.date)}</b>${d.city ? html` · ${d.flag ? `${d.flag} ` : ''}${d.city}` : ''} · ${plural(list.length, 'row')}<span class="grow"></span>${dayTotal ? html`<b>${money(dayTotal, base)}</b>` : ''}</header>
+          <header class="bo-phead"><b>${dayName(d.date)} ${dateShort(d.date)}</b>${d.city ? html` · ${d.flag ? `${d.flag} ` : ''}${d.city}` : ''} · ${plural(list.length, 'row')}<span class="grow"></span>${dayTotal ? html`<b>${money(dayTotal, base, { glance: true })}</b>` : ''}</header>
           ${list.length ? html`<ul class="bo-plist">${list.map((it) => {
             const st = m.plan.get(it.id);
             return html`<li class="bo-prow ${it.parent_id ? 'is-alt' : ''} ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''}" data-card="${it.id}" tabindex="0" role="button">
               <span class="bo-ptile">${typeTile(it.kind)}${st.booked ? html`<span class="booked-disc">${icon('check')}</span>` : ''}</span>
               <span class="bo-pmain"><b>${it.is_action ? html`<span class="chip chip-strict chip-xs">${svgIcon('bolt')}</span> ` : ''}${md(itemTitle(it))}</b>
                 <span class="tiny muted ellipsis">${[it.time_start, it.duration, it.location || it.city].filter(Boolean).join(' · ')}</span>
-                <span class="bo-ptags">${it.done ? html`<span class="chip chip-ok chip-xs">Done</span>` : ''}${reviewMarks(m, it)}${chipsFor(m, it)}</span></span>
-              ${priceHtml(m, it)}<span class="bo-chev" aria-hidden="true">›</span>
+                <span class="bo-ptags">${it.done ? html`<span class="chip chip-ok chip-xs">Done</span>` : ''}${it.pending ? html`<span class="chip chip-warn chip-xs" title="Saved in this browser only">${icon('clock')}Waiting</span>` : ''}${st.booked ? '' : reviewMarks(m, it)}${chipsFor(m, it)}</span></span>
+              ${priceHtml(m, it, { included: S.incl.has(it.id) })}<span class="bo-chev" aria-hidden="true">›</span>
             </li>`;
           })}</ul>` : html`<p class="small faint bo-pnone">Nothing planned.</p>`}
         </section>`;
       })}`;
   }
 
+  // ---- hover card (desktop, AC-BO-12) ---------------------------------------------------
+  const hoverEl = document.createElement('div');
+  hoverEl.className = 'bo-hover';
+  hoverEl.setAttribute('role', 'tooltip');
+  hoverEl.hidden = true;
+  document.body.append(hoverEl);
+  let hoverT = null;
+  function hideHover() { clearTimeout(hoverT); hoverT = null; hoverEl.hidden = true; }
+  function scheduleHover(row, x) {
+    clearTimeout(hoverT);
+    if (S.phone || !window.matchMedia(HOVER).matches || document.querySelector('dialog[open]')) return;
+    hoverT = setTimeout(() => showHover(row, x), 380);
+  }
+  function showHover(row, x) {
+    const m = S.model;
+    const it = m.byId.get(row.dataset.card);
+    if (!it || !row.isConnected) return;
+    const d = m.dayOf.get(it.id);
+    const st = m.plan.get(it.id);
+    const tier = m.facets.get(it.id).tier;
+    const ht = homeTime(it.time_start, d.tz_offset);
+    const local = it.est_amount !== null && it.est_amount !== undefined && it.est_currency && it.est_currency !== m.base ? money(it.est_amount, it.est_currency) : '';
+    const priceText = S.incl.has(it.id) && !it.price_pp && !it.paid_amount ? 'Included in the first leg' : it.price_pp === 0 ? 'Free' : it.price_pp === null || it.price_pp === undefined ? (it.paid_amount ? money(it.paid_amount, m.base) : 'Not priced yet') : money(it.price_pp, m.base, { glance: true });
+    const brief = it.brief || (it.note || '').split('\n')[0];
+    render(hoverEl, html`
+      <div class="bo-hc-head"><span class="bo-kind t-${it.kind}">${kindIcon(it.kind)}${KIND_LABEL[it.kind]}</span>${tier ? html`<span class="tier-tag">${tierText(tier)}</span>` : ''}${st.booked ? html`<span class="chip chip-ok chip-xs">${icon('check')}Booked</span>` : ''}${st.toDecide ? html`<span class="decide-tag">To decide</span>` : ''}</div>
+      <b class="bo-hc-title">${md(it.title)}</b>
+      <dl class="bo-hc-facts">
+        ${it.time_start ? html`<div><dt>Time</dt><dd>${it.time_start}${ht ? html` local${d.tz_offset !== null && d.tz_offset !== undefined ? ` (${utcLabel(d.tz_offset)})` : ''} · <span class="muted">${ht} your time</span>` : ''}</dd></div>` : ''}
+        ${it.duration ? html`<div><dt>Duration</dt><dd>${it.duration}</dd></div>` : ''}
+        ${it.city || d.city ? html`<div><dt>City</dt><dd>${d.flag ? `${d.flag} ` : ''}${it.city || d.city}</dd></div>` : ''}
+        <div><dt>Price</dt><dd><b>${priceText}</b>${local ? html` <span class="muted">(${local})</span>` : ''}${it.est_placeholder ? html` <span class="est-tag">Estimate</span>` : ''}${it.price_pp ? html` <span class="muted">per person</span>` : ''}</dd></div>
+      </dl>
+      ${brief ? html`<p class="bo-hc-brief">${md(brief)}</p>` : ''}
+      ${m.reviewers.length > 1 && !st.booked ? html`<div class="bo-hc-reviews">${reviewLinesHtml(reviewLines(m, it))}</div>` : ''}
+      <p class="tiny faint bo-hc-foot">Click for details</p>`);
+    hoverEl.hidden = false;
+    const r = row.getBoundingClientRect();
+    const w = hoverEl.offsetWidth;
+    const h = hoverEl.offsetHeight;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, x - 40));
+    const below = r.bottom + 6;
+    const top = below + h > window.innerHeight - 8 && r.top - h - 6 > 8 ? r.top - h - 6 : Math.min(below, window.innerHeight - h - 8);
+    hoverEl.style.left = `${Math.round(left)}px`;
+    hoverEl.style.top = `${Math.round(Math.max(8, top))}px`;
+  }
+
+  // ---- whole-board feedback (AC-BO-17) ----------------------------------------------------
+  function boardFeedback() {
+    hideHover();
+    const me = state.view.me;
+    const fbList = () => html`${S.boardFb.filter((r) => r.note).length ? html`<ul class="bo-fb-list">${S.boardFb.filter((r) => r.note).map((r) => html`<li class="pc-${personColor(r.person_id)}">
+        <div class="small"><span class="person">${personName(r.person_id)}</span>${me && r.person_id === me.person_id ? html` <span class="faint">(you)</span>` : ''} · <span class="faint">${reviewWhen(r.updated_at)}</span>${r.addressed_at ? html` · <span class="chip chip-accent chip-xs">Addressed in ${addressedIn(r.addressed_at)}</span>` : ''}</div>
+        <p class="review-note-text">${r.note}</p></li>`)}</ul>` : html`<p class="small faint">No comments on the whole board yet.</p>`}`;
+    const mine = () => (me ? S.boardFb.find((r) => r.person_id === me.person_id) : null);
+    openModal({
+      title: 'Feedback on the whole board',
+      className: 'bo-fb-modal',
+      body: html`<div class="bo-fb">
+        <p class="small muted">A comment for the planners about the plan as a whole (pace, order of the days, budget). There is no Confirm or Reject here: review single rows from their card.</p>
+        ${me ? html`<form class="bo-fb-form review-mine pc-${personColor(me.person_id)}" novalidate>
+            <div class="review-head"><span class="eyebrow">Your comment</span><span class="chip person">${me.name}</span><span class="small faint" data-status aria-live="polite"></span></div>
+            <textarea name="note" class="review-note" rows="4" maxlength="4000" placeholder="Your comment on the whole board">${(mine() && mine().note) || ''}</textarea>
+            <div class="row gap"><button type="submit" class="btn btn-sm btn-primary">Save</button><span class="tiny faint">or Ctrl + Enter · empty it and save to remove your comment</span></div>
+          </form>`
+        : html`<p class="notice">${icon('info')}<span>To comment, first pick who you are in this trip: <a href="/app/t/${tripId}/settings#you">Trip settings → You are</a>.</span></p>`}
+        <section class="bo-fb-all"><h3 class="eyebrow">Everyone's comments</h3><div data-list>${fbList()}</div></section>
+      </div>`,
+      onMount: (dlg) => {
+        const form = dlg.querySelector('form');
+        if (!form) return;
+        const status = form.querySelector('[data-status]');
+        const note = form.elements.note;
+        note.focus();
+        const save = async () => {
+          const value = note.value.trim();
+          const cur = (mine() && mine().note) || '';
+          if (value === cur.trim()) { status.textContent = 'Nothing new to save'; return; }
+          status.textContent = 'Saving…';
+          try {
+            const r = await api.put(tripPath('/feedback/trip/board'), { note: value || null });
+            S.boardFb = S.boardFb.filter((x) => x.id !== r.feedback.id && x.person_id !== r.feedback.person_id).concat(r.feedback);
+            status.textContent = 'Saved';
+            render(dlg.querySelector('[data-list]'), fbList());
+            S.freshAt = Date.now();
+            draw();
+            syncNow();
+          } catch (e) {
+            status.textContent = '';
+            if (e.status === 409) toast('Pick who you are in this trip first (Trip settings → You are), then comment.', { kind: 'error' });
+            else toast(`Not saved: ${e.message}`, { kind: 'error' });
+          }
+        };
+        form.addEventListener('submit', (e) => { e.preventDefault(); save(); });
+        note.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); } });
+      },
+    });
+  }
+
+  // ---- flight journey + stay modals --------------------------------------------------------
+  function openJourney(id) {
+    hideHover();
+    const j = S.jById.get(id);
+    if (!j) return;
+    const base = S.model.base;
+    // Deep link = the first leg (as the reference): #card=<first leg id> opens that leg's card on load.
+    const cardHash = `#card=${encodeURIComponent(j.id)}`;
+    history.replaceState(history.state, '', `${location.pathname}${location.search}${cardHash}`);
+    openModal({
+      title: 'Flight journey',
+      wide: true,
+      className: 'bo-jmodal',
+      body: html`<div class="bo-jm">
+        <p class="bo-jm-chain">${svgIcon('flight')}<b>${j.chain.join(' → ') || 'Flight'}</b>${j.booked ? html`<span class="chip chip-ok">${icon('check')}Booked</span>` : ''}</p>
+        <p class="small muted">${[j.airlines.join(' / '), j.ticket ? `Ticket ${j.ticket}` : '', plural(j.legs.length, 'leg'), j.first === j.last ? dateLong(j.first) : `${dateShort(j.first)} → ${dateLong(j.last)}`].filter(Boolean).join(' · ')}</p>
+        <div class="bo-jm-scroll"><table class="bo-jm-legs">
+          <thead><tr><th scope="col">Flight</th><th scope="col">Route</th><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Duration</th><th scope="col">Bags</th><th scope="col" class="num">Price</th></tr></thead>
+          <tbody>${j.legs.map((l) => {
+            const d = S.model.dayOf.get(l.id);
+            const ht = homeTime(l.time, d && d.tz_offset);
+            return html`<tr>
+              <td><button type="button" class="btn-link" data-leg="${l.id}" title="Open this leg">${l.code || itemTitle(l.item)}</button>${l.booked ? html` <span class="booked-disc" title="Booked">${icon('check')}</span>` : ''}</td>
+              <td>${l.dep || '?'} → ${l.arr || '?'}</td>
+              <td>${dayName(l.date)} ${dateShort(l.date)}</td>
+              <td>${l.time || '—'}${ht ? html`<span class="tm-home">${ht} your time</span>` : ''}</td>
+              <td>${l.duration || '—'}</td>
+              <td>${l.bags || '—'}</td>
+              <td class="num">${l.price === null ? html`<span class="pr-none">?</span>` : l.price === 0 ? html`<span class="faint">incl.</span>` : money(l.price, base, { glance: true })}</td>
+            </tr>`;
+          })}</tbody>
+          <tfoot><tr><th scope="row" colspan="6">Price, whole journey <span class="tiny muted">per person${j.unpriced ? ` · ${plural(j.unpriced, 'leg')} not priced` : ''}</span></th><td class="num"><b>${j.total === null ? '?' : money(journeyTotal(j, base), base)}</b></td></tr></tfoot>
+        </table></div>
+        ${j.legs.some((l) => l.aircraft) ? html`<p class="tiny faint">${j.legs.filter((l) => l.aircraft).map((l) => `${l.code || 'Leg'}: ${l.aircraft}`).join(' · ')}</p>` : ''}
+      </div>`,
+      onMount: (dlg, close) => {
+        dlg.querySelectorAll('[data-leg]').forEach((b) => b.addEventListener('click', () => { const leg = b.dataset.leg; close(); openItem(leg); }));
+      },
+      onClose: () => {
+        // a leg's card opened from here owns the hash now; otherwise drop the journey's deep link
+        if (location.hash === cardHash && !document.querySelector('dialog[open]')) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+      },
+    });
+  }
+
+  // ---- keyboard shortcuts (AC-FR-17) ----------------------------------------------------------
+  function shortcuts() {
+    hideHover();
+    openModal({
+      title: 'Keyboard shortcuts',
+      className: 'bo-keys',
+      body: html`<dl class="keys">
+        <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Previous / next row</dd></div>
+        <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next day</dd></div>
+        <div><dt><kbd>Enter</kbd> <kbd>Space</kbd></dt><dd>Open the row</dd></div>
+        <div><dt><kbd>/</kbd></dt><dd>Go to the Type filter</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
+        <div><dt>In a card</dt><dd><kbd>←</kbd> <kbd>→</kbd> or <kbd>K</kbd> <kbd>J</kbd> previous / next · <kbd>Home</kbd> <kbd>End</kbd> first / last of the day · <kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next day · <kbd>N</kbd> comment · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> save · <kbd>Esc</kbd> close</dd></div>
+      </dl>
+      <p class="tiny faint">Keys are ignored while you type in a field.</p>`,
+    });
+  }
+  function pageKeys(e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t && t.matches && t.matches('input, textarea, select, [contenteditable="true"]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === '?') { e.preventDefault(); shortcuts(); return; }
+    if (e.key === '/') { const sel = el.querySelector('[data-type]'); if (sel) { e.preventDefault(); sel.focus(); } return; }
+    if ((e.key === '[' || e.key === ']') && !(t && t.closest && t.closest('[data-card]'))) {
+      // nothing focused yet: start at the first row in view
+      const first = [...el.querySelectorAll('[data-card]')].find((r) => r.getBoundingClientRect().bottom > 120);
+      if (first) { e.preventDefault(); first.focus(); }
+    }
+  }
+
+  function openStay(key) {
+    hideHover();
+    const run = S.runs.find((r) => r.key === key);
+    if (!run) return;
+    const o = run.option;
+    const base = S.model.base;
+    const fact = (label, value) => (value ? html`<div><dt>${label}</dt><dd>${value}</dd></div>` : '');
+    const map = safeUrl(o.map_url);
+    openModal({
+      title: run.name,
+      className: 'bo-smodal',
+      body: html`<div class="bo-sm">
+        <p class="small muted">${run.flag ? `${run.flag} ` : ''}${run.city} · ${plural(run.nights, 'night')} · ${dayName(run.checkIn)} ${dateShort(run.checkIn)} → ${dayName(run.checkOut)} ${dateShort(run.checkOut)}${run.booked ? html` · <span class="chip chip-ok chip-xs">Booked</span>` : ''}</p>
+        <dl class="facts">
+          ${fact('For the stay', run.totalPP !== null ? html`<b>${money(run.totalPP, base, { glance: true })}</b> <span class="muted">per person</span>` : 'Not priced yet')}
+          ${fact('Per night', run.nightPP !== null ? html`${money(run.nightPP, base, { glance: true })} <span class="muted">per person</span>` : '')}
+          ${fact('Room', o.room)}
+          ${fact('Breakfast', o.breakfast)}
+          ${fact('Check-in', o.check_in_time ? `from ${o.check_in_time}` : '')}
+          ${fact('Check-out', o.check_out_time ? `until ${o.check_out_time}` : '')}
+          ${fact('Cancellation', o.cancel_policy)}
+          ${fact('Address', o.address)}
+          ${fact('Map', map ? html`<a href="${map}" target="_blank" rel="noopener noreferrer">${icon('pin')} Open map</a>` : '')}
+        </dl>
+        <p><a class="btn btn-sm" href="/app/t/${tripId}/stays#section-${run.section}">${icon('bed')}Open in Stays</a></p>
+      </div>`,
+    });
+  }
+
   // ---- events --------------------------------------------------------------------------
   const order = () => [...el.querySelectorAll('[data-card]')].map((c) => c.dataset.card);
-  const openItem = (id) => { S.modal = openItemModal({ itemId: id, days: S.days, feedback: S.feedback, getOrder: order, onChanged: changed }); };
+  const openItem = (id) => { hideHover(); S.modal = openItemModal({ itemId: id, days: S.days, feedback: S.feedback, getOrder: order, onChanged: changed }); };
   async function changed() {
     await load();
     draw();
@@ -273,11 +588,21 @@ export async function mount(el) {
     wireFilters(el, S.f, () => { saveFilters(); draw(); });
     el.querySelectorAll('[data-show-all]').forEach((b) => b.addEventListener('click', () => { Object.assign(S.f, emptyFilters(), { bd: null }); S.type = ''; saveFilters(); draw(); }));
     el.querySelector('[data-clear-bd]')?.addEventListener('click', () => { S.f.bd = null; draw(); });
+    el.querySelectorAll('[data-col]').forEach((b) => b.addEventListener('click', () => { S.cols[b.dataset.col] = !S.cols[b.dataset.col]; draw(); }));
+    el.querySelectorAll('[data-board-fb]').forEach((b) => b.addEventListener('click', boardFeedback));
+    el.querySelector('[data-keys]')?.addEventListener('click', shortcuts);
+    el.querySelectorAll('[data-journey]').forEach((b) => b.addEventListener('click', () => openJourney(b.dataset.journey)));
+    el.querySelectorAll('[data-stay]').forEach((b) => b.addEventListener('click', () => openStay(b.dataset.stay)));
     el.querySelectorAll('[data-card]').forEach((row) => {
       row.addEventListener('click', (e) => { if (e.target.closest('a, input, button, label')) return; openItem(row.dataset.card); });
-      row.addEventListener('keydown', (e) => rowKeys(e, row));
+      row.addEventListener('keydown', (e) => { hideHover(); rowKeys(e, row); });
+      if (row.tagName === 'TR') {
+        row.addEventListener('mouseenter', (e) => scheduleHover(row, e.clientX));
+        row.addEventListener('mouseleave', hideHover);
+      }
     });
     el.querySelectorAll('[data-done]').forEach((box) => box.addEventListener('change', () => tick(box)));
+    el.querySelector('.bo-scroll')?.addEventListener('scroll', hideHover, { passive: true });
   }
 
   async function tick(box) {
@@ -286,8 +611,15 @@ export async function mount(el) {
     const done = box.checked;
     box.closest('tr')?.classList.toggle('is-done', done); // optimistic
     try {
-      const r = await api.post(tripPath(`/items/${id}/done`), { done });
-      if (it) Object.assign(it, { done: r.item.done, done_by: r.item.done_by, done_at: r.item.done_at });
+      // Offline-capable (core outbox): a tick that cannot reach the server waits in this browser and is re-sent later.
+      const r = await api.post(tripPath(`/items/${id}/done`), { done }, { queue: { label: `${done ? 'Done' : 'Not done'}: ${it ? itemTitle(it) : 'row'}`, meta: { kind: 'item-done', itemId: id, done } } });
+      if (isQueued(r)) {
+        if (it) Object.assign(it, { done, done_set: true, pending: true });
+        toast('Saved in this browser only: it is sent when the connection is back.');
+        draw();
+        return;
+      }
+      if (it) Object.assign(it, { done: r.item.done, done_set: r.item.done_set, done_by: r.item.done_by, done_at: r.item.done_at, pending: false });
       S.freshAt = Date.now();
       syncNow();
       draw();
@@ -323,8 +655,16 @@ export async function mount(el) {
   const mq = window.matchMedia(PHONE);
   const onMq = () => { S.phone = mq.matches; draw(); };
   window.addEventListener('tp:breakdown-filter', onBreakdown);
+  window.addEventListener('scroll', hideHover, { passive: true });
+  document.addEventListener('keydown', pageKeys);
   mq.addEventListener('change', onMq);
+  // queued ticks were sent (or dropped by the server): reload so the board shows the server state again
+  let unsubOutbox = () => {};
+  try {
+    unsubOutbox = outbox.on((ev) => { if (ev.type === 'flushed' && (ev.sent || ev.dropped)) load().then(draw).catch(() => {}); });
+  } catch { /* outbox unavailable */ }
 
+  loadVersions(); // prefetch: "Addressed in <version>" in hover cards and modals
   await load();
   if (filtersActive(S.f) && !scoped().some(visible)) { Object.assign(S.f, emptyFilters()); saveFilters(); }
   draw();
@@ -342,7 +682,12 @@ export async function mount(el) {
     },
     unmount() {
       window.removeEventListener('tp:breakdown-filter', onBreakdown);
+      window.removeEventListener('scroll', hideHover);
+      document.removeEventListener('keydown', pageKeys);
       mq.removeEventListener('change', onMq);
+      unsubOutbox();
+      hideHover();
+      hoverEl.remove();
       if (S.modal && S.modal.el && S.modal.el.open) S.modal.close();
     },
   };

@@ -1,11 +1,14 @@
 // "Your review" block — Confirm / Reject toggles (save at once) + comment (Save or Ctrl/⌘+Enter),
 // then everyone else's review. Used by Timeline, Board, Stays and Checklist modals.
 //
-//   mountReview(el, { targetType, targetId, feedback, onSaved })
+//   mountReview(el, { targetType, targetId, feedback, onSaved, label })
 //     feedback: all feedback rows (any target) — the block filters its own
 //     onSaved(row): called after a successful save (caller usually calls store.syncNow())
+//     label: optional target title, shown in the offline queue ("Review: <label>")
+// Offline (AC-FR-19 / AC-CL-13): a save that cannot reach the server is queued in the outbox and shown at once with
+// "Saved in this browser only: it is sent on your next visit". A server rejection reverts to the last saved review.
 import { html, render } from '../core/html.js';
-import { api } from '../core/api.js';
+import { api, outbox, isQueued } from '../core/api.js';
 import { state, canEdit, personName, personColor, tripPath } from '../core/store.js';
 import { icon, toast } from '../core/ui.js';
 import { ago } from '../core/format.js';
@@ -21,11 +24,40 @@ export function reviewsFor(feedback, targetType, targetId) {
   return (feedback || []).filter((f) => f.target_type === targetType && f.target_id === targetId);
 }
 
-export function mountReview(el, { targetType, targetId, feedback, onSaved }) {
+const PENDING = 'Saved in this browser only: it is sent on your next visit';
+
+/** Apply a review PUT body ({status?, note?}) to my row, as the server would (absent fields are kept). */
+function applyReview(row, patch, base) {
+  const r = row ? { ...row } : { id: 'pending', ...base, status: null, note: null, addressed_at: null };
+  if (patch.status !== undefined) r.status = patch.status;
+  if (patch.note !== undefined) r.note = patch.note;
+  r.updated_at = new Date().toISOString();
+  r.pending = true;
+  return r;
+}
+
+/** My queued (not yet sent) review saves for a target, in order. */
+export function pendingReviews(targetType, targetId) {
+  if (!state.trip) return [];
+  return outbox.pending(state.trip.id, 'review').filter((e) => e.meta.targetType === targetType && e.meta.targetId === targetId);
+}
+
+export function mountReview(el, { targetType, targetId, feedback, onSaved, label = '' }) {
   let rows = reviewsFor(feedback, targetType, targetId);
   const me = state.view.me;
   let saving = Promise.resolve();
   let flash = ''; // survives re-renders ("Saved")
+  const base = me ? { target_type: targetType, target_id: targetId, person_id: me.person_id } : null;
+  const setMine = (row) => { rows = rows.filter((x) => x.person_id !== me.person_id).concat(row); };
+  if (me) {
+    const queued = pendingReviews(targetType, targetId).filter((e) => e.meta.personId === me.person_id);
+    if (queued.length) {
+      let mine = rows.find((r) => r.person_id === me.person_id) || null;
+      for (const e of queued) mine = applyReview(mine, e.body || {}, base);
+      setMine(mine);
+      flash = PENDING;
+    }
+  }
 
   if (!versionsCache && rows.some((r) => r.addressed_at)) {
     api.get(tripPath('/versions')).then((r) => { versionsCache = r.versions; draw(); }).catch(() => { versionsCache = []; });
@@ -63,14 +95,21 @@ export function mountReview(el, { targetType, targetId, feedback, onSaved }) {
       saving = saving.then(async () => {
         flash = 'Saving…'; status.textContent = flash;
         try {
-          const r = await api.put(tripPath(`/feedback/${targetType}/${targetId}`), patch);
+          const r = await api.put(tripPath(`/feedback/${targetType}/${targetId}`), patch, {
+            queue: { label: label ? `Review: ${label}` : 'Your review', meta: { kind: 'review', targetType, targetId, personId: me.person_id } },
+          });
+          if (isQueued(r)) {
+            setMine(applyReview(rows.find((x) => x.person_id === me.person_id) || null, patch, base));
+            flash = PENDING; status.textContent = flash;
+            return true;
+          }
           rows = rows.filter((x) => x.person_id !== me.person_id).concat(r.feedback);
           flash = 'Saved'; status.textContent = flash;
           onSaved && onSaved(r.feedback);
           return true;
         } catch (e) {
           flash = ''; status.textContent = '';
-          toast(`Not saved: ${e.message}`, { kind: 'error' });
+          toast(`Not saved: ${e.message}. The card is back to your last saved review.`, { kind: 'error', timeout: 7000 });
           draw();
           return false;
         }

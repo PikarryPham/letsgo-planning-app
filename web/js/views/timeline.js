@@ -1,7 +1,7 @@
 // Timeline page: every day of the trip with its items (cards), in three view modes
 // (Explore = cards grouped into Morning / Afternoon / Evening, Compact = dense rows, Bird's-eye = whole-trip grid),
 // Show / To action / Price filters, breakdown-column filter, item modal with #card= deep link, phone agenda.
-import { html, render, md, safeUrl } from '../core/html.js';
+import { html, render, md, safeUrl, raw } from '../core/html.js';
 import { api } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt, emptyState } from '../core/ui.js';
@@ -9,17 +9,25 @@ import { money, dateLong, dateShort, dayName, plural } from '../core/format.js';
 import {
   KIND_LABEL, PARTS, svgIcon, kindIcon, typeTile, buildModel, matches, filterCounts, filterBar, wireFilters, filtersActive,
   filterSummary, emptyFilters, reviewTally, tallyHtml, reviewMarks, chipsFor, priceHtml, timeHtml, itemTitle, bdLabel,
-  tierText, openItemModal, openItemEditor, hashItemId, loadPref, savePref, utcLabel,
+  tierText, openItemModal, openItemEditor, hashItemId, loadPref, savePref, utcLabel, coreRows, loadVersions, minutes,
 } from '../components/item-modal.js';
+import { stayRuns, stayMarkers } from '../shared/nights.js';
+import { buildJourneys, includedLegs } from '../shared/journeys.js';
 
 const MODES = [['compact', 'Compact'], ['explore', 'Explore'], ['birds', "Bird's-eye"]];
 const PHONE = '(max-width: 759px)';
+/** Phone agenda only (AC-TL-14): night markers and a late check-in get their own "Night" group after Evening. */
+const NIGHT = { id: 3, label: 'Night', icon: 'hotel' };
+const partInfo = (id) => (id === NIGHT.id ? NIGHT : PARTS[id]);
+const FUNNEL = raw('<i class="ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.5 2.5h13l-5 6v5l-3 1.5V8.5z"/></svg></i>');
+/** Planned VND figures round up to 5,000 (AC-FR-24). */
+const planned = (v, cur) => money(v, cur, { glance: true });
 
 export async function mount(el) {
   const tripId = state.trip.id;
   const FKEY = `tp-timeline-filters-${tripId}`;
   const S = {
-    days: [], feedback: [], model: null,
+    days: [], feedback: [], model: null, runs: [], core: new Set(), incl: new Set(),
     mode: loadPref('tp-timeline-mode', 'explore'),
     f: { ...emptyFilters(), ...loadPref(FKEY, {}), bd: null },
     phone: window.matchMedia(PHONE).matches,
@@ -28,19 +36,40 @@ export async function mount(el) {
   if (!MODES.some(([m]) => m === S.mode)) S.mode = 'explore';
 
   async function load() {
-    const [tl, fb] = await Promise.all([api.get(tripPath('/timeline')), api.get(tripPath('/feedback?type=item'))]);
+    const [tl, fb, stays] = await Promise.all([
+      api.get(tripPath('/timeline')),
+      api.get(tripPath('/feedback?type=item')),
+      api.get(tripPath('/stays')).catch(() => null), // Stays module may be absent → no check-in cards / night markers
+    ]);
     S.days = tl.days;
     S.feedback = fb.feedback;
     S.model = buildModel(S.days, S.feedback);
+    S.runs = stayRuns(stays && Array.isArray(stays.sections) ? stays.sections : [], state.view.trip.pax);
+    S.core = new Set();
+    for (const d of S.days) for (const it of coreRows(S.model.ordered.get(d.id))) S.core.add(it.id);
+    // later legs of a ticket priced on its first leg show "incl.", not "Free" (AC-TL-4)
+    const seq = [];
+    const hotelNight = new Set();
+    for (const d of S.days) {
+      for (const it of S.model.ordered.get(d.id)) {
+        seq.push({ item: it, date: d.date });
+        if (it.kind === 'hotel' && S.model.plan.get(it.id)?.counted) hotelNight.add(d.date);
+      }
+    }
+    S.incl = includedLegs(buildJourneys(seq, { stayNight: (date) => hotelNight.has(date) || !!stayMarkers(S.runs, date).night }));
   }
   const saveFilters = () => savePref(FKEY, { show: S.f.show, act: S.f.act, tiers: S.f.tiers });
 
   // ---- what is visible --------------------------------------------------------
+  // Explore = every row + alternatives; Compact = core rows only (fallback rule, AC-TL-2); Bird's-eye = every top-level row.
   const baseList = () => {
     const m = S.model;
-    if (S.mode === 'compact' || S.mode === 'birds') return m.items.filter((it) => !it.parent_id);
+    if (S.mode === 'compact' && !S.phone) return m.items.filter((it) => S.core.has(it.id));
+    if (S.mode === 'birds' && !S.phone) return m.items.filter((it) => !it.parent_id);
     return m.items;
   };
+  /** Stay entries (check-in card, night markers) show unless a filter other than "Hotel" is on. */
+  const showStays = () => !filtersActive(S.f) || (S.f.show === 'all' && !S.f.act && !S.f.tiers.length && S.f.bd && S.f.bd.view === 'type' && S.f.bd.key === 'hotel');
   const visible = (it) => matches(S.model, it, S.f);
 
   function draw() {
@@ -57,9 +86,9 @@ export async function mount(el) {
     const trip = state.trip;
 
     render(el, html`<div class="page tl-page ${S.phone ? 'is-phone' : ''}">
-      <div class="tools tl-tools"><div class="toolbar">
+      <div class="tools tl-tools"><div class="toolbar" ${S.phone && !(editor && S.days.length) ? 'hidden' : ''}>
         ${S.phone ? '' : html`<div class="seg tl-modes" role="group" aria-label="View">${MODES.map(([v, l], i) => html`<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}" title="${l} (key ${i + 1})">${l}</button>`)}</div>`}
-        ${m.items.length ? filterBar(S.f, counts) : ''}
+        ${m.items.length && !S.phone ? filterBar(S.f, counts) : ''}
         <span class="grow"></span>
         ${editor && S.days.length ? html`<button type="button" class="btn btn-sm" data-add-day>${icon('plus')}Day</button>` : ''}
         ${S.phone ? '' : html`<button type="button" class="icon-btn" data-keys aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>`}
@@ -70,7 +99,7 @@ export async function mount(el) {
         <span class="legend-item"><span class="chip chip-strict">${svgIcon('bolt')}Action</span></span>
         ${tallyHtml(reviewTally(m))}
       </div>` : ''}
-      ${S.phone && S.days.length ? dayStrip(S.days) : ''}
+      ${S.phone && S.days.length ? html`<div class="tl-phrow">${dayStrip(S.days)}${m.items.length ? html`<button type="button" class="tl-fbtn ${active ? 'is-on' : ''}" data-filters aria-haspopup="dialog" aria-label="Filters${active ? `: ${filterSummary(S.f)}` : ''}" title="Show, To action and Price filters">${FUNNEL}${active ? html`<span class="n">${shown}</span>` : ''}</button>` : ''}</div>` : ''}
       </div>
       ${S.f.bd && S.f.bd.key !== null ? html`<p class="tl-note">${icon('info')}Showing <b>${bdLabel(S.f.bd)}</b> only · <button type="button" class="btn-link" data-clear-bd>clear</button></p>` : ''}
       ${active && filterSummary(S.f) ? html`<p class="tl-note">${icon('info')}Showing ${filterSummary(S.f)} · ${shown} of ${list.length} ${S.mode === 'birds' ? 'items highlighted' : 'items'} · <button type="button" class="btn-link" data-show-all>Show all</button></p>` : ''}
@@ -87,32 +116,59 @@ export async function mount(el) {
   }
 
   // ---- renderers ----------------------------------------------------------------
-  const dayHead = (d, n) => {
+  const dayHead = (d, n, shownN = null) => {
     const cnt = d.items.filter((it) => !it.parent_id).length;
     return html`<div class="tl-date">
       <span class="tl-daynum" aria-hidden="true">${d.index + 1}</span>
       <div class="tl-date-main"><b>${dayName(d.date)} ${dateShort(d.date)}</b><span class="tiny faint">${dateLong(d.date)}</span></div>
       <div class="tl-date-place">${d.flag ? html`<span class="flag">${d.flag}</span> ` : ''}${d.city || d.place || html`<span class="faint">No city</span>`}${d.tz_offset !== null && d.tz_offset !== undefined ? html` <span class="tiny faint">${utcLabel(d.tz_offset)}</span>` : ''}</div>
       ${d.title ? html`<div class="small tl-date-title">${md(d.title)}</div>` : ''}
-      <div class="tiny faint">Day ${d.index + 1} of ${n} · ${plural(cnt, 'item')}</div>
+      <div class="tiny faint">Day ${d.index + 1} of ${n} · ${shownN !== null ? html`<span title="Shown in Compact of all items of the day">${shownN} of ${plural(cnt, 'item')}</span>` : plural(cnt, 'item')}</div>
       ${canEdit() ? html`<div class="tl-date-tools"><button type="button" class="btn btn-sm" data-add-item="${d.id}">${icon('plus')}Item</button><button type="button" class="icon-btn" data-edit-day="${d.id}" aria-label="Edit day ${d.index + 1}" title="Edit day">${icon('edit')}</button></div>` : ''}
     </div>`;
   };
 
-  /** [{part, items:[{it, alts:[…]}]}] for a day, filtered. */
-  function dayGroups(d, { alts = true, keepHidden = false } = {}) {
+  const partOfMinutes = (mm) => (mm < 720 ? 0 : mm < 1080 ? 1 : 2);
+
+  /**
+   * [{part, items:[entry…]}] for a day, filtered. entry = { it, alts } for an item, or a stay entry
+   * { stay: 'checkin', run, time } (the check-in card carrying the stay total, AC-TL-7) / { stay: 'night', run, k, n, price }.
+   * The check-in card sits at its check-in time (default 15:00), or after the day's last flight / transport if later.
+   */
+  function dayGroups(d, { alts = true, keepHidden = false, only = null, stays = true, night = false } = {}) {
     const m = S.model;
-    const groups = [];
+    const flat = [];
     for (const it of m.ordered.get(d.id)) {
+      if (only && !only.has(it.id)) continue;
       const altList = alts ? (m.altsOf.get(it.id) || []).filter((a) => keepHidden || visible(a)) : [];
       if (!keepHidden && !visible(it) && !altList.length) continue;
-      const part = m.parts.get(it.id) || 0;
+      flat.push({ it, alts: altList, part: m.parts.get(it.id) || 0 });
+    }
+    if (stays && (keepHidden || showStays())) {
+      const sm = stayMarkers(S.runs, d.date);
+      if (sm.checkIn) {
+        const time = sm.checkIn.checkInTime || '15:00';
+        const cin = minutes(time);
+        let at = 0;
+        flat.forEach((e, i) => { if ((e.it.time_start && minutes(e.it.time_start) <= cin) || e.it.kind === 'flight' || e.it.kind === 'transport') at = i + 1; });
+        const prev = at ? flat[at - 1].part : 0;
+        const part = Math.max(prev, partOfMinutes(cin));
+        // phone: a check-in after the evening's last row (e.g. after a late flight) belongs to the night
+        flat.splice(at, 0, { stay: 'checkin', run: sm.checkIn, time, part: night && part === 2 && at === flat.length && at > 0 ? NIGHT.id : part });
+      }
+      if (sm.night) flat.push({ stay: 'night', ...sm.night, part: night ? NIGHT.id : 2 });
+    }
+    const groups = [];
+    let part = 0;
+    for (const e of flat) {
+      part = Math.max(part, e.part);
       let g = groups[groups.length - 1];
       if (!g || g.part !== part) { g = { part, items: [] }; groups.push(g); }
-      g.items.push({ it, alts: altList });
+      g.items.push(e);
     }
     return groups;
   }
+  const stayHref = (run) => `/app/t/${tripId}/stays#section-${run.section}`;
 
   function card(it, d, { alt = false } = {}) {
     const m = S.model;
@@ -135,72 +191,97 @@ export async function mount(el) {
       </div>
       <div class="tl-foot">
         <div class="tl-when">${typeTile(it.kind, 'xs')}<div><div class="tl-time">${timeHtml(it, d)}${it.is_action ? html`<span class="chip chip-strict chip-xs" title="Needs an action">${svgIcon('bolt')}Action</span>` : ''}</div>${it.duration ? html`<div class="tiny faint">${it.duration}</div>` : ''}</div></div>
-        ${priceHtml(m, it)}
+        ${priceHtml(m, it, { included: S.incl.has(it.id) })}
       </div>
       ${chipsFor(m, it).length ? html`<div class="tl-chips">${chipsFor(m, it)}</div>` : ''}
     </article>`;
   }
 
-  function explore() {
+  /** Check-in card: the stay shown at its check-in time, carrying the stay total (per person). */
+  function stayCard(e, { dim = false } = {}) {
+    const r = e.run;
+    const base = S.model.base;
+    return html`<a class="tl-card tl-stay t-hotel ${r.booked ? 'is-booked' : ''} ${dim ? 'is-dim' : ''}" href="${stayHref(r)}" aria-label="Check in: ${r.name}, ${plural(r.nights, 'night')}">
+      <div class="tl-face">
+        <span class="tl-face-icon">${kindIcon('hotel')}</span>
+        <div class="tl-face-top">${r.booked ? html`<span class="booked-disc" title="Booked">${icon('check')}</span>` : ''}<span class="grow"></span></div>
+        <span class="tl-checkin-tag">Check in from ${e.time}</span>
+      </div>
+      <div class="tl-body">
+        <h3 class="tl-title">${r.name}</h3>
+        <p class="tl-place ellipsis">${r.flag ? `${r.flag} ` : ''}${r.city}</p>
+        <p class="tl-sub clamp2">${plural(r.nights, 'night')} · check out ${dayName(r.checkOut)} ${dateShort(r.checkOut)}${r.option.room ? ` · ${r.option.room}` : ''}</p>
+      </div>
+      <div class="tl-foot">
+        <div class="tl-when">${typeTile('hotel', 'xs')}<div><div class="tl-time"><span class="tm">${e.time}</span></div><div class="tiny faint">${plural(r.nights, 'night')}</div></div></div>
+        <span class="price">${r.totalPP !== null ? html`<b>${planned(r.totalPP, base)}</b><span class="pr-local">for the stay</span>` : html`<span class="pr-none" title="Not priced yet">?</span>`}${r.booked ? html`<span class="pr-paid">booked</span>` : ''}</span>
+      </div>
+    </a>`;
+  }
+
+  /** Narrow "Night k of n" marker; no price on check-in day (the check-in card carries the total). */
+  function nightMarker(e, { dim = false } = {}) {
+    const base = S.model.base;
+    return html`<a class="tl-night ${dim ? 'is-dim' : ''}" href="${stayHref(e.run)}" title="${e.run.name}: night ${e.k} of ${e.n}${e.checkOut ? ` · check out ${e.checkOut}` : ''}">
+      <span class="tl-night-disc">${icon('bed')}</span>
+      <b>Night ${e.k} of ${e.n}</b>
+      <span class="tl-night-name">${e.run.name}</span>
+      ${e.price !== null && e.price !== undefined ? html`<span class="tl-night-price">${planned(e.price, base)}<span class="tiny faint"> /night</span></span>` : ''}
+      ${e.checkOut ? html`<span class="tl-night-out">Check out ${e.checkOut}</span>` : ''}
+    </a>`;
+  }
+  const entry = (e, d) => (e.stay === 'checkin' ? stayCard(e) : e.stay === 'night' ? nightMarker(e) : html`${card(e.it, d)}${e.alts.map((a) => card(a, d, { alt: true }))}`);
+
+  /** Explore (all rows + alternatives) and Compact (core rows only, no alternatives) share the strip layout. */
+  function strips({ compact = false } = {}) {
     const n = S.days.length;
     const active = filtersActive(S.f);
-    return html`<div class="tl-days">${S.days.map((d) => {
-      const groups = dayGroups(d);
-      if (active && !groups.length) return '';
+    return html`<div class="tl-days ${compact ? 'is-compact' : ''}">${S.days.map((d) => {
+      const groups = dayGroups(d, compact ? { alts: false, only: S.core } : {});
+      if (active && !groups.some((g) => g.items.some((e) => e.it))) return '';
+      const dayItems = d.items.filter((it) => !it.parent_id).length;
       return html`<section class="tl-day" id="day-${d.id}" data-day="${d.id}">
-        ${dayHead(d, n)}
+        ${dayHead(d, n, compact ? d.items.filter((it) => !it.parent_id && S.core.has(it.id)).length : null)}
         <div class="tl-strip-wrap">
           <div class="tl-strip" data-strip="${d.id}">
-            ${groups.length ? groups.map((g) => html`<div class="tl-part" aria-label="${PARTS[g.part].label}"><span>${svgIcon(PARTS[g.part].icon)}${PARTS[g.part].label}</span></div>
-              ${g.items.map(({ it, alts }) => html`${card(it, d)}${alts.map((a) => card(a, d, { alt: true }))}`)}`)
-              : html`<div class="tl-empty-day small faint">Nothing planned yet.${canEdit() ? html` <button type="button" class="btn-link" data-add-item="${d.id}">Add an item</button>` : ''}</div>`}
+            ${groups.length ? groups.map((g) => html`<div class="tl-part" aria-label="${partInfo(g.part).label}"><span>${svgIcon(partInfo(g.part).icon)}${partInfo(g.part).label}</span></div>
+              ${g.items.map((e) => entry(e, d))}`)
+              : html`<div class="tl-empty-day small faint">${compact && dayItems ? html`No key rows · ${plural(dayItems, 'item')} in <button type="button" class="btn-link" data-mode="explore">Explore</button>` : 'Nothing planned yet.'}${canEdit() && !(compact && dayItems) ? html` <button type="button" class="btn-link" data-add-item="${d.id}">Add an item</button>` : ''}</div>`}
           </div>
           <span class="tl-hint tiny" aria-hidden="true">scroll sideways →</span>
         </div>
       </section>`;
     })}</div>`;
   }
-
-  function compact() {
-    const m = S.model;
-    const n = S.days.length;
-    const active = filtersActive(S.f);
-    return html`<div class="tl-compact">${S.days.map((d) => {
-      const rows = m.ordered.get(d.id).filter(visible);
-      if (active && !rows.length) return '';
-      return html`<section class="tl-cday" id="day-${d.id}" data-day="${d.id}">
-        <header class="tl-chead"><span class="tl-daynum sm">${d.index + 1}</span><b>${dayName(d.date)} ${dateShort(d.date)}</b>
-          <span class="muted">${d.flag ? `${d.flag} ` : ''}${d.city || ''}</span><span class="tiny faint">Day ${d.index + 1} of ${n} · ${plural(rows.length, 'item')}</span>
-          ${canEdit() ? html`<span class="grow"></span><button type="button" class="btn-link small" data-add-item="${d.id}">${icon('plus')} Item</button><button type="button" class="icon-btn" data-edit-day="${d.id}" aria-label="Edit day">${icon('edit')}</button>` : ''}</header>
-        ${rows.length ? html`<ul class="tl-rows">${rows.map((it) => {
-          const st = m.plan.get(it.id);
-          const nAlt = (m.altsOf.get(it.id) || []).length;
-          return html`<li class="tl-row ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''} ${st.state === 'removed' || st.state === 'swapped' ? 'is-out' : ''}" data-card="${it.id}" tabindex="0" role="button">
-            <span class="tl-row-time">${timeHtml(it, d, { home: false }) || html`<span class="faint">—</span>`}</span>
-            ${typeTile(it.kind, 'xs')}
-            <span class="tl-row-title ellipsis"><b>${md(itemTitle(it))}</b>${it.sub ? html` <span class="muted">· ${it.sub}</span>` : ''}</span>
-            <span class="tl-row-meta">${it.is_action ? html`<span class="chip chip-strict chip-xs">${svgIcon('bolt')}Action</span>` : ''}${reviewMarks(m, it)}${chipsFor(m, it)}${nAlt ? html`<span class="chip chip-soft">+${plural(nAlt, 'alternative')}</span>` : ''}</span>
-            ${priceHtml(m, it)}
-          </li>`;
-        })}</ul>` : html`<p class="small faint tl-empty-day">Nothing planned yet.</p>`}
-      </section>`;
-    })}</div>`;
-  }
+  const explore = () => strips();
+  const compact = () => strips({ compact: true });
 
   function birds() {
     const m = S.model;
+    const base = m.base;
     return html`<div class="tl-birds">${S.days.map((d) => {
-      const all = m.ordered.get(d.id);
+      const groups = dayGroups(d, { alts: false, keepHidden: true });
+      const dimStays = !showStays();
       return html`<section class="tl-bday" id="day-${d.id}" data-day="${d.id}">
         <header class="tl-bhead"><span class="tl-daynum sm">${d.index + 1}</span><b>${dayName(d.date)} ${dateShort(d.date)}</b><span class="small muted ellipsis">${d.flag ? `${d.flag} ` : ''}${d.city || ''}</span></header>
         ${PARTS.map((p) => {
-          const items = all.filter((it) => (m.parts.get(it.id) || 0) === p.id);
-          return html`<div class="tl-bpart"><span class="tl-blabel" title="${p.label}">${svgIcon(p.icon)}</span><div class="tl-btiles">${items.length ? items.map((it) => {
+          const entries = groups.filter((g) => g.part === p.id).flatMap((g) => g.items);
+          return html`<div class="tl-bpart"><span class="tl-blabel" title="${p.label}">${svgIcon(p.icon)}</span><div class="tl-btiles">${entries.length ? entries.map((e) => {
+            if (e.stay === 'checkin') {
+              return html`<a class="tl-tile t-hotel tl-tile-stay ${dimStays ? 'is-dim' : ''} ${e.run.booked ? 'is-booked' : ''}" href="${stayHref(e.run)}">
+                <span class="tl-tile-l1">${kindIcon('hotel')}<span>${e.time}</span><span class="grow"></span><span class="tiny">Check in</span></span>
+                <span class="tl-tile-title">${e.run.name}</span>
+                <span class="tl-tile-l3">${e.run.totalPP !== null ? html`${planned(e.run.totalPP, base)} · ${plural(e.run.nights, 'night')}` : plural(e.run.nights, 'night')}</span></a>`;
+            }
+            if (e.stay === 'night') {
+              return html`<a class="tl-bnight ${dimStays ? 'is-dim' : ''}" href="${stayHref(e.run)}" title="${e.run.name}"><span>${icon('bed')}Night ${e.k} of ${e.n}</span><span class="ellipsis">${e.run.name}</span>${e.price !== null ? html`<span class="tiny faint">${planned(e.price, base)}</span>` : ''}${e.checkOut ? html`<span class="tiny faint">Check out ${e.checkOut}</span>` : ''}</a>`;
+            }
+            const it = e.it;
             const st = m.plan.get(it.id);
             return html`<button type="button" class="tl-tile t-${it.kind} ${visible(it) ? '' : 'is-dim'} ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''}" data-card="${it.id}">
               <span class="tl-tile-l1">${kindIcon(it.kind)}<span>${it.time_start || ''}</span><span class="grow"></span>${st.toDecide ? html`<span class="decide-dot" title="To decide">${svgIcon('hourglass')}</span>` : ''}</span>
               <span class="tl-tile-title">${itemTitle(it)}</span>
-              <span class="tl-tile-l3">${it.price_pp ? money(it.price_pp, m.base) : it.price_pp === 0 ? 'Free' : ''}</span>
+              <span class="tl-tile-l3">${it.price_pp ? planned(it.price_pp, base) : S.incl.has(it.id) ? 'incl.' : it.price_pp === 0 ? 'Free' : ''}</span>
             </button>`;
           }) : html`<span class="tl-bnone" aria-hidden="true"></span>`}</div></div>`;
         })}
@@ -213,16 +294,28 @@ export async function mount(el) {
     const n = S.days.length;
     const active = filtersActive(S.f);
     return html`<div class="tl-agenda">${S.days.map((d) => {
-      const groups = dayGroups(d);
-      if (active && !groups.length) return '';
+      const groups = dayGroups(d, { night: true });
+      if (active && !groups.some((g) => g.items.some((e) => e.it))) return '';
       return html`<section class="tl-aday" id="day-${d.id}" data-day="${d.id}">
         <header class="tl-ahead"><b>${dayName(d.date)} ${dateShort(d.date)}</b> · Day ${d.index + 1} of ${n}${d.city ? html` · ${d.flag ? `${d.flag} ` : ''}${d.city}` : ''}
           ${canEdit() ? html`<span class="grow"></span><button type="button" class="icon-btn" data-add-item="${d.id}" aria-label="Add an item">${icon('plus')}</button><button type="button" class="icon-btn" data-edit-day="${d.id}" aria-label="Edit day">${icon('edit')}</button>` : ''}</header>
-        ${groups.length ? groups.map((g) => html`<p class="tl-apart">${svgIcon(PARTS[g.part].icon)}${PARTS[g.part].label}</p>
-          <ul class="tl-alist">${g.items.map(({ it, alts }) => html`${arow(it, d)}${alts.map((a) => arow(a, d, true))}`)}</ul>`)
+        ${groups.length ? groups.map((g) => html`<p class="tl-apart ${g.part === NIGHT.id ? 'is-night' : ''}">${svgIcon(partInfo(g.part).icon)}${partInfo(g.part).label}</p>
+          <ul class="tl-alist">${g.items.map((e) => (e.stay ? astay(e) : html`${arow(e.it, d)}${e.alts.map((a) => arow(a, d, true))}`))}</ul>`)
           : html`<p class="small faint tl-empty-day">Nothing planned yet.</p>`}
       </section>`;
     })}</div>`;
+    function astay(e) {
+      const r = e.run;
+      if (e.stay === 'night') {
+        return html`<li class="tl-anight"><a href="${stayHref(r)}">${icon('bed')}<b>Night ${e.k} of ${e.n}</b><span class="ellipsis">${r.name}</span>${e.price !== null ? html`<span class="tiny faint">${planned(e.price, m.base)} /night</span>` : ''}${e.checkOut ? html`<span class="tiny faint tl-night-out">Check out ${e.checkOut}</span>` : ''}</a></li>`;
+      }
+      return html`<li class="tl-arow tl-astay ${r.booked ? 'is-booked' : ''}"><a class="tl-arow-link" href="${stayHref(r)}">
+        <span class="tl-arow-time"><b>${e.time}</b></span>
+        <span class="tl-arow-tile t-hotel">${kindIcon('hotel')}${r.booked ? html`<span class="booked-disc">${icon('check')}</span>` : ''}</span>
+        <span class="tl-arow-main"><b class="tl-arow-title">Check in · ${r.name}</b><span class="tiny muted ellipsis">${[r.city, plural(r.nights, 'night'), `out ${dateShort(r.checkOut)}`].filter(Boolean).join(' · ')}</span></span>
+        <span class="price">${r.totalPP !== null ? html`<b>${planned(r.totalPP, m.base)}</b><span class="pr-local">for the stay</span>` : html`<span class="pr-none">?</span>`}</span>
+      </a></li>`;
+    }
     function arow(it, d, alt = false) {
       const st = m.plan.get(it.id);
       const img = safeUrl(it.image_url);
@@ -234,7 +327,7 @@ export async function mount(el) {
           ${meta ? html`<span class="tiny muted ellipsis">${meta}</span>` : ''}
           ${it.sub ? html`<span class="tiny faint clamp2">${it.sub}</span>` : ''}
           <span class="tl-arow-tags">${it.time_fixed ? html`<span class="chip chip-strict chip-xs">${icon('clock')}Fixed</span>` : ''}${it.is_action ? html`<span class="chip chip-strict chip-xs">${svgIcon('bolt')}Action</span>` : ''}${reviewMarks(m, it)}${chipsFor(m, it)}</span></span>
-        ${priceHtml(m, it)}
+        ${priceHtml(m, it, { included: S.incl.has(it.id) })}
       </li>`;
     }
   }
@@ -286,6 +379,7 @@ export async function mount(el) {
       await changed();
     });
     el.querySelector('[data-keys]')?.addEventListener('click', shortcuts);
+    el.querySelector('[data-filters]')?.addEventListener('click', filterSheet);
     el.querySelectorAll('[data-place]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.place, true)));
     el.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.jump)));
     el.querySelectorAll('.tl-face img, .tl-arow-tile img').forEach((img) => img.addEventListener('error', () => { img.closest('.has-photo')?.classList.remove('has-photo'); img.remove(); }));
@@ -305,7 +399,10 @@ export async function mount(el) {
     if (!sec) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tools = el.querySelector('.tools');
-    const y = sec.getBoundingClientRect().top + window.scrollY - (tools ? tools.offsetHeight : 0) - 60;
+    // sticky chrome above the day: the bar (+ phone place tabs) = --bar-h on .frame, then the page tools
+    const frame = document.querySelector('.frame');
+    const barH = parseFloat(frame ? getComputedStyle(frame).getPropertyValue('--bar-h') : '') || 52;
+    const y = sec.getBoundingClientRect().top + window.scrollY - barH - (tools ? tools.offsetHeight : 0) - 8;
     window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
     if (light) { sec.classList.add('is-lit'); setTimeout(() => sec.classList.remove('is-lit'), 1600); }
   }
@@ -379,6 +476,29 @@ export async function mount(el) {
       const c = s && s.querySelector('[data-card]');
       if (c) { c.focus({ preventScroll: true }); jump(s.dataset.day); }
     }
+  }
+
+  /** Phone (AC-TL-14): Show / To action / Price live in a sheet behind the filter button; the choice persists. */
+  function filterSheet() {
+    openModal({
+      title: 'Filters',
+      className: 'tl-fsheet',
+      body: html`<div class="tl-fsheet-body" data-fsheet></div>`,
+      onMount: (dlg) => {
+        const box = dlg.querySelector('[data-fsheet]');
+        const fill = () => {
+          const list = baseList();
+          const shownN = list.filter(visible).length;
+          render(box, html`<div class="tl-fsheet-groups">${filterBar(S.f, filterCounts(S.model, list, S.f))}</div>
+            <div class="tl-fsheet-foot"><span class="small muted">${shownN} of ${plural(list.length, 'item')}</span><span class="grow"></span>
+              ${filtersActive(S.f) ? html`<button type="button" class="btn btn-sm" data-fclear>Show all</button>` : ''}<button type="button" class="btn btn-sm btn-primary" data-close>Done</button></div>`);
+          const changed2 = () => { saveFilters(); draw(); fill(); };
+          wireFilters(box, S.f, changed2);
+          box.querySelector('[data-fclear]')?.addEventListener('click', () => { Object.assign(S.f, emptyFilters(), { bd: null }); changed2(); });
+        };
+        fill();
+      },
+    });
   }
 
   function shortcuts() {
@@ -465,6 +585,7 @@ export async function mount(el) {
   window.addEventListener('resize', onResize);
   document.addEventListener('keydown', pageKeys);
 
+  loadVersions(); // prefetch: "Addressed in <version>" in the modal
   await load();
   // A remembered filter that matches nothing resets to All.
   if (filtersActive(S.f) && !baseList().some(visible)) { Object.assign(S.f, emptyFilters()); saveFilters(); }

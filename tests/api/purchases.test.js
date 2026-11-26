@@ -194,3 +194,29 @@ test('stale version → 409 with current row (groups and items)', async () => {
   assert.equal(rg.body.error.current.label, 'Booking.com');
   assert.equal((await b.del(T(`/purchase-groups/${g.id}`), { version: 1 })).status, 409);
 });
+
+// AC-PU-11: a past trip disables ticks (and every other purchases write) on the server too.
+test('past trip: purchases and group writes answer 409 trip_ended; reads still work', async () => {
+  const { a, T, tripId } = await setup();
+  const g = (await a.post(T('/purchase-groups'), { label: 'Klook' })).body.group;
+  const p = (await a.post(T('/purchases'), { group_id: g.id, title: 'Museum', amount: 300000, pax: 2 })).body.item;
+  srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
+  const writes = [
+    a.post(T('/purchase-groups'), { label: 'New' }),
+    a.patch(T(`/purchase-groups/${g.id}`), { version: g.version, label: 'X' }),
+    a.del(T(`/purchase-groups/${g.id}`), { version: g.version }),
+    a.post(T('/purchases'), { title: 'New' }),
+    a.patch(T(`/purchases/${p.id}`), { version: p.version, title: 'X' }),
+    a.del(T(`/purchases/${p.id}`), { version: p.version }),
+    a.post(T(`/purchases/${p.id}/done`), { done: true }),
+    a.post(T(`/purchases/${p.id}/charged`), { version: p.version, charged: 1 }),
+  ];
+  for (const r of await Promise.all(writes)) {
+    assert.equal(r.status, 409, JSON.stringify(r.body));
+    assert.equal(r.body.error.code, 'trip_ended');
+  }
+  const list = await a.get(T('/purchases'));
+  assert.equal(list.status, 200);
+  assert.equal(list.body.items.length, 1);
+  assert.equal(list.body.items[0].done, false);
+});

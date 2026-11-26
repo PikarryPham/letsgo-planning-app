@@ -15,13 +15,13 @@ table.bo-sheet { width: 100%; min-width: 1120px; border-collapse: separate; bord
 .bo-sheet tbody th.c-date .tiny { display: block; }
 
 .bo-row { cursor: pointer; }
-.bo-row:hover td:not(.c-stay):not(.c-city) { background: color-mix(in oklab, var(--accent) 6%, var(--panel)); }
+.bo-row:hover td:not(.c-stay):not(.c-flight):not(.c-city) { background: color-mix(in oklab, var(--accent) 6%, var(--panel)); }
 .bo-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .bo-row.bo-empty { cursor: default; }
-.bo-row.is-alt td:not(.c-stay):not(.c-city) { background: repeating-linear-gradient(135deg, var(--panel) 0 7px, var(--panel-2) 7px 14px); color: var(--ink-2); }
+.bo-row.is-alt td:not(.c-stay):not(.c-flight):not(.c-city) { background: repeating-linear-gradient(135deg, var(--panel) 0 7px, var(--panel-2) 7px 14px); color: var(--ink-2); }
 .bo-row.is-alt .c-item { padding-left: 22px; }
 .bo-alt-mark { color: var(--ink-3); margin-left: -14px; }
-.bo-row.is-hold td:not(.c-stay):not(.c-city):not(.c-date) { color: var(--ink-3); }
+.bo-row.is-hold td:not(.c-stay):not(.c-flight):not(.c-city):not(.c-date) { color: var(--ink-3); }
 .bo-row.is-out .bo-title { text-decoration: line-through; color: var(--ink-3); }
 .bo-row.is-booked td.c-item { box-shadow: inset 3px 0 0 var(--ok); }
 .bo-row.is-decide td.c-note { color: var(--warn); }
@@ -96,3 +96,90 @@ table.bo-sheet { width: 100%; min-width: 1120px; border-collapse: separate; bord
 .bo-page.is-phone .tools { overflow: visible; }
 .bo-page.is-phone .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 8px 0; }
 .bo-page.is-phone .tl-legend { display: none; }
+
+/* ---- iteration 2: Flight / Stay columns (collapsed strips, AC-BO-9), feedback pill (AC-BO-17), hover card (AC-BO-12) ---- */
+.bo-display .seg button .ic { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
+.bo-sheet thead th.c-flight, .bo-sheet thead th.c-stay { padding: 4px; }
+.bo-colbtn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+.bo-colbtn:hover { background: var(--panel); color: var(--ink); }
+.bo-colbtn .ic { width: 13px; height: 13px; flex-basis: 13px; }
+.bo-colarrow { font-size: 12px; letter-spacing: 0; }
+th.is-collapsed .bo-colbtn { flex-direction: column; gap: 2px; padding: 3px 2px; }
+.bo-sheet td.c-flight { width: 210px; min-width: 200px; background: color-mix(in oklab, var(--t-flight-bg) 55%, var(--panel)); border-right: 1px solid var(--line); border-bottom-color: var(--line-2); }
+.bo-sheet td.c-flight.is-empty { background: var(--panel); }
+.bo-sheet td.c-flight.is-collapsed, .bo-sheet td.c-stay.is-collapsed, .bo-sheet thead th.is-collapsed { width: 34px; min-width: 34px; max-width: 34px; padding-left: 2px; padding-right: 2px; text-align: center; }
+.bo-jcell, .bo-scell { position: sticky; top: 44px; display: grid; gap: 2px; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.bo-jcell:hover .bo-chain, .bo-scell:hover b { text-decoration: underline; }
+.bo-jcell:focus-visible, .bo-scell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.bo-chain { font-family: var(--mono); font-size: 12px; letter-spacing: .02em; }
+.bo-legs { list-style: none; margin: 2px 0; padding: 0; display: grid; gap: 1px; font-size: 11.5px; color: var(--ink-2); }
+.bo-legs li { white-space: nowrap; }
+.bo-jprice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.bo-vert { display: inline-flex; align-items: center; gap: 6px; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 360px; overflow: hidden; white-space: nowrap; font-size: 11.5px; font-weight: 650; line-height: 1.2; color: var(--ink); }
+.bo-vert > span { overflow: hidden; text-overflow: ellipsis; }
+.bo-vert .ic { width: 13px; height: 13px; flex: 0 0 13px; transform: rotate(90deg); }
+.is-collapsed .bo-jcell, .is-collapsed .bo-scell { justify-items: center; text-align: center; }
+.bo-sheet td.c-flight.is-booked .bo-vert .ic, .bo-sheet td.c-stay.has-stay .bo-vert .ic { color: var(--ok); }
+.bo-sheet td.c-stay.in-air { background: repeating-linear-gradient(135deg, var(--panel) 0 6px, var(--panel-2) 6px 12px); color: var(--ink-2); }
+.bo-sheet td.c-stay.is-last { background: var(--panel); }
+.bo-sheet td.c-stay.no-bed .bo-vert, .bo-sheet td.c-stay.in-air .bo-vert { color: inherit; position: sticky; top: 44px; }
+
+.bo-datehead { display: flex; align-items: center; gap: 8px; }
+.bo-fbpill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--ink-2); font: inherit; font-size: 10.5px; letter-spacing: .03em; text-transform: none; cursor: pointer; }
+.bo-fbpill:hover { color: var(--ink); border-color: var(--ink-3); }
+.bo-fbpill .ic { width: 11px; height: 11px; }
+.bo-fbpill .n, .bo-fbrow .n { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 10px; font-weight: 700; }
+.bo-fbrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 2px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.bo-fbrow > span:not(.bo-chev) { flex: 1; }
+.bo-fbrow .ic { width: 15px; height: 15px; color: var(--ink-2); }
+.bo-page.is-phone > .bo-fbrow { margin-bottom: 12px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.bo-fb { display: grid; gap: 14px; }
+.bo-fb-form { display: grid; gap: 8px; }
+.bo-fb-form textarea { font-size: 16px; }
+@media (min-width: 760px) { .bo-fb-form textarea { font-size: 14px; } }
+.bo-fb-all { display: grid; gap: 6px; }
+.bo-fb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bo-fb-list li { padding-left: 10px; border-left: 3px solid var(--pc, var(--line-2)); }
+.bo-fb-list .review-note-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* footer row (inside the sheet, total under the Price column) */
+.bo-sheet tfoot td { position: sticky; bottom: 0; z-index: 3; padding: 9px 8px; background: var(--panel-2); border-top: 1px solid var(--line-2); font-size: 13px; color: var(--ink-2); vertical-align: middle; }
+.bo-scope { color: var(--ink); }
+.bo-foot-total { white-space: nowrap; }
+.bo-foot-total b { display: block; color: var(--ink); font-size: 15px; }
+
+/* hover card */
+.bo-hover { position: fixed; z-index: 60; width: min(360px, calc(100vw - 16px)); padding: 12px 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: var(--radius-lg); box-shadow: var(--shadow), 0 12px 32px rgba(0, 0, 0, .14); pointer-events: none; font-size: 13px; display: grid; gap: 6px; }
+.bo-hover[hidden] { display: none; }
+.bo-hc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bo-hc-head .tier-tag { background: var(--panel-2); }
+.bo-hc-title { font-size: 14.5px; line-height: 1.3; }
+.bo-hc-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0; }
+.bo-hc-facts > div { display: contents; }
+.bo-hc-facts dt { color: var(--ink-3); font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; padding-top: 2px; }
+.bo-hc-facts dd { margin: 0; }
+.bo-hc-brief { margin: 0; color: var(--ink-2); }
+.bo-hc-reviews { display: grid; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line); }
+.bo-hc-foot { margin: 0; }
+
+/* journey + stay modals */
+.bo-jm, .bo-sm { display: grid; gap: 8px; }
+.bo-jm-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 18px; font-family: var(--mono); }
+.bo-jm-chain .ic { width: 18px; height: 18px; color: var(--t-flight); }
+.bo-jm-chain .chip { font-family: var(--font); font-size: 12px; }
+.bo-jm-scroll { overflow-x: auto; }
+.bo-jm-legs { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; }
+.bo-jm-legs th, .bo-jm-legs td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.bo-jm-legs thead th { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 650; }
+.bo-jm-legs .num { text-align: right; white-space: nowrap; }
+.bo-jm-legs tfoot th, .bo-jm-legs tfoot td { border-bottom: 0; border-top: 1px solid var(--line-2); font-weight: 650; }
+.bo-jm-legs .tm-home { display: block; margin-left: 0; }
+.bo-jm-legs .booked-disc { width: 15px; height: 15px; vertical-align: -3px; }
+.bo-row .booked-disc { width: 16px; height: 16px; }
+.c-done.is-pending input { outline: 2px dashed var(--warn); outline-offset: 1px; }
+
+/* ---- iteration 2b: "–" flight cells outside journeys (AC-BO-9), keyboard-shortcuts button (AC-FR-17) ---- */
+.bo-sheet td.c-flight.is-empty { text-align: center; vertical-align: middle; }
+.bo-none { color: var(--ink-3); font-weight: 600; }
+.bo-keysbtn { font-weight: 700; }
+.bo-sheet td.c-stay.in-air .tiny, .bo-sheet td.c-stay.in-air .bo-vert { font-style: italic; }

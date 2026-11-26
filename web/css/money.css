@@ -137,3 +137,10 @@
   .mo-sheet input.mo-amount { font-size: 30px; }
   .mo-h-row { flex-wrap: wrap; }
 }
+
+/* Offline queue (AC-MO-15): rows waiting to send */
+.mo-wait { justify-self: start; font-size: 11px; padding: 1px 7px; gap: 4px; }
+.mo-wait .ic { width: 12px; height: 12px; }
+.mo-row.is-pending { background: color-mix(in oklab, var(--warn-soft) 45%, transparent); }
+.mo-p-delete .mo-row-title, .mo-p-delete .mo-row-amt b { text-decoration: line-through; color: var(--ink-3); }
+.mo-past { margin: 0 0 12px; }

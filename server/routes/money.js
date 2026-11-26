@@ -9,10 +9,12 @@
 //   DELETE /api/trips/:tripId/expenses/:expenseId/receipt          (editor)
 //   POST   /api/trips/:tripId/settlements                          (editor) record a payment (moves no money)
 //   DELETE /api/trips/:tripId/settlements/:settlementId {version}  (editor) soft delete
+// Past trips are read-only (AC-MO-16): every write answers 409 trip_ended once the end date is over (domain/trip-state.js).
 'use strict';
 const { err, HttpError, readJson, sendJson } = require('../lib/http');
 const { clean, expectVersion } = require('../lib/validate');
 const { tripAccess } = require('../lib/access');
+const { assertTripOpen } = require('../domain/trip-state');
 const { recordChange } = require('../lib/changes');
 const repo = require('../lib/repo');
 const money = require('../../web/js/shared/money.js');
@@ -263,6 +265,7 @@ module.exports = function register(router, { db }) {
   // ---- expenses -----------------------------------------------------------------------
   router.post('/api/trips/:tripId/expenses', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     const body = await readJson(req);
     const { row, shares } = buildExpense(db, ctx, body, null);
     const saved = db.tx(() => {
@@ -276,6 +279,7 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/expenses/:expenseId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     const body = await readJson(req);
     const version = expectVersion(body);
     const saved = db.tx(() => {
@@ -293,6 +297,7 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/expenses/:expenseId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     const version = expectVersion(await readJson(req));
     const removed = db.tx(() => {
       const shares = sharesOf(db, req.params.expenseId);
@@ -305,6 +310,7 @@ module.exports = function register(router, { db }) {
 
   router.post('/api/trips/:tripId/expenses/:expenseId/restore', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     const restored = db.tx(() => {
       const r = repo.restoreRow(ctx, 'expenses', req.params.expenseId);
       const shares = sharesOf(db, r.id);
@@ -326,6 +332,7 @@ module.exports = function register(router, { db }) {
 
   router.post('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     if (Number(req.headers['content-length']) > RECEIPT_BODY_MAX) throw new HttpError(413, 'payload_too_large', 'This photo is too large: it must be under 450 KB');
     const body = await readJson(req, RECEIPT_BODY_MAX);
     const e = getExpense(db, ctx.trip.id, req.params.expenseId);
@@ -348,6 +355,7 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     const e = getExpense(db, ctx.trip.id, req.params.expenseId);
     db.tx(() => {
       const before = db.get('SELECT mime, size FROM receipts WHERE expense_id = ? AND trip_id = ?', e.id, ctx.trip.id);
@@ -362,6 +370,7 @@ module.exports = function register(router, { db }) {
   // ---- settlements --------------------------------------------------------------------
   router.post('/api/trips/:tripId/settlements', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     const body = await readJson(req);
     const b = clean(body, SETTLEMENT_SPEC);
     const ids = peopleOf(db, ctx.trip.id).map((p) => p.id);
@@ -384,6 +393,7 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/settlements/:settlementId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    assertTripOpen(ctx, 'Money');
     const version = expectVersion(await readJson(req));
     sendJson(res, 200, { settlement: repo.deleteRow(ctx, 'settlements', req.params.settlementId, version) });
   });

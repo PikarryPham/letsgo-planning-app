@@ -6,6 +6,11 @@
 //          + Σ checklist items      price (in_total)      (preparation, per person)
 //          + Σ purchases            amount / pax          (in_total && !optional)
 // Paid     = items paid_amount (or price when booked) + booked chosen stays + checklist done&priced + purchases charged/pax (done)
+//
+// AC-FR-5 / AC-FR-24 per-row rounding: when the base currency is VND, every counted row's planned per-person amount is
+// rounded UP to 5,000 *before* summing (Σ ceil5000(p), not ceil5000(Σ p)), exactly as the reference does. So the header
+// total, the breakdown columns and their TOTAL all add up to the figures a person sees on each row. Paid stays exact
+// (amounts really charged); Remaining = Planned (rounded rows) − Paid (exact). Other base currencies are not rounded.
 'use strict';
 const { computePlan } = require('../../web/js/shared/plan.js');
 
@@ -30,10 +35,13 @@ function loadAll(db, tripId) {
 }
 
 const n = (v) => (v === null || v === undefined || Number.isNaN(+v) ? 0 : +v);
+/** Same rule as glance() in web/js/core/format.js: VND rounds UP to the next 5,000; other currencies unchanged. */
+const ceil5k = (v, cur) => (cur === 'VND' && v > 0 ? Math.ceil(Math.round(v * 100) / 100 / 5000) * 5000 : v);
 
 function compute(data) {
   const { trip, days, items, sections, options, checklist, purchases, feedback, reviewers, fx } = data;
   const pax = Math.max(1, trip.pax || 1);
+  const glance = (v) => ceil5k(v, trip.base_currency);
   const linkedPaid = new Map((data.linked || []).map((l) => [`${l.link_type}|${l.link_id}`, n(l.paid) / pax]));
   const paidOr = (type, id, fallback) => (linkedPaid.has(`${type}|${id}`) ? linkedPaid.get(`${type}|${id}`) : fallback);
   const plan = computePlan({ items, feedback, reviewers });
@@ -46,7 +54,7 @@ function compute(data) {
     const st = plan.get(it.id);
     const d = dayById.get(it.day_id) || {};
     const counted = st ? st.counted : !it.parent_id;
-    const planned = counted ? n(it.price_pp) : 0;
+    const planned = counted ? glance(n(it.price_pp)) : 0;
     const booked = !!it.booked;
     const paid = paidOr('item', it.id, it.paid_amount !== null && it.paid_amount !== undefined ? n(it.paid_amount) : booked && counted ? n(it.price_pp) : 0);
     if (!planned && !paid) continue;
@@ -56,16 +64,16 @@ function compute(data) {
   for (const o of options) {
     const s = sectionById.get(o.section_id) || {};
     const pp = n(o.price_total) / pax;
-    lines.push({ type: 'hotel', currency: o.price_currency || trip.base_currency, local: n(o.price_local) / pax, country: s.flag || '—', city: s.city || '—', planned: pp, paid: paidOr('stay_option', o.id, o.booked ? pp : 0) });
+    lines.push({ type: 'hotel', currency: o.price_currency || trip.base_currency, local: n(o.price_local) / pax, country: s.flag || '—', city: s.city || '—', planned: glance(pp), paid: paidOr('stay_option', o.id, o.booked ? pp : 0) });
   }
   for (const c of checklist) {
     if (!c.in_total || c.price === null || c.price === undefined) continue;
-    lines.push({ type: 'prep', currency: c.est_currency || trip.base_currency, local: n(c.est_amount), country: home.country, city: home.city, planned: n(c.price), paid: paidOr('checklist', c.id, c.done ? n(c.price) : 0) });
+    lines.push({ type: 'prep', currency: c.est_currency || trip.base_currency, local: n(c.est_amount), country: home.country, city: home.city, planned: glance(n(c.price)), paid: paidOr('checklist', c.id, c.done ? n(c.price) : 0) });
   }
   for (const p of purchases) {
     if (!p.in_total || p.optional || !(n(p.amount) > 0)) continue;
     const pp = n(p.amount) / Math.max(1, p.pax || 1);
-    lines.push({ type: PURCHASE_COL[p.kind] || 'other', currency: trip.base_currency, local: 0, country: p.country || '—', city: '—', planned: pp, paid: paidOr('purchase', p.id, p.done ? (n(p.charged) || n(p.amount)) / Math.max(1, p.pax || 1) : 0) });
+    lines.push({ type: PURCHASE_COL[p.kind] || 'other', currency: trip.base_currency, local: 0, country: p.country || '—', city: '—', planned: glance(pp), paid: paidOr('purchase', p.id, p.done ? (n(p.charged) || n(p.amount)) / Math.max(1, p.pax || 1) : 0) });
   }
 
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
@@ -144,4 +152,4 @@ function totalPerPerson(db, tripId) {
   try { return compute(loadAll(db, tripId)).total_pp; } catch { return 0; }
 }
 
-module.exports = { summarize, compute, totalPerPerson, TYPE_COLUMNS };
+module.exports = { summarize, compute, totalPerPerson, ceil5k, TYPE_COLUMNS };

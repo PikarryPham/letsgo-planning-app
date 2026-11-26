@@ -2,14 +2,17 @@
 //   GET  /api/trips/:tripId/feedback[?type=item]           → { feedback: [...] }
 //   PUT  /api/trips/:tripId/feedback/:type/:targetId       { status?: 'confirmed'|'rejected'|null, note?: string|null }
 //   POST /api/trips/:tripId/feedback/:id/addressed         { addressed: bool }   (editor: mark a note as handled)
+// Whole-trip targets use type 'trip' + a reserved key (TRIP_KEYS, e.g. 'board'): comment only, no Confirm/Reject (AC-BO-17).
 'use strict';
 const { err, readJson, sendJson } = require('../lib/http');
 const { clean } = require('../lib/validate');
 const { newId } = require('../lib/security');
 const { tripAccess } = require('../lib/access');
 const { recordChange } = require('../lib/changes');
+const { runFeedbackHooks } = require('../lib/feedback-hooks');
 
 const TARGETS = { item: 'items', stay_option: 'stay_options', checklist: 'checklist_items', purchase: 'purchases' };
+const TRIP_KEYS = { board: 'Whole board' };
 const LABEL = { items: 'title', stay_options: 'name', checklist_items: 'title', purchases: 'title' };
 
 module.exports = function register(router, { db }) {
@@ -25,15 +28,22 @@ module.exports = function register(router, { db }) {
   router.put('/api/trips/:tripId/feedback/:type/:targetId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
     if (!ctx.person) throw err.conflict('Pick who you are in this trip first (trip settings → "You are").', { code_hint: 'no_person' });
-    const table = TARGETS[req.params.type];
-    if (!table) throw err.badRequest('Unknown review target');
-    // table/column names come from the fixed TARGETS/LABEL maps, never from input.
-    const target = db.get(`SELECT id, ${LABEL[table]} AS label FROM ${table} WHERE id = ? AND trip_id = ?`, req.params.targetId, ctx.trip.id); // lint-allow-sql
-    if (!target) throw err.notFound('Nothing to review here');
+    let target;
+    if (req.params.type === 'trip') {
+      if (!TRIP_KEYS[req.params.targetId]) throw err.notFound('Nothing to review here');
+      target = { id: req.params.targetId, label: TRIP_KEYS[req.params.targetId] };
+    } else {
+      const table = TARGETS[req.params.type];
+      if (!table) throw err.badRequest('Unknown review target');
+      // table/column names come from the fixed TARGETS/LABEL maps, never from input.
+      target = db.get(`SELECT id, ${LABEL[table]} AS label FROM ${table} WHERE id = ? AND trip_id = ?`, req.params.targetId, ctx.trip.id); // lint-allow-sql
+      if (!target) throw err.notFound('Nothing to review here');
+    }
     const b = clean(await readJson(req), {
       status: { type: 'enum', values: ['confirmed', 'rejected'], nullable: true },
       note: { type: 'string', max: 4000, nullable: true },
     }, { partial: true });
+    if (req.params.type === 'trip' && b.status) throw err.badRequest('Whole-trip feedback is a comment only', { fields: { status: 'Comment only' } });
     const saved = db.tx(() => {
       const before = db.get('SELECT * FROM feedback WHERE target_type = ? AND target_id = ? AND person_id = ?', req.params.type, target.id, ctx.person.id) || null;
       const next = { status: b.status !== undefined ? b.status : before ? before.status : null, note: b.note !== undefined ? b.note : before ? before.note : null };
@@ -47,6 +57,7 @@ module.exports = function register(router, { db }) {
       }
       const after = db.get('SELECT * FROM feedback WHERE target_type = ? AND target_id = ? AND person_id = ?', req.params.type, target.id, ctx.person.id);
       recordChange(ctx, { entity: 'feedback', entityId: after.id, action: before ? 'update' : 'create', label: `${ctx.person.name} · ${target.label}`, before, after: { ...after, target_label: target.label } });
+      runFeedbackHooks(ctx, { type: req.params.type, targetId: target.id, before, after });
       return after;
     });
     sendJson(res, 200, { feedback: saved });

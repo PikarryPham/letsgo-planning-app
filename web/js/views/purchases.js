@@ -4,9 +4,11 @@
 //   (# · Item · Who · Price · Per person · Dates · Paid), booked rows fold at the end of each group, Paid tick
 //   (optimistic, editor), charged amount with variance vs plan, notes + copyable message, editor CRUD for groups/items.
 // Money: "at-a-glance" figures round up to 5,000 only when the base currency is VND; exact figures elsewhere.
-// Past trips (end_date < today) are read-only. Offline retry is deferred: a failed tick reverts with a toast.
+// Past trips (end_date < today) are read-only.
+// Offline (AC-PU-11): a Paid tick or charged amount that cannot reach the server waits in the outbox ("Waiting to send")
+// and is re-sent on the next load / when back online; a server rejection reverts with a toast.
 import { html, render, md, safeUrl } from '../core/html.js';
-import { api } from '../core/api.js';
+import { api, outbox, isQueued } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, emptyState } from '../core/ui.js';
 import { money, dateLong, dayName, plural, daysBetween } from '../core/format.js';
@@ -40,8 +42,16 @@ export async function mount(el) {
   const mq = window.matchMedia('(max-width: 759px)');
 
   const fetchAll = async () => {
-    try { data = await api.get(tripPath('/purchases')); missing = false; } catch (e) { if (e.status === 404) missing = true; else toast(e.message, { kind: 'error' }); }
+    try { data = await api.get(tripPath('/purchases')); missing = false; overlay(); } catch (e) { if (e.status === 404) missing = true; else toast(e.message, { kind: 'error' }); }
     loaded = true;
+  };
+
+  // ---- offline queue overlay ---------------------------------------------------------
+  const pend = (kind) => (state.trip ? outbox.pending(state.trip.id, kind) : []);
+  const isPend = (id) => pend('purchase-done').some((e) => e.meta.id === id) || pend('purchase-charged').some((e) => e.meta.id === id);
+  const overlay = () => {
+    for (const e of pend('purchase-done')) { const it = data.items.find((x) => x.id === e.meta.id); if (it) it.done = e.meta.done; }
+    for (const e of pend('purchase-charged')) { const it = data.items.find((x) => x.id === e.meta.id); if (it) it.charged = e.meta.charged; }
   };
 
   // ---- money + derived -----------------------------------------------------------
@@ -130,7 +140,7 @@ export async function mount(el) {
         ? html`${tickable() ? html`<button type="button" class="btn-link pu-charged" data-act="charged" data-id="${it.id}" title="Set charged amount"><b>${fmtX(it.charged)}</b></button>` : html`<b>${fmtX(it.charged)}</b>`}${variance(it)}`
         : html`<b>Paid</b>${tickable() ? html`<button type="button" class="btn-link small" data-act="charged" data-id="${it.id}">Set amount</button>` : ''}`)
       : html`<span class="faint">To pay</span>`;
-    return html`<div class="pu-paid">${box}<span class="pu-paid-text">${text}</span></div>`;
+    return html`<div class="pu-paid">${box}<span class="pu-paid-text">${text}${isPend(it.id) ? html`<span class="chip chip-wait pu-wait">${icon('clock')}Waiting to send</span>` : ''}</span></div>`;
   };
   const notes = (it) => {
     const det = bullets(it.detail);
@@ -236,7 +246,8 @@ export async function mount(el) {
   const toolbar = () => {
     const phone = mq.matches;
     const b = data.items.filter(booked).length;
-    return html`${phone ? html`<div class="seg seg-lg cl-lists" role="group" aria-label="Lists"><a href="/app/t/${state.trip.id}/checklist">Checklist</a><button type="button" aria-pressed="true">Purchases</button><a href="/app/t/${state.trip.id}/checklist?list=packing">Packing</a></div>` : ''}
+    // Phone: Checklist | Purchases are the frame's sticky place tabs (AC-FR-2).
+    return html`
       ${phone ? '' : html`<span class="toolbar-label">Group by</span>`}
       <div class="seg ${phone ? 'seg-lg pu-by-phone' : ''}" role="group" aria-label="Group by">${MODES.map(([v, l]) => html`<button type="button" data-by="${v}" aria-pressed="${ui.by === v}">${l}</button>`)}</div>
       <span class="grow"></span>
@@ -269,7 +280,8 @@ export async function mount(el) {
     it.done = next;
     draw();
     try {
-      const r = await api.post(tripPath(`/purchases/${id}/done`), { done: next });
+      const r = await api.post(tripPath(`/purchases/${id}/done`), { done: next }, { queue: { label: `${next ? 'Paid' : 'Not paid'}: ${it.title}`, meta: { kind: 'purchase-done', id, done: next } } });
+      if (isQueued(r)) { draw(); return; }
       Object.assign(it, r.item);
       syncNow();
     } catch (e) {
@@ -292,6 +304,7 @@ export async function mount(el) {
   };
 
   const chargedForm = (it) => {
+    if (pend('purchase-charged').some((e) => e.meta.id === it.id)) { toast('The last charged amount is still waiting to send. You can change it once it is sent.', { kind: 'warn' }); return; }
     openModal({
       title: 'Set charged amount',
       body: html`<form class="form" novalidate>
@@ -306,9 +319,12 @@ export async function mount(el) {
         form.elements.charged.focus();
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const r = await submitForm(form, (d) => api.post(tripPath(`/purchases/${it.id}/charged`), { charged: d.charged, version }), {
+          const r = await submitForm(form, (d) => api.post(tripPath(`/purchases/${it.id}/charged`), { charged: d.charged, version }, {
+            queue: { label: `Charged: ${it.title}`, meta: { kind: 'purchase-charged', id: it.id, charged: d.charged } },
+          }), {
             onConflict: (current) => { version = current.version; form.elements.charged.value = current.charged ?? ''; },
           });
+          if (isQueued(r)) { it.charged = r.entry.meta.charged; close(); draw(); return; }
           if (r) { Object.assign(it, r.item); close(); draw(); syncNow(); }
         });
       },

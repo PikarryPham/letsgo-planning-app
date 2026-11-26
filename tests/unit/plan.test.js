@@ -80,3 +80,38 @@ test('price tiers', () => {
   assert.deepEqual(tierThresholds('VND'), [300000, 1000000, 3000000]);
   assert.ok(tierThresholds('USD')[0] > 0 && tierThresholds('USD')[0] < 100);
 });
+
+// AC-FR-5 / AC-FR-24: the planned total per person is Σ ceil5000(row), not ceil5000(Σ rows); Paid stays exact.
+test('summary: VND rows round up to 5,000 one by one; header = breakdown TOTAL; paid exact; other currencies untouched', () => {
+  const { compute, ceil5k } = require('../../server/domain/summary.js');
+  const data = (base) => ({
+    trip: { pax: 3, base_currency: base, start_date: null, end_date: null },
+    days: [{ id: 'd1', date: '2027-01-01' }],
+    items: [
+      item('a', { day_id: 'd1', price_pp: 101000 }),                       // → 105,000
+      item('b', { day_id: 'd1', kind: 'resto', price_pp: 2000 }),          // → 5,000
+      item('c', { day_id: 'd1', kind: 'flight', price_pp: 1000001, booked: true }), // → 1,005,000; paid exact 1,000,001
+    ],
+    sections: [{ id: 's1', city: 'Kyoto', flag: '🇯🇵' }],
+    options: [{ id: 'o1', section_id: 's1', name: 'Inn', price_total: 1000000, booked: 0 }], // 333,333.33 pp → 335,000
+    checklist: [{ id: 'k1', in_total: 1, price: 12345, done: 1 }],          // → 15,000; paid exact 12,345
+    purchases: [{ id: 'p1', in_total: 1, optional: 0, amount: 100000, pax: 3, kind: 'ticket', done: 0 }], // 33,333.33 → 35,000
+    feedback: [], reviewers: [], fx: [],
+  });
+  const s = compute(data('VND'));
+  assert.equal(s.total_pp, 105000 + 5000 + 1005000 + 335000 + 15000 + 35000);
+  assert.notEqual(s.total_pp, ceil5k(101000 + 2000 + 1000001 + 1000000 / 3 + 12345 + 100000 / 3, 'VND'), 'not the ceil of the sum');
+  const cols = s.breakdown.type;
+  assert.equal(cols.reduce((x, c) => x + c.planned, 0), s.total_pp, 'breakdown columns add up to the header');
+  assert.equal(cols.find((c) => c.key === 'activity').planned, 105000 + 35000);
+  assert.equal(cols.find((c) => c.key === 'hotel').planned, 335000);
+  assert.equal(s.paid_pp, 1000001 + 12345, 'paid is exact');
+  assert.equal(s.remaining_pp, s.total_pp - s.paid_pp);
+  for (const c of cols) assert.equal(c.remaining, c.planned - c.paid);
+  for (const view of ['currency', 'country', 'city']) assert.equal(s.breakdown[view].reduce((x, c) => x + c.planned, 0), s.total_pp, view);
+  const usd = compute(data('USD'));
+  assert.equal(usd.total_pp, Math.round(101000 + 2000 + 1000001 + 1000000 / 3 + 12345 + 100000 / 3), 'no 5,000 rounding outside VND');
+  assert.equal(ceil5k(5000, 'VND'), 5000);
+  assert.equal(ceil5k(0, 'VND'), 0);
+  assert.equal(ceil5k(5000.0000001, 'VND'), 5000, 'float noise does not jump a step');
+});

@@ -3,9 +3,11 @@
 //   Prep    — owner/status filters, countdown + stats, month groups (laptop) / weekly groups (phone),
 //             done ticks (editor), item modal with facts + review block, task CRUD (editor).
 //   Packing — progress per person, add row, category sections, ticks by person, filters, edit/delete (any member).
-// Past trips (end_date < today) are read-only. Offline queues are deferred: failures show a toast and revert.
+// Past trips (end_date < today) are read-only.
+// Offline (AC-CL-13): done ticks, packing ticks, packing adds and reviews go through the outbox when the network fails:
+// shown at once with a "Waiting to send" chip, sent in order later; a server rejection reverts with a toast.
 import { html, render, md, safeUrl } from '../core/html.js';
-import { api } from '../core/api.js';
+import { api, outbox, isQueued } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, emptyState } from '../core/ui.js';
 import { money, dateLong, dayName, plural, addDays, daysBetween } from '../core/format.js';
@@ -46,11 +48,24 @@ export async function mount(el, ctx) {
     try {
       const [d, f] = await Promise.all([api.get(tripPath('/checklist')), api.get(tripPath('/feedback?type=checklist')).catch(() => ({ feedback: [] }))]);
       data = d; feedback = f.feedback || []; missing = false;
+      overlay();
     } catch (e) {
       if (e.status === 404) missing = true; else toast(e.message, { kind: 'error' });
     }
     loaded = true;
   };
+
+  // ---- offline queue overlay ---------------------------------------------------------
+  const pend = (kind) => (state.trip ? outbox.pending(state.trip.id, kind) : []);
+  const isPend = (kind, id) => pend(kind).some((e) => e.meta.id === id);
+  /** Lay the writes still waiting on this device over the server lists (in queue order). */
+  const overlay = () => {
+    for (const e of pend('checklist-done')) { const it = data.items.find((x) => x.id === e.meta.id); if (it) { it.done = e.meta.done; it.done_by = e.meta.done ? me() : null; } }
+    for (const e of pend('packing-tick')) { const p = data.packing.find((x) => x.id === e.meta.id); if (p) p.packed_by = e.meta.packed ? e.meta.by : null; }
+    for (const e of pend('packing-create')) if (!data.packing.some((x) => x.id === 'pending-' + e.id)) data.packing.push({ ...e.body, id: 'pending-' + e.id, qty: e.body.qty || 1, packed_by: null, pending: true });
+  };
+  const waitChip = html`<span class="chip chip-wait cl-wait">${icon('clock')}Waiting to send</span>`;
+  const pendingCount = () => ['checklist-done', 'packing-tick', 'packing-create'].reduce((n, k) => n + pend(k).length, 0) + pend('review').filter((e) => e.meta.targetType === 'checklist').length;
 
   // ---- derived -------------------------------------------------------------------
   const today = () => localToday();
@@ -109,7 +124,7 @@ export async function mount(el, ctx) {
     <li class="cl-row ${it.done ? 'is-done' : ''}" data-row="${it.id}">
       ${dateChip(it)}${ownerBox(it)}${statusBox(it)}${daysBox(it)}
       <button type="button" class="cl-main" data-act="open" data-id="${it.id}">
-        <span class="cl-title"><span>${md(noLinks(it.title))}</span>${reviewIcons(it)}</span>
+        <span class="cl-title"><span>${md(noLinks(it.title))}</span>${reviewIcons(it)}${isPend('checklist-done', it.id) ? waitChip : ''}</span>
         ${it.brief ? html`<span class="cl-brief">${md(noLinks(it.brief))}</span>` : ''}
       </button>
       <span class="cl-chev" aria-hidden="true">${icon('chevron')}</span>
@@ -122,7 +137,7 @@ export async function mount(el, ctx) {
     return html`<li class="cl-prow ${it.done ? 'is-done' : ''}" data-row="${it.id}">
       ${statusBox(it, true)}
       <button type="button" class="cl-main" data-act="open" data-id="${it.id}">
-        <span class="cl-title"><span>${md(noLinks(it.title))}</span>${reviewIcons(it)}</span>
+        <span class="cl-title"><span>${md(noLinks(it.title))}</span>${reviewIcons(it)}${isPend('checklist-done', it.id) ? waitChip : ''}</span>
         <span class="cl-meta">${who ? html`<span class="${it.owner_mode === 'person' ? `person pc-${personColor(it.owner_person_id)}` : ''}">${who}</span> · ` : ''}${d ? html`by ${shortDate(d)}` : 'No deadline'}${!it.done && dd !== null && (dd < 0 || dd <= 6) ? html` · <b class="${dd < 0 ? 'late' : 'soon'}">${daysLong(dd)}</b>` : ''}</span>
       </button>
     </li>`;
@@ -271,14 +286,14 @@ export async function mount(el, ctx) {
   const packRow = (p) => {
     const packedBy = p.packed_by;
     const label = `Packed: ${p.label}`;
-    const tick = packWritable()
+    const tick = packWritable() && !p.pending
       ? html`<button type="button" class="pk-tick ${mq.matches ? 'round' : ''} ${packedBy ? `on pc-${personColor(packedBy)}` : ''}" data-act="tick" data-id="${p.id}" aria-pressed="${!!packedBy}" aria-label="${label}" title="${packedBy ? `Packed by ${personName(packedBy)}` : 'Not packed'}">${packedBy ? initial(packedBy) : ''}</button>`
       : html`<span class="pk-tick ro ${packedBy ? `on pc-${personColor(packedBy)}` : ''}" role="img" aria-label="${packedBy ? `Packed by ${personName(packedBy)}` : 'Not packed'}">${packedBy ? initial(packedBy) : ''}</span>`;
     return html`<li class="pk-row ${packedBy ? 'is-packed' : ''}">
       ${tick}
-      <span class="pk-label">${p.label}${p.qty > 1 ? html` <span class="faint">×${p.qty}</span>` : ''}</span>
+      <span class="pk-label">${p.label}${p.qty > 1 ? html` <span class="faint">×${p.qty}</span>` : ''}${p.pending || isPend('packing-tick', p.id) ? html` ${waitChip}` : ''}</span>
       ${p.owner_person_id ? html`<span class="chip person pc-${personColor(p.owner_person_id)}">${personName(p.owner_person_id)}</span>` : html`<span class="chip chip-soft">Shared</span>`}
-      ${packWritable() ? html`<button type="button" class="icon-btn" data-act="edit-pack" data-id="${p.id}" aria-label="Edit ${p.label}">${icon('edit')}</button>` : ''}
+      ${packWritable() && !p.pending ? html`<button type="button" class="icon-btn" data-act="edit-pack" data-id="${p.id}" aria-label="Edit ${p.label}">${icon('edit')}</button>` : ''}
     </li>`;
   };
 
@@ -287,11 +302,8 @@ export async function mount(el, ctx) {
 
   const toolbar = () => {
     const phone = mq.matches;
-    const listTabs = phone ? html`<div class="seg seg-lg cl-lists" role="group" aria-label="Lists">
-        <button type="button" data-seg="seg" data-v="prep" aria-pressed="${ui.seg === 'prep'}">Checklist</button>
-        <a href="/app/t/${trip().id}/purchases">Purchases</a>
-        <button type="button" data-seg="seg" data-v="packing" aria-pressed="${ui.seg === 'packing'}">Packing</button></div>`
-      : seg('seg', ui.seg, [['prep', 'Prep'], ['packing', 'Packing']]);
+    // Phone: Checklist | Purchases are the frame's sticky place tabs (AC-FR-2); the page keeps Prep | Packing.
+    const listTabs = seg('seg', ui.seg, [['prep', 'Prep'], ['packing', 'Packing']]);
     if (ui.seg === 'packing') {
       const c = packCounts();
       const opts = phone ? [['left', 'Left', c.left], ...(me() ? [['mine', 'Mine', c.mine]] : []), ['all', 'All', c.all]]
@@ -324,6 +336,7 @@ export async function mount(el, ctx) {
       <div class="tools"><div class="toolbar">${toolbar()}</div></div>
       ${past() ? html`<p class="notice cl-past">${icon('info')}<span>This trip is over — the checklist is read-only.</span></p>` : ''}
       ${!past() && ui.seg === 'packing' && !me() ? html`<p class="notice cl-past">${icon('info')}<span>To tick items as packed, pick who you are: <a href="/app/t/${trip().id}/settings#you">Trip settings → You are</a>.</span></p>` : ''}
+      ${pendingCount() ? html`<p class="notice notice-warn cl-pending">${icon('clock')}<span>${pendingCount() === 1 ? '1 change waits on this device: it is sent' : `${pendingCount()} changes wait on this device: they are sent`} in order when the connection is back.</span></p>` : ''}
       <div class="cl-body">${ui.seg === 'packing' ? packing() : mq.matches ? prepPhone() : prepDesktop()}</div>
     </div>`);
     if (focusId && focusAct) el.querySelector(`[data-act="${focusAct}"][data-id="${CSS.escape(focusId)}"]`)?.focus();
@@ -340,7 +353,8 @@ export async function mount(el, ctx) {
     draw();
     el.querySelector(`[data-act="done"][data-id="${CSS.escape(neighbour || id)}"]`)?.focus();
     try {
-      const r = await api.post(tripPath(`/checklist/${id}/done`), { done: next });
+      const r = await api.post(tripPath(`/checklist/${id}/done`), { done: next }, { queue: { label: `${next ? 'Done' : 'Not done'}: ${noLinks(it.title)}`, meta: { kind: 'checklist-done', id, done: next } } });
+      if (isQueued(r)) { draw(); return; }
       Object.assign(it, r.item);
       syncNow();
     } catch (e) {
@@ -352,13 +366,14 @@ export async function mount(el, ctx) {
 
   const toggleTick = async (id) => {
     const p = data.packing.find((x) => x.id === id);
-    if (!p || past()) return;
+    if (!p || past() || p.pending) return;
     if (!me()) { toast('Pick who you are in this trip first (Settings → You are).', { kind: 'warn' }); return; }
     const prev = p.packed_by;
     p.packed_by = prev ? null : me();
     draw();
     try {
-      const r = await api.post(tripPath(`/packing/${id}/tick`), { packed: !prev });
+      const r = await api.post(tripPath(`/packing/${id}/tick`), { packed: !prev }, { queue: { label: `${prev ? 'Unpacked' : 'Packed'}: ${p.label}`, meta: { kind: 'packing-tick', id, packed: !prev, by: me() } } });
+      if (isQueued(r)) { draw(); return; }
       Object.assign(p, r.item);
       syncNow();
     } catch (e) {
@@ -369,20 +384,24 @@ export async function mount(el, ctx) {
   };
 
   const addPack = async (form) => {
-    const r = await submitForm(form, (d) => api.post(tripPath('/packing'), { label: d.label, category: d.category, qty: d.qty || 1, owner_person_id: d.owner_person_id }));
+    const r = await submitForm(form, (d) => {
+      const body = { label: d.label, category: d.category, qty: d.qty || 1, owner_person_id: d.owner_person_id };
+      return api.post(tripPath('/packing'), body, { queue: { label: `Add to packing: ${d.label}`, meta: { kind: 'packing-create' } } });
+    });
     if (!r) return;
-    data.packing.push(r.item);
+    if (isQueued(r)) data.packing.push({ ...r.entry.body, id: 'pending-' + r.entry.id, qty: r.entry.body.qty || 1, packed_by: null, pending: true });
+    else data.packing.push(r.item);
     const owner = form.elements.owner_person_id.value;
     const cat = form.elements.category.value;
     draw();
     const f = el.querySelector('[data-form="pack-add"]');
     if (f) { f.elements.owner_person_id.value = owner; f.elements.category.value = cat; f.elements.label.focus(); }
-    syncNow();
+    if (!isQueued(r)) syncNow();
   };
 
   const editPack = (id) => {
     const p = data.packing.find((x) => x.id === id);
-    if (!p) return;
+    if (!p || p.pending) return;
     const people = state.view.people;
     openModal({
       title: 'Edit packing item',
@@ -467,7 +486,7 @@ export async function mount(el, ctx) {
           <button type="button" class="btn" data-m="edit">${icon('edit')}Edit</button>
           <button type="button" class="btn btn-primary" data-m="done">${icon('check')}${it.done ? 'Mark as not done' : 'Mark done'}</button></div>` : ''}`,
       onMount: (dlg, close) => {
-        if (!past()) mountReview(dlg.querySelector('.cl-review'), { targetType: 'checklist', targetId: it.id, feedback, onSaved: () => syncNow() });
+        if (!past()) mountReview(dlg.querySelector('.cl-review'), { targetType: 'checklist', targetId: it.id, feedback, label: noLinks(it.title), onSaved: () => syncNow() });
         else render(dlg.querySelector('.cl-review'), html`<p class="small faint">Reviews are closed: this trip is over.</p>`);
         dlg.querySelector('[data-m="edit"]')?.addEventListener('click', () => { close(); taskForm(it); });
         dlg.querySelector('[data-m="done"]')?.addEventListener('click', () => { close(); toggleDone(it.id); });

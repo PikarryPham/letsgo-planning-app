@@ -273,3 +273,30 @@ test('USD-base trip rounds to cents', async () => {
   assert.equal(r.status, 201, JSON.stringify(r.body));
   assert.deepEqual(r.body.expense.shares.map((s) => s.computed_amount), [33.34, 33.33, 33.33]);
 });
+
+// AC-MO-16: past trips are read-only (no Add, Edit, Delete or Settle), enforced by the server as well.
+test('past trip: expense, receipt and settlement writes answer 409 trip_ended; the money view still loads', async () => {
+  const { owner, tripId, p1, p2 } = await setup();
+  const T = `/api/trips/${tripId}`;
+  const e = (await owner.post(`${T}/expenses`, expenseBody(p1, p2))).body.expense;
+  const s = await owner.post(`${T}/settlements`, { from_person: p1, to_person: p2, amount: 1000 });
+  assert.equal(s.status, 201, JSON.stringify(s.body));
+  srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
+  const writes = [
+    owner.post(`${T}/expenses`, expenseBody(p1, p2)),
+    owner.patch(`${T}/expenses/${e.id}`, { version: e.version, title: 'X' }),
+    owner.del(`${T}/expenses/${e.id}`, { version: e.version }),
+    owner.post(`${T}/expenses/${e.id}/restore`, {}),
+    owner.post(`${T}/expenses/${e.id}/receipt`, { mime: 'image/jpeg', b64: 'AAAA' }),
+    owner.del(`${T}/expenses/${e.id}/receipt`, {}),
+    owner.post(`${T}/settlements`, { from_person: p1, to_person: p2, amount: 1000 }),
+    owner.del(`${T}/settlements/${s.body.settlement.id}`, { version: s.body.settlement.version }),
+  ];
+  for (const r of await Promise.all(writes)) {
+    assert.equal(r.status, 409, JSON.stringify(r.body));
+    assert.equal(r.body.error.code, 'trip_ended');
+  }
+  const m = await owner.get(`${T}/money`);
+  assert.equal(m.status, 200);
+  assert.equal(m.body.expenses.length, 1);
+});

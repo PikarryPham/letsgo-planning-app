@@ -1,6 +1,6 @@
 // Session + current-trip state, and near-real-time sync by polling the trip revision.
 // When another member changes the trip, `revision` moves → listeners re-fetch their data.
-import { api } from './api.js';
+import { api, outbox } from './api.js';
 
 const listeners = new Set();
 export const state = { user: null, trip: null, view: null, summary: null };
@@ -11,6 +11,7 @@ const emit = (type, detail) => listeners.forEach((fn) => fn(type, detail));
 export async function loadUser() {
   const r = await api.get('/auth/me');
   state.user = r.user;
+  outbox.setUser(state.user ? state.user.id : null); // the offline queue (outbox) is scoped per user
   return state.user;
 }
 
@@ -51,10 +52,10 @@ export function stopWatching() {
   if (stopWatching.tick) document.removeEventListener('visibilitychange', stopWatching.tick);
 }
 
-/** Call after this tab saved something: refreshes header + current view immediately. */
+/** Call after this tab saved something: refreshes header + current view immediately. Offline: no-op (polling retries). */
 export async function syncNow() {
   if (!state.trip) return;
-  await loadTrip(state.trip.id);
+  try { await loadTrip(state.trip.id); } catch (e) { if (e && e.status === 0) return; throw e; }
   emit('changed', state.view);
 }
 

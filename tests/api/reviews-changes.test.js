@@ -128,3 +128,19 @@ test('summary: an expense linked to a plan row replaces that row\'s paid figure 
   srv.db.run("UPDATE expenses SET deleted_at = 'x' WHERE id = 'e1'");
   assert.equal((await a.get(`/api/trips/${tripId}/summary`)).body.paid_pp, 0, 'deleted expense no longer counts');
 });
+
+test('summary: header total = Σ per-row ceil 5,000 (AC-FR-5); cost deltas use the same rule', async () => {
+  const { a, tripId } = await twoPeopleTrip();
+  const d1 = addDay(tripId, '2027-01-01');
+  addItem(tripId, d1, { price_pp: 101000 });
+  addItem(tripId, d1, { price_pp: 1000 });
+  await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 170 }); // logged change → cost snapshot
+  const s = (await a.get(`/api/trips/${tripId}/summary`)).body;
+  assert.equal(s.total_pp, 110000, '105,000 + 5,000 (not ceil(102,000) = 105,000)');
+  assert.equal(s.breakdown.type.reduce((x, c) => x + c.planned, 0), s.total_pp);
+  addItem(tripId, d1, { price_pp: 1 });
+  await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 171 });
+  assert.equal((await a.get(`/api/trips/${tripId}/summary`)).body.total_pp, 115000);
+  const ch = (await a.get(`/api/trips/${tripId}/changes?limit=1`)).body.changes[0];
+  assert.equal(ch.cost_delta_pp, 5000);
+});

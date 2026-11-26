@@ -1,9 +1,11 @@
 // App entry: theme, router, auth gate, trip frame + page views.
 import { html, render } from './core/html.js';
-import { state, loadUser, loadTrip, watchTrip, stopWatching, on } from './core/store.js';
-import { toast } from './core/ui.js';
+import { state, loadUser, loadTrip, watchTrip, stopWatching, on, syncNow } from './core/store.js';
+import { toast, confirmDialog } from './core/ui.js';
+import { api, outbox } from './core/api.js';
+import { OUTBOX_KEY } from './core/outbox.js';
 import { initTheme } from './core/theme.js';
-import { mountFrame, PAGES } from './frame.js';
+import { mountFrame, PAGES, TODAY_HASH, todayDay } from './frame.js';
 
 initTheme();
 const root = document.getElementById('app');
@@ -32,7 +34,45 @@ document.addEventListener('click', (e) => {
   navigate(a.getAttribute('href'));
 });
 window.addEventListener('popstate', route);
-window.addEventListener('tp:signed-out', () => { state.user = null; navigate('/login?next=' + encodeURIComponent(location.pathname + location.search), { replace: true }); });
+window.addEventListener('tp:signed-out', () => {
+  const uid = (state.user && state.user.id) || outbox.user;
+  state.user = null;
+  outbox.setUser(null);
+  navigate('/login?next=' + encodeURIComponent(location.pathname + location.search), { replace: true });
+  askAboutPending(uid);
+});
+
+// ---- offline write queue (outbox): flush on load, on 'online', after any successful request (api.js) ----
+/** The session ended with writes still queued: they can only be sent by the same user. Ask once. */
+let askingPending = false;
+async function askAboutPending(uid) {
+  const n = uid ? outbox.count({ userId: uid }) : 0;
+  if (!n || askingPending) return;
+  askingPending = true;
+  const what = n === 1 ? '1 change made on this device was' : `${n} changes made on this device were`;
+  const discard = await confirmDialog(`You were signed out. ${what} not sent yet and will be lost unless you sign in again as the same person. Discard them now?`, { okLabel: 'Discard them', danger: true });
+  if (discard) outbox.clear(uid);
+  askingPending = false;
+}
+
+/** Keep the outbox on the signed-in user; send what waits once the user is known. */
+function syncOutboxUser() {
+  const id = state.user ? state.user.id : null;
+  const changed = outbox.user !== id;
+  outbox.setUser(id);
+  if (id && (changed || !syncOutboxUser.started)) { syncOutboxUser.started = true; if (outbox.count()) outbox.flush(); }
+}
+
+window.addEventListener('online', () => { if (outbox.user && outbox.count()) outbox.flush(); });
+window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith(OUTBOX_KEY)) outbox.notify(); });
+outbox.on((ev) => {
+  if (ev.type === 'dropped') {
+    toast(`Not saved: ${ev.message}${ev.entry.label ? ` (${ev.entry.label})` : ''}`, { kind: 'error', timeout: 9000 });
+  } else if (ev.type === 'flushed' && (ev.sent || ev.dropped)) {
+    if (state.trip && state.user) syncNow().catch(() => { /* next poll retries */ });
+    if (ev.sent && !ev.left) toast(ev.sent === 1 ? 'The change made offline was sent' : `${ev.sent} changes made offline were sent`, { kind: 'ok' });
+  }
+});
 
 on((type) => { if (type === 'changed' && current && current.refresh) current.refresh(); });
 
@@ -46,6 +86,7 @@ async function route() {
   const query = new URLSearchParams(location.search);
   await teardown();
   if (state.user === null && !route.checked) { await loadUser().catch(() => null); route.checked = true; }
+  syncOutboxUser();
 
   const trip = /^\/t\/([A-Za-z0-9_-]+)(?:\/([a-z]+))?\/?$/.exec(path);
   if (trip) {
@@ -85,6 +126,28 @@ async function showTrip(tripId, page, query) {
   current = (await mod.mount(body, { query, navigate, tripId })) || null;
   document.title = `${def.label} · ${state.trip.title}`;
   window.scrollTo(0, 0);
+  if (page === 'timeline' && location.hash === TODAY_HASH) scrollToToday(tripId, body);
+}
+
+/** Phone "Today" (AC-FR-2): scroll the Timeline to today's day (rule: frame.js todayDay()) under the sticky chrome. */
+async function scrollToToday(tripId, body) {
+  let days;
+  try { days = (await api.get(`/trips/${tripId}/timeline`)).days; } catch { return; }
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const day = todayDay(days, today);
+  if (!day) return;
+  for (let i = 0; i < 30 && body.isConnected; i++) { // the Timeline may still be drawing
+    const sec = body.querySelector(`[data-day="${CSS.escape(day.id)}"]`);
+    if (sec) {
+      const frame = body.closest('.frame');
+      const tools = body.querySelector('.tools');
+      const top = (parseFloat(frame ? getComputedStyle(frame).getPropertyValue('--bar-h') : '') || 52) + (tools ? tools.offsetHeight : 0);
+      window.scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + window.scrollY - top - 8) });
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
 }
 
 route();

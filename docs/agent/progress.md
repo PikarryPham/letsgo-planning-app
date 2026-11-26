@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-11-26 — iteration 2: parity gaps → ≈ 93.3 % (orchestrator + 7 sub-agents, 2 read-only reference passes)
+| Step | Status | Evidence |
+|---|---|---|
+| Iteration 1 committed + pushed (branch `feature/multi-user`, private repo `letsgo-planning-app`) | ✅ | commit 7a15184 |
+| Offline write queue + idempotency keys (FR-19, MO-15, CL-13, PU-11), phone hero fold (FR-2) | ✅ | ADR-0006, `tests/unit/outbox.test.js`, `tests/api/offline.test.js`, E2E |
+| Board: flight journeys, hover card, whole-board comments, booked = done; Timeline check-in + nights, Compact core rows | ✅ | `tests/unit/journeys.test.js`, `tests/api/board.test.js`, E2E |
+| Stays: pick by consensus of linked travellers + undo (ST-11), compare ← →, booked, phone, deep link | ✅ | `tests/api/stays-consensus.test.js`, E2E |
+| Reference pass 1 (read-only) → fixes: journey span first→last leg, VND ceil-5000 per row, phone place tabs + 5-place bar, offline notice, Board "?", TL/ST polish, past-trip read-only server-side | ✅ | hand-offs "Iteration 2b fixes" |
+| Reference pass 2 (final, read-only): 118.5 / 127 ≈ 93.3 % | ✅ | `docs/features/feature-inventory.md` |
+
+Validation: `npm run lint` ✓ 73 files · `npm test` 159/159 · `npm run test:e2e` 72/72 (3 consecutive runs).
+
 ## 2026-11-25 → 26 — multi-user upgrade, iteration 1 (orchestrator + 7 sub-agents)
 | Phase | Status | Evidence |
 |---|---|---|
