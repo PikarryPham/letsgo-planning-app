@@ -15,3 +15,16 @@ README.md
 # Bảng kế hoạch Excel cũ — chứa thông tin cá nhân (tên, giấy tờ), chỉ dùng nội bộ
 *.xlsx
 prompt-budget.md
+
+# Multi-user app (Node service — not deployable on Vercel static, see ADR-0005)
+server/
+web/
+tests/
+scripts/
+var/
+AGENTS.md
+CLAUDE.md
+package.json
+package-lock.json
+node_modules/
+*.local.md

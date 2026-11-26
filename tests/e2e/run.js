@@ -1,0 +1,208 @@
+#!/usr/bin/env node
+// Browser E2E + UI verification (npm run test:e2e).
+//  1. starts the app on a temp DB and a free port, seeds nothing;
+//  2. starts headless Edge/Chrome with a CDP port (no Playwright browser download needed);
+//  3. drives TWO users in separate browser contexts through the multi-user flow;
+//  4. visits every trip page at 1440 / 768 / 390 px: no console errors, no page errors, no horizontal overflow;
+//  5. saves screenshots to docs/screenshots/app/ (with --shots).
+// Env: BROWSER=<path to msedge/chrome> to override detection. Exit code 1 on any failure.
+'use strict';
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const SHOTS = process.argv.includes('--shots') ? path.join(ROOT, 'docs', 'screenshots', 'app') : null;
+let chromium;
+try { ({ chromium } = require('playwright-core')); } catch { console.error('playwright-core missing: run `npm install`'); process.exit(2); }
+
+const BROWSERS = [process.env.BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/microsoft-edge',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const freePort = () => new Promise((r) => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(url, ms = 15000) {
+  const t = Date.now();
+  while (Date.now() - t < ms) { try { const r = await fetch(url); if (r.ok) return r; } catch { /* not yet */ } await sleep(200); }
+  throw new Error(`timeout waiting for ${url}`);
+}
+
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? '✔' : '✖'} ${name}${detail ? ` — ${detail}` : ''}`); };
+
+async function main() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tp-e2e-'));
+  const appPort = await freePort();
+  const cdpPort = await freePort();
+  const server = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js')], { env: { ...process.env, PORT: String(appPort), DB_FILE: path.join(tmp, 'e2e.db'), AUTH_RATE_LIMIT: '1000' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let serverErr = '';
+  server.stderr.on('data', (d) => { serverErr += d; });
+  const exe = BROWSERS.find((b) => fs.existsSync(b));
+  if (!exe) throw new Error('No Edge/Chrome found; set BROWSER=');
+  const browserProc = spawn(exe, ['--headless=new', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${path.join(tmp, 'profile')}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+  const cleanup = () => { try { server.kill(); } catch { /* */ } try { browserProc.kill(); } catch { /* */ } };
+  process.on('exit', cleanup);
+  const BASE = `http://127.0.0.1:${appPort}`;
+  try {
+    await waitFor(`${BASE}/healthz`);
+    await waitFor(`http://127.0.0.1:${cdpPort}/json/version`);
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${cdpPort}`);
+    await scenario(browser, BASE);
+    await browser.close().catch(() => {});
+  } finally {
+    cleanup();
+    if (serverErr.trim()) console.log('[server stderr]\n' + serverErr.split('\n').filter((l) => !/ExperimentalWarning|--trace-warnings/.test(l)).join('\n'));
+  }
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+  process.exit(failed.length ? 1 : 0);
+}
+
+function watch(page, label) {
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) errors.push(`${label} console: ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(`${label} pageerror: ${e.message}`));
+  page.on('response', (r) => { if (r.status() >= 500) errors.push(`${label} HTTP ${r.status()} ${r.url()}`); });
+  return errors;
+}
+
+async function scenario(browser, BASE) {
+  const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctxB = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const a = await ctxA.newPage();
+  const b = await ctxB.newPage();
+  const errA = watch(a, 'A');
+  const errB = watch(b, 'B');
+  const pw = 'e2e-password-123';
+
+  // --- A registers and creates a trip
+  await a.goto(`${BASE}/`);
+  await a.waitForURL(/\/app\/login/);
+  check('unauthenticated / redirects to login', true);
+  await a.click('text=Create an account');
+  await a.fill('input[name=display_name]', 'An');
+  await a.fill('input[name=email]', 'an@e2e.test');
+  await a.fill('input[name=password]', pw);
+  await a.click('button[type=submit]');
+  await a.waitForSelector('text=Your trips');
+  check('register → trip list', true);
+  await a.click('[data-new] >> nth=0');
+  await a.fill('input[name=title]', 'E2E Japan');
+  await a.fill('input[name=flag]', '🇯🇵');
+  await a.fill('input[name=subtitle]', 'Osaka · Kyoto');
+  await a.fill('input[name=start_date]', '2027-11-01');
+  await a.fill('input[name=end_date]', '2027-11-04');
+  await a.fill('textarea[name=people]', 'Binh');
+  await a.click('dialog button[type=submit]');
+  await a.waitForURL(/\/app\/t\/[^/]+\/settings/);
+  const tripId = a.url().match(/\/t\/([^/]+)\//)[1];
+  check('create trip → settings', true, tripId);
+  await a.waitForSelector('.hero-title');
+  check('header shows the trip title', (await a.textContent('.hero-title')).includes('E2E Japan'));
+
+  // --- invite B
+  await a.click('[data-invite] button[type=submit]');
+  await a.waitForSelector('.invite-code');
+  const code = (await a.textContent('.invite-code')).trim();
+  check('owner creates an invite code', /^[A-Z0-9x]{8,}$/i.test(code));
+
+  await b.goto(`${BASE}/app/join?code=${encodeURIComponent(code)}`);
+  await b.waitForURL(/\/app\/login/);
+  await b.click('text=Create an account');
+  await b.fill('input[name=display_name]', 'Binh');
+  await b.fill('input[name=email]', 'binh@e2e.test');
+  await b.fill('input[name=password]', pw);
+  await b.click('button[type=submit]');
+  await b.waitForURL(/\/app\/join/);
+  await b.waitForSelector('text=Join trip');
+  await b.click('button[type=submit]');
+  await b.waitForURL(/\/settings\?welcome=1/);
+  check('second user joins with the code (next= round-trip)', true);
+  // first visit without a claimed person → the "You are…" dialog (AC-FR-13)
+  await b.waitForSelector('dialog [data-pick]');
+  check('"You are…" dialog appears for a member without a person', true);
+  await b.click('dialog [data-pick]:has-text("Binh")');
+  await b.waitForSelector('.pill b:has-text("Binh")');
+  check('second user claims a person ("You: Binh")', true);
+
+  // --- isolation: a third user cannot open the trip
+  const ctxC = await browser.newContext();
+  const c = await ctxC.newPage();
+  await c.goto(`${BASE}/app/register`);
+  await c.fill('input[name=display_name]', 'Chi');
+  await c.fill('input[name=email]', 'chi@e2e.test');
+  await c.fill('input[name=password]', pw);
+  await c.click('button[type=submit]');
+  await c.waitForSelector('text=Your trips');
+  await c.goto(`${BASE}/app/t/${tripId}/timeline`);
+  await c.waitForSelector('text=Trip not found');
+  check('non-member sees "Trip not found"', true);
+  await ctxC.close();
+
+  // --- data through the API (as A, in-page so the session cookie is used), then UI checks
+  const api = (method, p, body) => a.evaluate(async ([m, url, bd]) => {
+    const r = await fetch('/api' + url, { method: m, headers: { 'X-Requested-With': 'travelplan', 'Content-Type': 'application/json' }, body: bd ? JSON.stringify(bd) : undefined });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  }, [method, p, body]);
+  const T = `/trips/${tripId}`;
+  const gen = await api('POST', `${T}/days/generate`);
+  check('API: generate days', gen.status === 200 || gen.status === 201, String(gen.status));
+  const tl = await api('GET', `${T}/timeline`);
+  const day1 = tl.body && tl.body.days && tl.body.days[0];
+  let itemId = null;
+  if (day1) {
+    const it = await api('POST', `${T}/items`, { day_id: day1.id, kind: 'sight', title: 'Fushimi Inari', time_start: '09:00', price_pp: 250000 });
+    itemId = it.body && it.body.item && it.body.item.id;
+    check('API: create item', it.status === 201, String(it.status));
+  }
+
+  // B reviews the item in the UI (reject → summary drops it), then the header total updates for A after a sync
+  if (itemId) {
+    await b.goto(`${BASE}/app/t/${tripId}/timeline#card=${itemId}`);
+    const opened = await b.waitForSelector('dialog .review-btn[data-status=rejected]', { timeout: 8000 }).then(() => true).catch(() => false);
+    check('deep link #card opens the item modal with review controls', opened);
+    if (opened) {
+      await b.click('dialog .review-btn[data-status=rejected]');
+      await b.waitForSelector('dialog .review-status:has-text("Saved")');
+      check('reviewer rejects an item from the modal', true);
+      await b.keyboard.press('Escape');
+    }
+    const sum = await api('GET', `${T}/summary`);
+    check('rejected item leaves the total per person (agreed state)', sum.body.total_pp === 0, `total_pp=${sum.body.total_pp}`);
+  }
+
+  // --- every page, 3 widths: renders, no errors, no horizontal overflow
+  const pages = ['timeline', 'stays', 'money', 'board', 'checklist', 'purchases', 'changes', 'settings'];
+  for (const [w, h, tag] of [[1440, 900, 'desktop'], [768, 1024, 'tablet'], [390, 844, 'mobile']]) {
+    await a.setViewportSize({ width: w, height: h });
+    for (const p of pages) {
+      await a.goto(`${BASE}/app/t/${tripId}/${p}`);
+      await a.waitForSelector('.frame-main .page, .frame-main .empty', { timeout: 8000 }).catch(() => {});
+      await sleep(250);
+      const overflow = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      check(`${p} @${w}px renders without horizontal overflow`, overflow <= 1, overflow > 1 ? `overflow ${overflow}px` : '');
+      if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await a.screenshot({ path: path.join(SHOTS, `${p}-${tag}.png`), fullPage: tag !== 'desktop' ? false : true }); }
+    }
+  }
+  // dark mode smoke
+  await a.setViewportSize({ width: 1440, height: 900 });
+  await a.goto(`${BASE}/app/t/${tripId}/timeline`);
+  await a.click('[data-theme-btn]'); await a.click('[data-theme-btn]');
+  const dark = await a.evaluate(() => document.documentElement.dataset.theme);
+  check('theme toggle cycles to dark and persists', dark === 'dark');
+  if (SHOTS) await a.screenshot({ path: path.join(SHOTS, 'timeline-dark.png') });
+  await a.reload();
+  check('theme persists after reload', (await a.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
+
+  // --- legacy deck still served
+  const legacy = await a.goto(`${BASE}/index.html`);
+  check('legacy Japan deck still served', legacy.status() === 200);
+
+  check('no console/page errors for user A', errA.length === 0, errA.slice(0, 5).join(' | '));
+  check('no console/page errors for user B', errB.length === 0, errB.slice(0, 5).join(' | '));
+  await ctxA.close(); await ctxB.close();
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

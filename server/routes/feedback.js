@@ -1,0 +1,68 @@
+// Reviews ("Your review": Confirm / Reject + note) on any reviewable target, per person.
+//   GET  /api/trips/:tripId/feedback[?type=item]           → { feedback: [...] }
+//   PUT  /api/trips/:tripId/feedback/:type/:targetId       { status?: 'confirmed'|'rejected'|null, note?: string|null }
+//   POST /api/trips/:tripId/feedback/:id/addressed         { addressed: bool }   (editor: mark a note as handled)
+'use strict';
+const { err, readJson, sendJson } = require('../lib/http');
+const { clean } = require('../lib/validate');
+const { newId } = require('../lib/security');
+const { tripAccess } = require('../lib/access');
+const { recordChange } = require('../lib/changes');
+
+const TARGETS = { item: 'items', stay_option: 'stay_options', checklist: 'checklist_items', purchase: 'purchases' };
+const LABEL = { items: 'title', stay_options: 'name', checklist_items: 'title', purchases: 'title' };
+
+module.exports = function register(router, { db }) {
+  router.get('/api/trips/:tripId/feedback', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId);
+    const type = req.query.get('type');
+    const rows = type
+      ? db.all('SELECT * FROM feedback WHERE trip_id = ? AND target_type = ? ORDER BY updated_at', ctx.trip.id, type)
+      : db.all('SELECT * FROM feedback WHERE trip_id = ? ORDER BY updated_at', ctx.trip.id);
+    sendJson(res, 200, { feedback: rows });
+  });
+
+  router.put('/api/trips/:tripId/feedback/:type/:targetId', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    if (!ctx.person) throw err.conflict('Pick who you are in this trip first (trip settings → "You are").', { code_hint: 'no_person' });
+    const table = TARGETS[req.params.type];
+    if (!table) throw err.badRequest('Unknown review target');
+    // table/column names come from the fixed TARGETS/LABEL maps, never from input.
+    const target = db.get(`SELECT id, ${LABEL[table]} AS label FROM ${table} WHERE id = ? AND trip_id = ?`, req.params.targetId, ctx.trip.id); // lint-allow-sql
+    if (!target) throw err.notFound('Nothing to review here');
+    const b = clean(await readJson(req), {
+      status: { type: 'enum', values: ['confirmed', 'rejected'], nullable: true },
+      note: { type: 'string', max: 4000, nullable: true },
+    }, { partial: true });
+    const saved = db.tx(() => {
+      const before = db.get('SELECT * FROM feedback WHERE target_type = ? AND target_id = ? AND person_id = ?', req.params.type, target.id, ctx.person.id) || null;
+      const next = { status: b.status !== undefined ? b.status : before ? before.status : null, note: b.note !== undefined ? b.note : before ? before.note : null };
+      const t = new Date().toISOString();
+      if (before && before.status === next.status && (before.note || null) === (next.note || null)) return before; // identical → no-op
+      if (before) {
+        db.run('UPDATE feedback SET status = ?, note = ?, addressed_at = NULL, addressed_by = NULL, version = version + 1, updated_at = ? WHERE id = ?', next.status, next.note, t, before.id);
+      } else {
+        db.run('INSERT INTO feedback (id, trip_id, target_type, target_id, person_id, status, note, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          newId(), ctx.trip.id, req.params.type, target.id, ctx.person.id, next.status, next.note, t);
+      }
+      const after = db.get('SELECT * FROM feedback WHERE target_type = ? AND target_id = ? AND person_id = ?', req.params.type, target.id, ctx.person.id);
+      recordChange(ctx, { entity: 'feedback', entityId: after.id, action: before ? 'update' : 'create', label: `${ctx.person.name} · ${target.label}`, before, after: { ...after, target_label: target.label } });
+      return after;
+    });
+    sendJson(res, 200, { feedback: saved });
+  });
+
+  router.post('/api/trips/:tripId/feedback/:id/addressed', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const b = clean(await readJson(req), { addressed: { type: 'bool', required: true } });
+    const row = db.tx(() => {
+      const before = db.get('SELECT * FROM feedback WHERE id = ? AND trip_id = ?', req.params.id, ctx.trip.id);
+      if (!before) throw err.notFound();
+      db.run('UPDATE feedback SET addressed_at = ?, addressed_by = ?, version = version + 1 WHERE id = ?', b.addressed ? new Date().toISOString() : null, b.addressed ? ctx.user.id : null, before.id);
+      const after = db.get('SELECT * FROM feedback WHERE id = ?', before.id);
+      recordChange(ctx, { entity: 'feedback', entityId: before.id, action: 'update', label: 'Review addressed', before, after });
+      return after;
+    });
+    sendJson(res, 200, { feedback: row });
+  });
+};

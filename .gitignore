@@ -18,3 +18,10 @@ Thumbs.db
 
 # Ảnh chụp / PDF gốc người dùng cung cấp (có thanh bookmark, avatar, bình luận Facebook của người khác) — chỉ giữ bản chép lại trong docs/budget/VISA_GROUP_CHECKLIST.md
 docs/budget/officials/
+
+# Prompt gốc có access code của reference site — chỉ giữ cục bộ
+*.local.md
+# Runtime data (SQLite) + secrets
+var/
+.env
+test-results/

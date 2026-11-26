@@ -1,4 +1,38 @@
-# Japan Travel Planning Map — hệ thống kiến thức + trình bày dạng module
+# Travel Plan — multi-user app + Japan deck
+
+Repo gồm **hai phần**:
+1. **Multi-user Travel Planning app** (mới) — `server/` + `web/`, chạy tại `/app/`: tài khoản, nhiều trip, mời thành viên bằng invite code, phân quyền owner/editor/viewer, Timeline · Stays · Money · Board · Checklist · Purchases · Changes · Settings. Agent: đọc `AGENTS.md` trước.
+2. **Japan Travel Planning deck** (baseline, giữ nguyên) — mô tả bên dưới.
+
+## Multi-user app — setup
+Yêu cầu: **Node.js ≥ 22.13** (dùng `node:sqlite` có sẵn, không có runtime dependency). E2E cần Edge hoặc Chrome đã cài.
+```
+npm install                 # chỉ cài playwright-core (dev, cho E2E)
+npm run db:migrate          # tạo var/travel.db
+npm run db:seed             # (tuỳ chọn) 2 user demo + trip "Japan in autumn" dựng từ data/locations.js; in mật khẩu 1 lần
+npm start                   # http://127.0.0.1:3000/app/
+```
+Kiểm tra: `npm run lint` · `npm test` (unit + API) · `npm run test:e2e` (2 user, 8 trang × 3 kích thước, dark mode) · `npm run verify` (tất cả).
+
+### Cấu hình (biến môi trường)
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `PORT` / `HOST` | `3000` / `127.0.0.1` | địa chỉ lắng nghe (`HOST=0.0.0.0` trong container) |
+| `DB_FILE` | `var/travel.db` | file SQLite — phải nằm trên ổ lưu trữ bền |
+| `SESSION_DAYS` | `30` | hạn phiên đăng nhập (trượt) |
+| `SECURE_COOKIES` | – | `1` khi chạy sau HTTPS |
+| `TRUST_PROXY` | – | `1` khi sau reverse proxy (lấy IP từ X-Forwarded-For cho rate limit) |
+| `AUTH_RATE_LIMIT` | `30` | số lần đăng nhập/đăng ký mỗi IP mỗi 15 phút |
+| `SEED_PASSWORD` | ngẫu nhiên | mật khẩu cho user demo khi seed |
+
+### Deploy
+Một tiến trình Node + ổ đĩa bền (Render / Fly.io / Railway / VPS / Docker): `npm run db:migrate && npm start`, đặt TLS phía trước, bật `SECURE_COOKIES=1`, `TRUST_PROXY=1`, `HOST=0.0.0.0`, sao lưu định kỳ file `DB_FILE`. Vercel serverless **không** chạy được app (FS tạm thời) — bản deploy Vercel hiện tại vẫn chỉ phục vụ deck tĩnh (`.vercelignore` đã loại thư mục app). Chi tiết: `docs/architecture/decisions/0005-legacy-deck-and-deployment.md`.
+
+Tài liệu: kiến trúc `docs/architecture/`, tính năng & parity `docs/features/`, trạng thái & handoff `docs/agent/`.
+
+---
+
+# Japan Travel Planning Map (baseline deck) — hệ thống kiến thức + trình bày dạng module
 
 Mở trực tiếp bằng trình duyệt (không cần server, không cần build). Mọi thứ trên màn hình được sinh từ các file dữ liệu trong `data/`.
 

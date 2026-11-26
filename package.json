@@ -1,0 +1,25 @@
+{
+  "name": "travel-plan",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Multi-user travel planning web app (timeline, stays, money, board, checklist, purchases, changes) + the legacy Japan deck.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "db:migrate": "node scripts/db.js migrate",
+    "db:seed": "node scripts/db.js seed",
+    "db:reset": "node scripts/db.js reset",
+    "lint": "node scripts/lint.js",
+    "typecheck": "node scripts/lint.js --syntax-only",
+    "test": "node --test --test-reporter=spec \"tests/unit/**/*.test.js\" \"tests/api/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:api": "node --test \"tests/api/**/*.test.js\"",
+    "test:e2e": "node tests/e2e/run.js",
+    "check": "npm run lint && npm test",
+    "verify": "npm run check && npm run test:e2e"
+  },
+  "devDependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

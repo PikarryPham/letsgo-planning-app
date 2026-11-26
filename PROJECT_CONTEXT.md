@@ -1,5 +1,7 @@
 # Project
 
+> **2026-11-26:** this file covers the legacy Japan deck only. The repo now also contains the multi-user app — start at `AGENTS.md`.
+
 **Japan Travel Planning — Modular Knowledge + Presentation System**
 Living HTML slide deck (`index.html`) generated from a canonical, data-driven model. Built 2026-11-03 from `prompt.md`.
 Current version: **1.4.0** (see `data/project_state.js`).
