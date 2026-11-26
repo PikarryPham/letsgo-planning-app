@@ -1,0 +1,450 @@
+// Stays: per-city sections, each with candidate options (one chosen at most).
+//   GET    /api/trips/:tripId/stays                                   → { sections: [{ …, notes[], options: [...] }] }
+//   POST   /api/trips/:tripId/stays/sections                          { city, flag?, check_in?, check_out?, notes? }
+//   PATCH  /api/trips/:tripId/stays/sections/:sectionId               { version, … }
+//   DELETE /api/trips/:tripId/stays/sections/:sectionId               { version }   (options cascade)
+//   POST   /api/trips/:tripId/stays/sections/:sectionId/options       { name, … }
+//   POST   /api/trips/:tripId/stays/sections/:sectionId/reorder       { ids: [optionId…] }
+//   PATCH  /api/trips/:tripId/stays/options/:optionId                 { version, … }
+//   DELETE /api/trips/:tripId/stays/options/:optionId                 { version }
+//   POST   /api/trips/:tripId/stays/options/:optionId/choose          { version }   (demotes the previous chosen)
+//   POST   /api/trips/:tripId/stays/options/:optionId/pick            { note? }     "Pick this instead" (viewer+, AC-ST-11)
+//   DELETE /api/trips/:tripId/stays/options/:optionId/pick                          "Undo pick": restores the previous review
+//
+// Pick this instead (AC-ST-11): a pick = a 'confirmed' review of the option with an explanatory note, plus a row in
+// stay_picks (004_stays.sql) remembering the person's previous review of that option. One active pick per person per
+// section (picking another alternative undoes the first). When every traveller linked to an account
+// (trip_people.user_id NOT NULL) has an active pick on the same option, it becomes the chosen stay — same effect as
+// /choose (demote, log, revision bump) — unless the section's chosen stay is booked. Travellers without an account
+// are ignored; with nobody linked consensus never triggers. An ordinary review through PUT /feedback that turns a
+// picked option into anything but Confirm cancels the pick (the new review stays). Consensus is re-checked after a
+// pick, after any stay_option review (feedback hook) and lazily on GET /stays (people may have been unlinked).
+'use strict';
+const { err, readJson, sendJson } = require('../lib/http');
+const { clean, expectVersion, ID_RE } = require('../lib/validate');
+const { tripAccess } = require('../lib/access');
+const { recordChange } = require('../lib/changes');
+const { newId } = require('../lib/security');
+const { onFeedbackSaved, onPeopleChanged } = require('../lib/feedback-hooks');
+const repo = require('../lib/repo');
+
+const OPTION_JSON = ['photos', 'ratings', 'pros', 'cons', 'near', 'walk', 'amenities'];
+repo.defineTable('stay_sections', { entity: 'stay_section', json: ['notes'], label: (r) => r.city });
+repo.defineTable('stay_options', { entity: 'stay_option', json: OPTION_JSON, label: (r) => r.name });
+
+const SECTION_FIELDS = {
+  city: { type: 'string', required: true, max: 80 },
+  flag: { type: 'string', max: 16 },
+  check_in: { type: 'date' },
+  check_out: { type: 'date' },
+  notes: { type: 'json', array: true, maxItems: 20, max: 12000 },
+  position: { type: 'number' },
+};
+
+const OPTION_FIELDS = {
+  name: { type: 'string', required: true, max: 160 },
+  status: { type: 'enum', values: ['chosen', 'option', 'rejected'] },
+  price_total: { type: 'number', min: 0, max: 1e12 },
+  price_local: { type: 'number', min: 0, max: 1e12 },
+  price_currency: { type: 'string', max: 3 },
+  nights: { type: 'int', min: 1, max: 366 },
+  room: { type: 'string', max: 300 },
+  booked: { type: 'bool' },
+  pay_note: { type: 'string', max: 500 },
+  cancel_policy: { type: 'string', max: 500 },
+  cancel_by: { type: 'date' },
+  channel: { type: 'string', max: 80 },
+  link: { type: 'string', max: 1000 },
+  map_url: { type: 'string', max: 1000 },
+  address: { type: 'string', max: 300 },
+  breakfast: { type: 'string', max: 200 },
+  check_in_time: { type: 'time' },
+  check_out_time: { type: 'time' },
+  registration: { type: 'string', max: 300 },
+  photos: { type: 'json', array: true, maxItems: 12, max: 16000 },
+  ratings: { type: 'json', array: true, maxItems: 6, max: 2000 },
+  pros: { type: 'json', array: true, maxItems: 12, max: 6000 },
+  cons: { type: 'json', array: true, maxItems: 12, max: 6000 },
+  near: { type: 'json', array: true, maxItems: 12, max: 6000 },
+  walk: { type: 'json', array: true, maxItems: 8, max: 2000 },
+  amenities: { type: 'json', max: 1000 },
+  note: { type: 'string', max: 4000 },
+  position: { type: 'number' },
+};
+
+// Amenity keys and the values each accepts (null = not listed).
+const BEDS = ['double', 'king', 'queen', 'twin', 'single', 'bunk', 'sofa'];
+const AMENITY_KEYS = ['kitchen', 'lift', 'bed', 'bath', 'ac', 'quiet', 'breakfast', 'wifi', 'washer', 'parking'];
+
+const isHttp = (u) => typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u);
+const isStr = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
+
+/** Deep-validate the JSON-shaped option fields. Returns normalised values; throws 400 with per-field messages. */
+function shapeOption(b) {
+  const errors = {};
+  const out = { ...b };
+  const check = (name, fn) => {
+    if (out[name] === undefined || out[name] === null) return;
+    try { out[name] = fn(out[name]); } catch (e) { errors[name] = String(e); }
+  };
+  check('price_currency', (c) => {
+    const u = c.toUpperCase();
+    if (!/^[A-Z]{3}$/.test(u)) throw 'Use a 3-letter currency code like JPY';
+    return u;
+  });
+  for (const k of ['link', 'map_url']) check(k, (u) => { if (!isHttp(u)) throw 'Must start with http:// or https://'; return u; });
+  check('photos', (arr) => arr.map((p, i) => {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) throw `Photo ${i + 1}: expected { url, credit }`;
+    if (!isHttp(p.url) || p.url.length > 1000) throw `Photo ${i + 1}: url must start with http:// or https://`;
+    if (p.credit !== undefined && p.credit !== null && (typeof p.credit !== 'string' || p.credit.length > 200)) throw `Photo ${i + 1}: credit must be text (max 200)`;
+    return { url: p.url.trim(), credit: p.credit ? p.credit.trim() : null };
+  }));
+  check('ratings', (arr) => arr.map((r, i) => {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw `Rating ${i + 1}: expected { source, score, count }`;
+    if (!isStr(r.source, 40)) throw `Rating ${i + 1}: source is required (max 40)`;
+    const score = Number(r.score);
+    if (r.score === null || r.score === '' || !Number.isFinite(score) || score < 0 || score > 100) throw `Rating ${i + 1}: score must be a number 0–100`;
+    let count = null;
+    if (r.count !== undefined && r.count !== null && r.count !== '') {
+      count = Number(r.count);
+      if (!Number.isInteger(count) || count < 0) throw `Rating ${i + 1}: count must be a whole number`;
+    }
+    return { source: r.source.trim(), score, count };
+  }));
+  for (const k of ['pros', 'cons', 'near']) {
+    check(k, (arr) => arr.map((s, i) => {
+      if (!isStr(s, 300)) throw `Line ${i + 1} must be text (max 300)`;
+      return s.trim();
+    }));
+  }
+  check('walk', (arr) => arr.map((w, i) => {
+    if (!w || typeof w !== 'object' || Array.isArray(w)) throw `Walk ${i + 1}: expected { to, min }`;
+    if (!isStr(w.to, 80)) throw `Walk ${i + 1}: place is required (max 80)`;
+    const min = Number(w.min);
+    if (w.min === null || w.min === '' || !Number.isInteger(min) || min < 0 || min > 600) throw `Walk ${i + 1}: minutes must be a whole number 0–600`;
+    return { to: w.to.trim(), min };
+  }));
+  check('amenities', (a) => {
+    if (typeof a !== 'object' || Array.isArray(a)) throw 'amenities must be an object';
+    const res = {};
+    for (const [k, v] of Object.entries(a)) {
+      if (!AMENITY_KEYS.includes(k)) throw `Unknown amenity "${String(k).slice(0, 20)}"`;
+      if (v === null || v === undefined) continue;
+      if (k === 'bed') { if (!BEDS.includes(v)) throw `bed must be one of ${BEDS.join(', ')}`; }
+      else if (k === 'breakfast') { if (!(typeof v === 'boolean' || v === 'extra')) throw 'breakfast must be true, false or "extra"'; }
+      else if (typeof v !== 'boolean') throw `${k} must be true or false`;
+      res[k] = v;
+    }
+    return res;
+  });
+  if (Object.keys(errors).length) throw err.badRequest('Validation failed', { fields: errors });
+  return out;
+}
+
+function checkSectionDates(b, before = {}) {
+  const ci = b.check_in !== undefined ? b.check_in : before.check_in;
+  const co = b.check_out !== undefined ? b.check_out : before.check_out;
+  if (ci && co && co <= ci) throw err.badRequest('Validation failed', { fields: { check_out: 'Check-out must be after check-in' } });
+}
+
+function checkNotes(b) {
+  if (!b.notes) return b;
+  const bad = b.notes.findIndex((s) => !isStr(s, 500));
+  if (bad >= 0) throw err.badRequest('Validation failed', { fields: { notes: `Note ${bad + 1} must be text (max 500)` } });
+  return { ...b, notes: b.notes.map((s) => s.trim()) };
+}
+
+const decodeOption = (o) => {
+  if (!o) return o;
+  o.booked = !!o.booked;
+  for (const k of ['photos', 'ratings', 'pros', 'cons', 'near', 'walk']) if (!Array.isArray(o[k])) o[k] = [];
+  if (!o.amenities || typeof o.amenities !== 'object' || Array.isArray(o.amenities)) o.amenities = {};
+  return o;
+};
+const decodeSection = (s) => {
+  if (s && !Array.isArray(s.notes)) s.notes = [];
+  return s;
+};
+
+function getSection(db, tripId, id) {
+  const s = repo.getRow(db, 'stay_sections', tripId, id);
+  if (!s) throw err.notFound('Stay section not found');
+  return decodeSection(s);
+}
+function getOption(db, tripId, id) {
+  const o = repo.getRow(db, 'stay_options', tripId, id);
+  if (!o) throw err.notFound('Stay option not found');
+  return decodeOption(o);
+}
+
+/** Demote every other chosen option of the section to 'option' (logged, version bumped). Call inside db.tx. */
+function demoteOthers(ctx, sectionId, keepId) {
+  const { db, trip, user } = ctx;
+  const others = db.all("SELECT id FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' AND id <> ?", trip.id, sectionId, keepId || '');
+  for (const { id } of others) {
+    const before = getOption(db, trip.id, id);
+    db.run("UPDATE stay_options SET status = 'option', version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?", repo.now(), user.id, id, trip.id);
+    const after = getOption(db, trip.id, id);
+    recordChange(ctx, { entity: 'stay_option', entityId: id, action: 'update', label: after.name, before, after });
+  }
+  return others.map((o) => o.id);
+}
+
+function listStays(db, tripId) {
+  const sections = repo.listRows(db, 'stay_sections', tripId, { order: "COALESCE(check_in, '9999'), position, created_at" }).map(decodeSection);
+  const options = repo.listRows(db, 'stay_options', tripId, { order: 'position, created_at' }).map(decodeOption);
+  // Paid = expenses linked to the option (Money module, AC-MO-17), same source as the header's Paid figure.
+  const paid = new Map(db.all("SELECT link_id, SUM(base_amount) AS paid FROM expenses WHERE trip_id = ? AND deleted_at IS NULL AND link_type = 'stay_option' GROUP BY link_id", tripId)
+    .map((r) => [r.link_id, r.paid]));
+  const picks = db.all('SELECT section_id, option_id, person_id, instead_of, created_at FROM stay_picks WHERE trip_id = ? ORDER BY created_at', tripId);
+  const bySection = new Map(sections.map((s) => [s.id, (s.options = [])]));
+  const picksBySection = new Map(sections.map((s) => [s.id, (s.picks = [])]));
+  for (const o of options) {
+    o.paid_total = paid.has(o.id) ? paid.get(o.id) : null;
+    const list = bySection.get(o.section_id);
+    if (list) list.push(o);
+  }
+  for (const p of picks) {
+    const list = picksBySection.get(p.section_id);
+    if (list) list.push({ option_id: p.option_id, person_id: p.person_id, instead_of: p.instead_of, created_at: p.created_at });
+  }
+  return sections;
+}
+
+// ---- picks (AC-ST-11) -----------------------------------------------------
+const PICK_LABEL = 'Pick this instead';
+const linkedPeople = (db, tripId) => db.all('SELECT id, name FROM trip_people WHERE trip_id = ? AND user_id IS NOT NULL ORDER BY position, created_at', tripId);
+const reviewOf = (db, tripId, optionId, personId) => db.get("SELECT * FROM feedback WHERE trip_id = ? AND target_type = 'stay_option' AND target_id = ? AND person_id = ?", tripId, optionId, personId) || null;
+const personNameOf = (db, tripId, personId) => (db.get('SELECT name FROM trip_people WHERE id = ? AND trip_id = ?', personId, tripId) || {}).name || 'Someone';
+
+/** Write (insert/update/delete) one person's review of a stay option, logged like PUT /feedback. Call inside db.tx. */
+function setReview(ctx, option, personId, status, note) {
+  const { db, trip } = ctx;
+  const before = reviewOf(db, trip.id, option.id, personId);
+  const label = `${personNameOf(db, trip.id, personId)} · ${option.name}`;
+  const t = repo.now();
+  if (status === undefined) { // delete: there was no review before the pick
+    if (!before) return null;
+    db.run('DELETE FROM feedback WHERE id = ? AND trip_id = ?', before.id, trip.id);
+    recordChange(ctx, { entity: 'feedback', entityId: before.id, action: 'delete', label, before, after: null });
+    return null;
+  }
+  if (before && before.status === status && (before.note || null) === (note || null)) return before;
+  if (before) {
+    db.run('UPDATE feedback SET status = ?, note = ?, addressed_at = NULL, addressed_by = NULL, version = version + 1, updated_at = ? WHERE id = ? AND trip_id = ?', status, note, t, before.id, trip.id);
+  } else {
+    db.run("INSERT INTO feedback (id, trip_id, target_type, target_id, person_id, status, note, updated_at) VALUES (?, ?, 'stay_option', ?, ?, ?, ?, ?)", newId(), trip.id, option.id, personId, status, note, t);
+  }
+  const after = reviewOf(db, trip.id, option.id, personId);
+  recordChange(ctx, { entity: 'feedback', entityId: after.id, action: before ? 'update' : 'create', label, before, after: { ...after, target_label: option.name } });
+  return after;
+}
+
+/** Undo one pick: restore the review as it was before the pick and drop the pick row. Call inside db.tx. */
+function undoPick(ctx, pick) {
+  const { db, trip } = ctx;
+  const option = repo.getRow(db, 'stay_options', trip.id, pick.option_id);
+  db.run('DELETE FROM stay_picks WHERE id = ? AND trip_id = ?', pick.id, trip.id);
+  if (!option) return null;
+  return pick.had_review ? setReview(ctx, option, pick.person_id, pick.prev_status || null, pick.prev_note || null) : setReview(ctx, option, pick.person_id, undefined);
+}
+
+const clearPicksOn = (db, tripId, optionId) => db.run('DELETE FROM stay_picks WHERE trip_id = ? AND option_id = ?', tripId, optionId);
+
+/**
+ * Consensus for one section: every linked traveller has an active pick on the same option → it becomes the chosen
+ * stay (demote others, log, bump revision). Never replaces a booked chosen stay. Returns { option, demoted, replaced } or null.
+ */
+function settleSection(ctx, sectionId) {
+  const { db, trip, user } = ctx;
+  const linked = linkedPeople(db, trip.id);
+  if (!linked.length) return null;
+  const picks = new Map(db.all('SELECT person_id, option_id FROM stay_picks WHERE trip_id = ? AND section_id = ?', trip.id, sectionId).map((p) => [p.person_id, p.option_id]));
+  const target = picks.get(linked[0].id);
+  if (!target || !linked.every((p) => picks.get(p.id) === target)) return null;
+  const before = getOption(db, trip.id, target);
+  if (before.status === 'chosen') { clearPicksOn(db, trip.id, target); return null; }
+  const current = db.get("SELECT id, name, booked FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' ORDER BY position LIMIT 1", trip.id, sectionId);
+  if (current && current.booked) return null;
+  const demoted = demoteOthers(ctx, sectionId, target);
+  db.run("UPDATE stay_options SET status = 'chosen', version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?", repo.now(), user.id, target, trip.id);
+  const after = getOption(db, trip.id, target);
+  recordChange(ctx, { entity: 'stay_option', entityId: target, action: 'update', label: `${after.name} · picked by everyone`, before, after });
+  clearPicksOn(db, trip.id, target);
+  return { option: after, demoted, replaced: current ? { id: current.id, name: current.name } : null };
+}
+
+/** Re-check every section that has picks (people may have been unlinked since). Call inside db.tx. */
+function settleTrip(ctx) {
+  const ids = ctx.db.all('SELECT DISTINCT section_id FROM stay_picks WHERE trip_id = ?', ctx.trip.id).map((r) => r.section_id);
+  return ids.map((id) => settleSection(ctx, id)).filter(Boolean);
+}
+
+// A review saved through PUT /feedback: anything but Confirm on a picked option cancels the pick (the new review
+// stays as written); then consensus is re-checked. Registered once per process (Set), uses the request's ctx.db.
+function onStayReview(ctx, { type, targetId, after }) {
+  if (type !== 'stay_option' || !after) return;
+  const { db, trip } = ctx;
+  if (after.status !== 'confirmed') db.run('DELETE FROM stay_picks WHERE trip_id = ? AND option_id = ? AND person_id = ?', trip.id, targetId, after.person_id);
+  settleTrip(ctx);
+}
+onFeedbackSaved(onStayReview);
+onPeopleChanged((ctx) => { settleTrip(ctx); });
+
+module.exports = function register(router, { db }) {
+  router.get('/api/trips/:tripId/stays', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId);
+    sendJson(res, 200, { sections: listStays(db, ctx.trip.id) });
+  });
+
+  // ---- sections ---------------------------------------------------------
+  router.post('/api/trips/:tripId/stays/sections', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const b = checkNotes(clean(await readJson(req), SECTION_FIELDS));
+    checkSectionDates(b);
+    if (b.position === null || b.position === undefined) b.position = repo.nextPosition(db, 'stay_sections', ctx.trip.id);
+    const row = decodeSection(repo.insertRow(ctx, 'stay_sections', b));
+    row.options = [];
+    sendJson(res, 201, { section: row });
+  });
+
+  router.patch('/api/trips/:tripId/stays/sections/:sectionId', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const body = await readJson(req);
+    const version = expectVersion(body);
+    const b = checkNotes(clean(body, SECTION_FIELDS, { partial: true }));
+    const before = getSection(db, ctx.trip.id, req.params.sectionId);
+    checkSectionDates(b, before);
+    sendJson(res, 200, { section: decodeSection(repo.updateRow(ctx, 'stay_sections', before.id, version, b)) });
+  });
+
+  router.delete('/api/trips/:tripId/stays/sections/:sectionId', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const version = expectVersion(await readJson(req));
+    sendJson(res, 200, { section: decodeSection(repo.deleteRow(ctx, 'stay_sections', req.params.sectionId, version)) });
+  });
+
+  router.post('/api/trips/:tripId/stays/sections/:sectionId/reorder', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const section = getSection(db, ctx.trip.id, req.params.sectionId);
+    const { ids } = clean(await readJson(req), { ids: { type: 'json', array: true, required: true, maxItems: 200 } });
+    const own = new Set(db.all('SELECT id FROM stay_options WHERE trip_id = ? AND section_id = ?', ctx.trip.id, section.id).map((r) => r.id));
+    if (!ids.every((id) => typeof id === 'string' && ID_RE.test(id) && own.has(id)) || new Set(ids).size !== ids.length) {
+      throw err.badRequest('Validation failed', { fields: { ids: 'Every id must be an option of this section, once' } });
+    }
+    repo.reorder(ctx, 'stay_options', ids, 'section_id = ?', [section.id]);
+    sendJson(res, 200, { options: repo.listRows(db, 'stay_options', ctx.trip.id, { where: 'section_id = ?', params: [section.id] }).map(decodeOption) });
+  });
+
+  // ---- options ----------------------------------------------------------
+  router.post('/api/trips/:tripId/stays/sections/:sectionId/options', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const section = getSection(db, ctx.trip.id, req.params.sectionId);
+    const b = shapeOption(clean(await readJson(req), OPTION_FIELDS));
+    b.section_id = section.id;
+    if (!b.status) b.status = 'option';
+    if (b.booked === null || b.booked === undefined) b.booked = false;
+    if (b.position === null || b.position === undefined) b.position = repo.nextPosition(db, 'stay_options', ctx.trip.id, 'section_id = ?', [section.id]);
+    const row = db.tx(() => {
+      const inserted = repo.insertRow(ctx, 'stay_options', b);
+      if (inserted.status === 'chosen') demoteOthers(ctx, section.id, inserted.id);
+      return inserted;
+    });
+    sendJson(res, 201, { option: decodeOption(row) });
+  });
+
+  router.patch('/api/trips/:tripId/stays/options/:optionId', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const body = await readJson(req);
+    const version = expectVersion(body);
+    const b = shapeOption(clean(body, OPTION_FIELDS, { partial: true }));
+    if (b.name === null) throw err.badRequest('Validation failed', { fields: { name: 'name is required' } });
+    if (b.status === null) delete b.status;
+    if (b.booked === null) b.booked = false;
+    const before = getOption(db, ctx.trip.id, req.params.optionId);
+    const row = db.tx(() => {
+      const after = repo.updateRow(ctx, 'stay_options', before.id, version, b);
+      if (after.status === 'chosen' && before.status !== 'chosen') { demoteOthers(ctx, after.section_id, after.id); clearPicksOn(db, ctx.trip.id, after.id); }
+      return after;
+    });
+    sendJson(res, 200, { option: decodeOption(row) });
+  });
+
+  router.delete('/api/trips/:tripId/stays/options/:optionId', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const version = expectVersion(await readJson(req));
+    sendJson(res, 200, { option: decodeOption(repo.deleteRow(ctx, 'stay_options', req.params.optionId, version)) });
+  });
+
+  router.post('/api/trips/:tripId/stays/options/:optionId/choose', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const version = expectVersion(await readJson(req));
+    const result = db.tx(() => {
+      const before = getOption(db, ctx.trip.id, req.params.optionId);
+      if (before.version !== version) throw err.conflict('This stay was changed by someone else. Review the latest version and try again.', { current: before });
+      const demoted = demoteOthers(ctx, before.section_id, before.id);
+      const option = before.status === 'chosen' ? before : repo.updateRow(ctx, 'stay_options', before.id, version, { status: 'chosen' });
+      clearPicksOn(db, ctx.trip.id, before.id);
+      return { option: decodeOption(option), demoted };
+    });
+    sendJson(res, 200, result);
+  });
+
+  // ---- Pick this instead / Undo pick (AC-ST-11) -------------------------
+  const needPerson = (ctx) => {
+    if (!ctx.person) throw err.conflict('Pick who you are in this trip first (trip settings → "You are").', { code_hint: 'no_person' });
+  };
+
+  router.post('/api/trips/:tripId/stays/options/:optionId/pick', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    needPerson(ctx);
+    const b = clean(await readJson(req), { note: { type: 'string', max: 4000, nullable: true } });
+    const result = db.tx(() => {
+      const option = getOption(db, ctx.trip.id, req.params.optionId);
+      const chosen = db.get("SELECT id, name, booked FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' ORDER BY position LIMIT 1", ctx.trip.id, option.section_id);
+      if (option.status === 'chosen') throw err.conflict('This is already the picked stay.');
+      if (option.booked || (chosen && chosen.booked)) throw err.conflict('This city is booked, so its alternatives are closed.');
+      let pick = db.get('SELECT * FROM stay_picks WHERE trip_id = ? AND section_id = ? AND person_id = ?', ctx.trip.id, option.section_id, ctx.person.id);
+      let undone = null;
+      if (pick && pick.option_id !== option.id) { undone = pick.option_id; undoPick(ctx, pick); pick = null; }
+      if (!pick) {
+        const prev = reviewOf(db, ctx.trip.id, option.id, ctx.person.id);
+        db.run(`INSERT INTO stay_picks (id, trip_id, section_id, option_id, person_id, instead_of, had_review, prev_status, prev_note, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, newId(), ctx.trip.id, option.section_id, option.id, ctx.person.id,
+        chosen ? chosen.id : null, prev ? 1 : 0, prev ? prev.status : null, prev ? prev.note : null, repo.now());
+      }
+      const note = b.note || (chosen ? `${PICK_LABEL} of ${chosen.name}` : `${PICK_LABEL}`);
+      const feedback = setReview(ctx, option, ctx.person.id, 'confirmed', note);
+      const settled = settleSection(ctx, option.section_id);
+      const linked = linkedPeople(db, ctx.trip.id);
+      const pickedBy = db.all('SELECT person_id FROM stay_picks WHERE trip_id = ? AND option_id = ?', ctx.trip.id, option.id).map((r) => r.person_id);
+      return {
+        feedback,
+        option: settled ? decodeOption(settled.option) : getOption(db, ctx.trip.id, option.id),
+        chosen: !!settled,
+        replaced: settled ? settled.replaced : null,
+        demoted: settled ? settled.demoted : [],
+        undone,
+        picked_by: settled ? linked.map((p) => p.id) : pickedBy,
+        needed: linked.map((p) => p.id),
+      };
+    });
+    sendJson(res, 200, result);
+  });
+
+  router.delete('/api/trips/:tripId/stays/options/:optionId/pick', async (req, res) => {
+    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    needPerson(ctx);
+    const result = db.tx(() => {
+      const option = getOption(db, ctx.trip.id, req.params.optionId);
+      const pick = db.get('SELECT * FROM stay_picks WHERE trip_id = ? AND option_id = ? AND person_id = ?', ctx.trip.id, option.id, ctx.person.id);
+      if (!pick) throw err.notFound('You have not picked this stay.');
+      return { feedback: undoPick(ctx, pick), option };
+    });
+    sendJson(res, 200, result);
+  });
+};
+
+// Core runs settleTrip through onPeopleChanged (server/lib/feedback-hooks.js) when travellers are linked,
+// unlinked or deleted, so a pick that just became unanimous is applied in the same transaction.
+module.exports.settleTrip = settleTrip;

@@ -1,0 +1,109 @@
+/* purchases page — owned by the purchases module. Tokens from base.css only. */
+.pu-past { margin: 0 0 12px; }
+
+/* tiles: 4 across, 3+1 at tablet, 2×2 on a phone */
+.pu-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.pu-tile { display: grid; gap: 3px; align-content: start; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.pu-tile b { font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; }
+.pu-tile b small { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.pu-tile .eyebrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pu-tile-ok { background: var(--ok-soft); border-color: transparent; }
+.pu-tile-ok b { color: var(--ok); }
+@media (max-width: 1023px) { .pu-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* group cards */
+.pu-group { padding: 0; margin-bottom: 16px; overflow: hidden; }
+.pu-group.is-done { opacity: .92; }
+.pu-group-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+.pu-group-title { font-size: 15px; }
+.pu-group-title.pu-warn { color: var(--warn); }
+.pu-group-title .faint { font-weight: 500; }
+.pu-group-note { padding: 8px 16px 0; }
+.pu-empty-group { padding: 12px 16px 14px; }
+.pu-table-wrap { overflow-x: auto; }
+.pu-table { min-width: 0; }
+.pu-table th { white-space: nowrap; }
+.pu-table td { vertical-align: top; }
+.pu-n { width: 34px; text-align: right; padding-right: 4px !important; }
+.pu-item { min-width: 260px; }
+.pu-item-in { display: flex; gap: 10px; align-items: flex-start; }
+.pu-item-text { display: grid; gap: 3px; min-width: 0; }
+.pu-title { overflow-wrap: anywhere; }
+.pu-title .chip { font-size: 11px; padding: 0 7px; vertical-align: 1px; }
+.pu-item .type-tile { font-size: 15px; }
+.pu-dates { white-space: normal; }
+.pu-dates .chip, .pu-dates-inline .chip { margin: 0 4px 4px 0; }
+.pu-dates-inline { display: none; }
+.pu-who .chip { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.pu-row.is-booked .pu-title b { color: var(--ink-2); }
+.pu-paid { display: flex; align-items: flex-start; gap: 8px; }
+.pu-paid-text { display: grid; gap: 1px; font-size: 13px; white-space: nowrap; }
+.pu-tick { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: 0 0 24px; border-radius: 6px; border: 1.5px solid var(--line-2); background: var(--panel); color: #fff; cursor: pointer; padding: 0; }
+.pu-tick.on { background: var(--ok); border-color: var(--ok); }
+.pu-tick.ro { cursor: default; }
+.pu-tick:not(.ro):not(.on):hover { border-color: var(--ok); }
+.pu-charged { color: var(--ink); text-align: left; }
+.pu-var { font-size: var(--fs-tiny); }
+.pu-under { color: var(--ok); } .pu-over { color: var(--bad); }
+.pu-act { width: 40px; padding: 4px !important; }
+.pu-fold-row td { padding: 0 !important; background: var(--panel-2); }
+.pu-fold { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 16px; border: 0; background: none; color: var(--ink-2); font-size: 13px; cursor: pointer; text-align: left; }
+.pu-fold:hover { color: var(--ink); }
+.pu-ok { color: var(--ok); }
+.pu-fold-chev { display: inline-flex; transform: rotate(-90deg); transition: transform .15s; }
+.pu-fold[aria-expanded='true'] .pu-fold-chev { transform: none; }
+
+/* notes + message */
+.pu-notes { margin-top: 2px; font-size: 13px; }
+.pu-notes > summary { cursor: pointer; color: var(--accent); font-weight: 550; width: max-content; }
+.pu-bullets { margin: 6px 0; padding-left: 18px; color: var(--ink-2); }
+.pu-msg { display: grid; gap: 6px; margin-top: 6px; padding: 10px 12px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid var(--line); }
+.pu-msg-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+
+/* laptop: every group table shares the same column widths */
+@media (min-width: 1024px) {
+  .pu-table { table-layout: fixed; }
+  .pu-table th.pu-n { width: 40px; }
+  .pu-h-who { width: 120px; }
+  .pu-h-price { width: 130px; }
+  .pu-h-pp { width: 120px; }
+  .pu-table th.pu-dates { width: 230px; }
+  .pu-h-paid { width: 160px; }
+  .pu-h-act { width: 44px; }
+  .pu-item { min-width: 0; }
+}
+
+/* tablet: dates move under the title */
+@media (max-width: 1023px) {
+  .pu-dates { display: none; }
+  .pu-dates-inline { display: block; margin-top: 3px; }
+}
+
+/* phone: stacked cards */
+@media (max-width: 759px) {
+  .pu-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pu-tile { padding: 10px 12px; }
+  .pu-tile b { font-size: 17px; }
+  .pu-by-phone { width: 100%; justify-content: space-between; }
+  .pu-by-phone button { flex: 1; }
+  .pu-table, .pu-table tbody { display: block; }
+  .pu-table thead { display: none; }
+  .pu-table tr.pu-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: 'n item item act' '. who who who' '. price pp pp' '. paid paid paid'; gap: 6px 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .pu-table td { display: block; border: 0; padding: 0; }
+  .pu-table td.pu-dates { display: none; }
+  .pu-n { grid-area: n; width: auto; text-align: left; padding: 2px 0 0 !important; }
+  .pu-item { grid-area: item; min-width: 0; }
+  .pu-who { grid-area: who; }
+  .pu-price { grid-area: price; text-align: left; white-space: normal; }
+  .pu-pp { grid-area: pp; text-align: left; white-space: normal; }
+  .pu-paidcell { grid-area: paid; }
+  .pu-act { grid-area: act; width: auto; padding: 0 !important; }
+  .pu-price::before, .pu-pp::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .05em; }
+  .pu-table tr.pu-fold-row { display: block; }
+  .pu-table tr.pu-fold-row td { display: block; }
+  .pu-paid-text { white-space: normal; }
+}
+
+/* Offline queue (AC-PU-11) */
+.pu-wait { justify-self: start; font-size: 11px; padding: 1px 7px; gap: 4px; margin-top: 2px; }
+.pu-wait .ic { width: 12px; height: 12px; }

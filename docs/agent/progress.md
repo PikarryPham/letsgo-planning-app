@@ -1,0 +1,34 @@
+# Progress
+
+## 2026-11-26 — iteration 2: parity gaps → ≈ 93.3 % (orchestrator + 7 sub-agents, 2 read-only reference passes)
+| Step | Status | Evidence |
+|---|---|---|
+| Iteration 1 committed + pushed (branch `feature/multi-user`, private repo `letsgo-planning-app`) | ✅ | commit 7a15184 |
+| Offline write queue + idempotency keys (FR-19, MO-15, CL-13, PU-11), phone hero fold (FR-2) | ✅ | ADR-0006, `tests/unit/outbox.test.js`, `tests/api/offline.test.js`, E2E |
+| Board: flight journeys, hover card, whole-board comments, booked = done; Timeline check-in + nights, Compact core rows | ✅ | `tests/unit/journeys.test.js`, `tests/api/board.test.js`, E2E |
+| Stays: pick by consensus of linked travellers + undo (ST-11), compare ← →, booked, phone, deep link | ✅ | `tests/api/stays-consensus.test.js`, E2E |
+| Reference pass 1 (read-only) → fixes: journey span first→last leg, VND ceil-5000 per row, phone place tabs + 5-place bar, offline notice, Board "?", TL/ST polish, past-trip read-only server-side | ✅ | hand-offs "Iteration 2b fixes" |
+| Reference pass 2 (final, read-only): 118.5 / 127 ≈ 93.3 % | ✅ | `docs/features/feature-inventory.md` |
+
+Validation: `npm run lint` ✓ 73 files · `npm test` 159/159 · `npm run test:e2e` 72/72 (3 consecutive runs).
+
+## 2026-11-25 → 26 — multi-user upgrade, iteration 1 (orchestrator + 7 sub-agents)
+| Phase | Status | Evidence |
+|---|---|---|
+| Discovery — baseline review | ✅ | static deck, no backend → ADR-0001 |
+| Discovery — reference survey (authenticated, read-only, 3 parallel agents, writes blocked) | ✅ | `docs/features/reference/*.md`, `docs/agent/reference-site-access.md` |
+| Gap analysis + acceptance criteria | ✅ | `docs/features/gap-analysis.md` |
+| Architecture + data model + ADRs 0001–0005 | ✅ | `docs/architecture/**` |
+| Harness: AGENTS.md, context docs, lint/typecheck/test/e2e/db scripts | ✅ | `package.json` scripts |
+| Core: auth, sessions, trips, people, roles, invites, FX, reviews, change log, versions, summary, frame, settings, changes | ✅ | `tests/api/core.test.js`, `reviews-changes.test.js`, `tests/unit/{plan,web-core}.test.js` |
+| Modules (parallel agents): Timeline+Board, Stays, Money, Checklist+Purchases | ✅ | `docs/agent/handoffs/*.md`, module tests |
+| Integration fixes: `[hidden]` vs `display` (popover/breakdown), review "Saved" state, orphan reviews on delete, linked expenses → paid (AC-MO-17), frame/changes parity items | ✅ | E2E 43/43 |
+| Parity assessment | ✅ ≈ 87 % (target 90 % not reached) | `docs/features/feature-inventory.md` |
+
+## Latest validation (2026-11-26)
+- `npm run lint` → ✓ 60 files · `npm test` → 104/104 pass · `npm run test:e2e` → 43/43 checks (2 users, invite/join/claim, isolation, deep link + review, agreed-state total, 8 pages × 3 widths no overflow, dark mode persists, legacy deck, no console errors).
+- `node scripts/db.js reset --yes` (with `DB_FILE` temp) seeds the demo trip through the API without errors.
+- Screenshots: `docs/screenshots/app/` (E2E trip) — regenerate with `npm run test:e2e -- --shots`.
+
+## Not done / next
+See `docs/agent/session-handoff.md` → "Recommended next actions" and `known-issues.md`.
