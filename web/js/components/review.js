@@ -17,14 +17,14 @@ import { ago } from '../core/format.js';
 let versionsCache = null;
 function addressedIn(at) {
   const v = (versionsCache || []).filter((x) => x.created_at >= at).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))[0];
-  return v ? v.label : 'the next version';
+  return v ? v.label : 'phiên bản kế tiếp';
 }
 
 export function reviewsFor(feedback, targetType, targetId) {
   return (feedback || []).filter((f) => f.target_type === targetType && f.target_id === targetId);
 }
 
-const PENDING = 'Saved in this browser only: it is sent on your next visit';
+const PENDING = 'Đã lưu trên trình duyệt này: sẽ gửi khi bạn quay lại';
 
 /** Apply a review PUT body ({status?, note?}) to my row, as the server would (absent fields are kept). */
 function applyReview(row, patch, base) {
@@ -66,25 +66,25 @@ export function mountReview(el, { targetType, targetId, feedback, onSaved, label
     const mine = me && rows.find((r) => r.person_id === me.person_id);
     const others = rows.filter((r) => !me || r.person_id !== me.person_id);
     render(el, html`
-      <section class="review" aria-label="Reviews">
+      <section class="review" aria-label="Góp ý">
         ${me ? html`
           <div class="review-mine pc-${personColor(me.person_id)}">
-            <div class="review-head"><span class="eyebrow">Your review</span><span class="chip person">${me.name}</span><span class="review-status small faint" aria-live="polite">${flash}</span></div>
+            <div class="review-head"><span class="eyebrow">Góp ý của bạn</span><span class="chip person">${me.name}</span><span class="review-status small faint" aria-live="polite">${flash}</span></div>
             <div class="row gap wrap-row">
-              <button type="button" class="btn btn-sm review-btn" data-status="confirmed" aria-pressed="${mine?.status === 'confirmed'}">${icon('check')}Confirm</button>
-              <button type="button" class="btn btn-sm review-btn" data-status="rejected" aria-pressed="${mine?.status === 'rejected'}">${icon('x')}Reject</button>
+              <button type="button" class="btn btn-sm review-btn" data-status="confirmed" aria-pressed="${mine?.status === 'confirmed'}">${icon('check')}Đồng ý</button>
+              <button type="button" class="btn btn-sm review-btn" data-status="rejected" aria-pressed="${mine?.status === 'rejected'}">${icon('x')}Không đồng ý</button>
             </div>
-            <textarea class="review-note" rows="2" maxlength="4000" placeholder="Your comment for replanning">${mine?.note || ''}</textarea>
-            <div class="row gap"><button type="button" class="btn btn-sm" data-save>Save</button><span class="tiny faint">or Ctrl + Enter</span></div>
+            <textarea class="review-note" rows="2" maxlength="4000" placeholder="Nhận xét của bạn để điều chỉnh kế hoạch">${mine?.note || ''}</textarea>
+            <div class="row gap"><button type="button" class="btn btn-sm" data-save>Lưu</button><span class="tiny faint">hoặc Ctrl + Enter</span></div>
           </div>`
-        : html`<div class="notice">${icon('info')}<span>To review, first pick who you are in this trip: <a href="/app/t/${state.trip.id}/settings">Trip settings → You are</a>.</span></div>`}
+        : html`<div class="notice">${icon('info')}<span>Để góp ý, trước hết hãy chọn bạn là ai trong chuyến đi này: <a href="/app/t/${state.trip.id}/settings">Cài đặt chuyến đi → Bạn là</a>.</span></div>`}
         ${others.filter((r) => r.status || r.note).map((r) => html`
           <div class="review-other pc-${personColor(r.person_id)}">
-            <div class="small"><span class="eyebrow">Review by</span> <span class="person">${personName(r.person_id)}</span>
-              · ${r.status === 'confirmed' ? html`<span class="chip chip-ok">Confirmed</span>` : r.status === 'rejected' ? html`<span class="chip chip-bad">Rejected</span>` : html`<span class="chip">Note</span>`}
+            <div class="small"><span class="eyebrow">Góp ý của</span> <span class="person">${personName(r.person_id)}</span>
+              · ${r.status === 'confirmed' ? html`<span class="chip chip-ok">Đã đồng ý</span>` : r.status === 'rejected' ? html`<span class="chip chip-bad">Không đồng ý</span>` : html`<span class="chip">Ghi chú</span>`}
               · <span class="faint">${ago(r.updated_at)}</span>
-              ${r.addressed_at ? html` · <span class="chip chip-accent">Addressed in ${addressedIn(r.addressed_at)}</span>` : ''}
-              ${canEdit() && r.note && !r.addressed_at ? html` <button type="button" class="btn-link small" data-addressed="${r.id}">Mark addressed</button>` : ''}</div>
+              ${r.addressed_at ? html` · <span class="chip chip-accent">Đã xử lý trong ${addressedIn(r.addressed_at)}</span>` : ''}
+              ${canEdit() && r.note && !r.addressed_at ? html` <button type="button" class="btn-link small" data-addressed="${r.id}">Đánh dấu đã xử lý</button>` : ''}</div>
             ${r.note ? html`<p class="review-note-text">${r.note}</p>` : ''}
           </div>`)}
       </section>`);
@@ -93,10 +93,10 @@ export function mountReview(el, { targetType, targetId, feedback, onSaved, label
     const note = el.querySelector('.review-note');
     const save = (patch) => {
       saving = saving.then(async () => {
-        flash = 'Saving…'; status.textContent = flash;
+        flash = 'Đang lưu…'; status.textContent = flash;
         try {
           const r = await api.put(tripPath(`/feedback/${targetType}/${targetId}`), patch, {
-            queue: { label: label ? `Review: ${label}` : 'Your review', meta: { kind: 'review', targetType, targetId, personId: me.person_id } },
+            queue: { label: label ? `Góp ý: ${label}` : 'Góp ý của bạn', meta: { kind: 'review', targetType, targetId, personId: me.person_id } },
           });
           if (isQueued(r)) {
             setMine(applyReview(rows.find((x) => x.person_id === me.person_id) || null, patch, base));
@@ -104,12 +104,12 @@ export function mountReview(el, { targetType, targetId, feedback, onSaved, label
             return true;
           }
           rows = rows.filter((x) => x.person_id !== me.person_id).concat(r.feedback);
-          flash = 'Saved'; status.textContent = flash;
+          flash = 'Đã lưu'; status.textContent = flash;
           onSaved && onSaved(r.feedback);
           return true;
         } catch (e) {
           flash = ''; status.textContent = '';
-          toast(`Not saved: ${e.message}. The card is back to your last saved review.`, { kind: 'error', timeout: 7000 });
+          toast(`Chưa lưu: ${e.message}. Thẻ đã quay về góp ý đã lưu gần nhất của bạn.`, { kind: 'error', timeout: 7000 });
           draw();
           return false;
         }

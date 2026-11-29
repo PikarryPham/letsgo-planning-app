@@ -130,7 +130,7 @@ test('roles: viewer cannot write tasks (403) but can read and write packing', as
   // viewer has no claimed person yet → tick needs one
   const t = await v.post(T(`/packing/${p.body.item.id}/tick`), { packed: true });
   assert.equal(t.status, 409);
-  assert.match(t.body.error.message, /You are/);
+  assert.match(t.body.error.message, /Bạn là/);
   assert.equal((await v.del(T(`/packing/${p.body.item.id}`), { version: 2 })).status, 200);
 });
 
@@ -227,7 +227,7 @@ test('past trip: every checklist and packing write answers 409 trip_ended; reads
   for (const r of await Promise.all(writes)) {
     assert.equal(r.status, 409, JSON.stringify(r.body));
     assert.equal(r.body.error.code, 'trip_ended');
-    assert.match(r.body.error.message, /This trip is over/);
+    assert.match(r.body.error.message, /Chuyến đi đã kết thúc/);
   }
   const list = await a.get(T('/checklist'));
   assert.equal(list.status, 200);

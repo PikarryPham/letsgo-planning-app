@@ -46,7 +46,7 @@ function compute(data) {
   const paidOr = (type, id, fallback) => (linkedPaid.has(`${type}|${id}`) ? linkedPaid.get(`${type}|${id}`) : fallback);
   const plan = computePlan({ items, feedback, reviewers });
   const dayById = new Map(days.map((d) => [d.id, d]));
-  const home = { country: 'Home', city: 'Home' };
+  const home = { country: 'Ở nhà', city: 'Ở nhà' }; // breakdown column label (shown in the header)
 
   // Each line: { type, currency, country, city, planned, paid, local }
   const lines = [];

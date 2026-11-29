@@ -5,28 +5,27 @@
 //   (optimistic, editor), charged amount with variance vs plan, notes + copyable message, editor CRUD for groups/items.
 // Money: "at-a-glance" figures round up to 5,000 only when the base currency is VND; exact figures elsewhere.
 // Past trips (end_date < today) are read-only.
-// Offline (AC-PU-11): a Paid tick or charged amount that cannot reach the server waits in the outbox ("Waiting to send")
+// Offline (AC-PU-11): a Paid tick or charged amount that cannot reach the server waits in the outbox ("Đang chờ gửi")
 // and is re-sent on the next load / when back online; a server rejection reverts with a toast.
 import { html, render, md, safeUrl } from '../core/html.js';
 import { api, outbox, isQueued } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, emptyState } from '../core/ui.js';
-import { money, dateLong, dayName, plural, daysBetween } from '../core/format.js';
+import { money, dateLong, dateShort, dayShort, plural, daysBetween } from '../core/format.js';
 
-export const title = 'Purchases';
+export const title = 'Mua trước';
 
-const KINDS = { hotel: 'Hotel', flight: 'Flight', train: 'Train', tour: 'Tour', ticket: 'Ticket', insurance: 'Insurance', esim: 'eSIM', cash: 'Cash', gear: 'Gear', other: 'Other' };
+const KINDS = { hotel: 'Khách sạn', flight: 'Chuyến bay', train: 'Tàu', tour: 'Tour', ticket: 'Vé', insurance: 'Bảo hiểm', esim: 'eSIM', cash: 'Tiền mặt', gear: 'Đồ dùng', other: 'Khác' };
 const GLYPH = { hotel: '🛏', flight: '✈', train: '🚆', tour: '🧭', ticket: '🎟', insurance: '🛡', esim: '📶', cash: '💴', gear: '🎒', other: '•' };
 const TILE = { hotel: 'hotel', flight: 'flight', train: 'transport', tour: 'tour', ticket: 'activity', insurance: 'other', esim: 'other', cash: 'shopping', gear: 'shopping', other: 'other' };
-const VIA = { app: 'App', tours: 'Tour site', official: 'Official site', online: 'Online', shop: 'Shop', cash: 'Cash' };
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MODES = [['country', 'Country'], ['person', 'Person'], ['site', 'Site'], ['due', 'Due day']];
+const VIA = { app: 'Ứng dụng', tours: 'Trang tour', official: 'Trang chính thức', online: 'Trực tuyến', shop: 'Cửa hàng', cash: 'Tiền mặt' };
+const MODES = [['country', 'Quốc gia'], ['person', 'Người'], ['site', 'Nơi mua'], ['due', 'Hạn mua']];
 
 const K = { by: 'tp-purchases-groupby', folds: 'tp-purchases-folds' };
 const load = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const short = (d) => `${Number(d.slice(8, 10))} ${MONTH[Number(d.slice(5, 7)) - 1]}`;
+const short = (d) => dateShort(d.slice(0, 10));
 const bullets = (t) => String(t || '').split(/\s+·\s+|\n/).map((s) => s.trim()).filter(Boolean);
 const n = (v) => (v === null || v === undefined || Number.isNaN(+v) ? 0 : +v);
 
@@ -72,7 +71,7 @@ export async function mount(el) {
   const whoIds = (it) => (it.who && it.who.length ? it.who : groupOf(it)?.buyer_person_id ? [groupOf(it).buyer_person_id] : []);
   const ddOf = (d) => (d ? daysBetween(today(), d.slice(0, 10)) : null);
   const soon = (it, d) => !booked(it) && d && ddOf(d) <= 7;
-  const everyoneLabel = () => (people().length === 2 ? 'Both' : 'Everyone');
+  const everyoneLabel = () => (people().length === 2 ? 'Cả hai' : 'Mọi người');
 
   // ---- grouping ------------------------------------------------------------------
   const buildGroups = () => {
@@ -84,13 +83,13 @@ export async function mount(el) {
     const items = data.items;
     if (ui.by === 'site') {
       for (const g of data.groups) add(g.id, g.label, { group: g }, null);
-      for (const it of items) { const g = groupOf(it); add(g ? g.id : 'other', g ? g.label : 'Other', { tail: !g }, it); }
+      for (const it of items) { const g = groupOf(it); add(g ? g.id : 'other', g ? g.label : 'Khác', { tail: !g }, it); }
     } else if (ui.by === 'country') {
-      for (const it of items) { const c = (it.country || '').trim(); const whole = !c || /^whole trip$/i.test(c); add(whole ? '~whole' : c.toLowerCase(), whole ? 'Whole trip' : c, { tail: whole }, it); }
+      for (const it of items) { const c = (it.country || '').trim(); const whole = !c || /^(whole trip|cả chuyến( đi)?)$/i.test(c); add(whole ? '~whole' : c.toLowerCase(), whole ? 'Cả chuyến đi' : c, { tail: whole }, it); }
     } else if (ui.by === 'person') {
       for (const it of items) {
         const ids = whoIds(it);
-        if (!ids.length) add('~anyone', 'Anyone', { tail: true }, it);
+        if (!ids.length) add('~anyone', 'Ai cũng được', { tail: true }, it);
         else if (ids.length === 1) add(ids[0], personName(ids[0]), { person: ids[0] }, it);
         else if (ids.length >= people().length) add('~all', everyoneLabel(), {}, it);
         else add([...ids].sort().join('+'), ids.map(personName).join(' & '), {}, it);
@@ -98,11 +97,11 @@ export async function mount(el) {
     } else {
       for (const it of items) {
         const dd = ddOf(it.buy_by);
-        if (booked(it)) add('4', 'Paid', { sub: 'all booked' }, it);
-        else if (!it.buy_by) add('3', 'No date', {}, it);
-        else if (dd < 0) add('0', 'Overdue', { warn: true }, it);
-        else if (dd <= 7) add('1', 'This week', { sub: 'the next 7 days', warn: true }, it);
-        else add(`2${it.buy_by.slice(0, 10)}`, `${dayName(it.buy_by.slice(0, 10))} ${short(it.buy_by)}`, { sub: `in ${plural(dd, 'day')}` }, it);
+        if (booked(it)) add('4', 'Đã trả', { sub: 'đã đặt hết' }, it);
+        else if (!it.buy_by) add('3', 'Chưa có ngày', {}, it);
+        else if (dd < 0) add('0', 'Quá hạn', { warn: true }, it);
+        else if (dd <= 7) add('1', 'Tuần này', { sub: '7 ngày tới', warn: true }, it);
+        else add(`2${it.buy_by.slice(0, 10)}`, `${dayShort(it.buy_by.slice(0, 10))} ${short(it.buy_by)}`, { sub: `còn ${plural(dd, 'ngày')}` }, it);
       }
       return [...out.values()].sort((a, b) => a.key.localeCompare(b.key));
     }
@@ -115,40 +114,40 @@ export async function mount(el) {
   // ---- cells ---------------------------------------------------------------------
   const whoPill = (it) => {
     const ids = whoIds(it);
-    if (!ids.length) return html`<span class="chip chip-soft">Anyone</span>`;
+    if (!ids.length) return html`<span class="chip chip-soft">Ai cũng được</span>`;
     if (ids.length === 1) return html`<span class="chip person pc-${personColor(ids[0])}">${personName(ids[0])}</span>`;
-    const label = ids.length >= people().length ? everyoneLabel() : ids.map(personName).join(' and ');
+    const label = ids.length >= people().length ? everyoneLabel() : ids.map(personName).join(' và ');
     return html`<span class="chip chip-soft" title="${ids.map(personName).join(', ')}">${label}</span>`;
   };
-  const dateChips = (it) => html`${it.cancel_by ? html`<span class="chip ${soon(it, it.cancel_by) ? 'chip-warn' : 'chip-soft'}">Free cancel to <b>${short(it.cancel_by)}</b></span>` : ''}${it.buy_by ? html`<span class="chip ${soon(it, it.buy_by) ? 'chip-warn' : 'chip-soft'}">${ddOf(it.buy_by) < 0 && !booked(it) ? 'Overdue · buy by' : 'Buy by'} <b>${short(it.buy_by)}</b></span>` : ''}`;
+  const dateChips = (it) => html`${it.cancel_by ? html`<span class="chip ${soon(it, it.cancel_by) ? 'chip-warn' : 'chip-soft'}">Hủy miễn phí đến <b>${short(it.cancel_by)}</b></span>` : ''}${it.buy_by ? html`<span class="chip ${soon(it, it.buy_by) ? 'chip-warn' : 'chip-soft'}">${ddOf(it.buy_by) < 0 && !booked(it) ? 'Quá hạn · mua trước ngày' : 'Mua trước ngày'} <b>${short(it.buy_by)}</b></span>` : ''}`;
   const variance = (it) => {
     if (!(n(it.charged) > 0) || !(n(it.amount) > 0)) return '';
     const d = Math.round(n(it.charged) - n(it.amount));
-    if (d === 0) return html`<span class="pu-var faint">as planned</span>`;
-    return d < 0 ? html`<span class="pu-var pu-under">−${fmtX(-d)} vs plan</span>` : html`<span class="pu-var pu-over">+${fmtX(d)} vs plan</span>`;
+    if (d === 0) return html`<span class="pu-var faint">đúng dự kiến</span>`;
+    return d < 0 ? html`<span class="pu-var pu-under">−${fmtX(-d)} so với dự kiến</span>` : html`<span class="pu-var pu-over">+${fmtX(d)} so với dự kiến</span>`;
   };
   const paidCell = (it) => {
     const b = booked(it);
     if (past()) {
-      return it.done ? html`<span class="pu-paid-text">${n(it.charged) > 0 ? html`<b>${fmtX(it.charged)}</b>${variance(it)}` : html`<b>Paid</b>`}</span>` : html`<span class="faint small">Not paid</span>`;
+      return it.done ? html`<span class="pu-paid-text">${n(it.charged) > 0 ? html`<b>${fmtX(it.charged)}</b>${variance(it)}` : html`<b>Đã trả</b>`}</span>` : html`<span class="faint small">Chưa trả</span>`;
     }
     const box = tickable()
-      ? html`<button type="button" class="pu-tick ${it.done ? 'on' : ''}" data-act="tick" data-id="${it.id}" aria-pressed="${!!it.done}" aria-label="Paid: ${it.title}">${it.done ? icon('check') : ''}</button>`
-      : html`<span class="pu-tick ro ${it.done ? 'on' : ''}" role="img" aria-label="${it.done ? 'Paid' : 'Not paid'}">${it.done ? icon('check') : ''}</span>`;
+      ? html`<button type="button" class="pu-tick ${it.done ? 'on' : ''}" data-act="tick" data-id="${it.id}" aria-pressed="${!!it.done}" aria-label="Đã trả: ${it.title}">${it.done ? icon('check') : ''}</button>`
+      : html`<span class="pu-tick ro ${it.done ? 'on' : ''}" role="img" aria-label="${it.done ? 'Đã trả' : 'Chưa trả'}">${it.done ? icon('check') : ''}</span>`;
     const text = b
       ? (n(it.charged) > 0
-        ? html`${tickable() ? html`<button type="button" class="btn-link pu-charged" data-act="charged" data-id="${it.id}" title="Set charged amount"><b>${fmtX(it.charged)}</b></button>` : html`<b>${fmtX(it.charged)}</b>`}${variance(it)}`
-        : html`<b>Paid</b>${tickable() ? html`<button type="button" class="btn-link small" data-act="charged" data-id="${it.id}">Set amount</button>` : ''}`)
-      : html`<span class="faint">To pay</span>`;
-    return html`<div class="pu-paid">${box}<span class="pu-paid-text">${text}${isPend(it.id) ? html`<span class="chip chip-wait pu-wait">${icon('clock')}Waiting to send</span>` : ''}</span></div>`;
+        ? html`${tickable() ? html`<button type="button" class="btn-link pu-charged" data-act="charged" data-id="${it.id}" title="Nhập số tiền đã bị trừ"><b>${fmtX(it.charged)}</b></button>` : html`<b>${fmtX(it.charged)}</b>`}${variance(it)}`
+        : html`<b>Đã trả</b>${tickable() ? html`<button type="button" class="btn-link small" data-act="charged" data-id="${it.id}">Nhập số tiền</button>` : ''}`)
+      : html`<span class="faint">Cần trả</span>`;
+    return html`<div class="pu-paid">${box}<span class="pu-paid-text">${text}${isPend(it.id) ? html`<span class="chip chip-wait pu-wait">${icon('clock')}Đang chờ gửi</span>` : ''}</span></div>`;
   };
   const notes = (it) => {
     const det = bullets(it.detail);
     if (!det.length && !it.message) return '';
-    const label = det.length && it.message ? 'Notes and message' : det.length ? 'Notes' : 'Message';
+    const label = det.length && it.message ? 'Ghi chú và tin nhắn' : det.length ? 'Ghi chú' : 'Tin nhắn';
     return html`<details class="pu-notes" data-notes="${it.id}" ${openNotes.has(it.id) ? 'open' : ''}><summary>${label}</summary>
       ${det.length ? html`<ul class="pu-bullets">${det.map((b) => html`<li>${md(b)}</li>`)}</ul>` : ''}
-      ${it.message ? html`<div class="pu-msg"><div class="row gap"><span class="eyebrow grow">Ready to send</span><button type="button" class="btn btn-sm" data-act="copy" data-id="${it.id}">${icon('copy')}<span>Copy</span></button></div><p class="pu-msg-text">${it.message}</p></div>` : ''}
+      ${it.message ? html`<div class="pu-msg"><div class="row gap"><span class="eyebrow grow">Sẵn sàng để gửi</span><button type="button" class="btn btn-sm" data-act="copy" data-id="${it.id}">${icon('copy')}<span>Sao chép</span></button></div><p class="pu-msg-text">${it.message}</p></div>` : ''}
     </details>`;
   };
   const itemRow = (it, num) => {
@@ -159,19 +158,19 @@ export async function mount(el) {
         <div class="pu-item-in">
           <span class="type-tile t-${TILE[it.kind] || 'other'}" title="${KINDS[it.kind] || it.kind}" aria-hidden="true">${GLYPH[it.kind] || '•'}</span>
           <div class="pu-item-text">
-            <div class="pu-title"><b>${md(it.title)}</b>${it.optional ? html` <span class="chip chip-soft">Optional</span>` : ''}${inPlan(it) ? html` <span class="chip chip-accent">In the plan total</span>` : ''}</div>
-            ${it.sub || link ? html`<div class="small muted">${it.sub || ''}${it.sub && link ? ' · ' : ''}${link ? html`<a href="${link}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ''}</div>` : ''}
+            <div class="pu-title"><b>${md(it.title)}</b>${it.optional ? html` <span class="chip chip-soft">Tùy chọn</span>` : ''}${inPlan(it) ? html` <span class="chip chip-accent">Trong tổng kế hoạch</span>` : ''}</div>
+            ${it.sub || link ? html`<div class="small muted">${it.sub || ''}${it.sub && link ? ' · ' : ''}${link ? html`<a href="${link}" target="_blank" rel="noopener noreferrer">Mở ↗</a>` : ''}</div>` : ''}
             ${it.buy_by || it.cancel_by ? html`<div class="pu-dates-inline">${dateChips(it)}</div>` : ''}
             ${notes(it)}
           </div>
         </div>
       </td>
-      <td class="pu-who" data-label="Who">${whoPill(it)}</td>
-      <td class="pu-price num" data-label="${pax(it) === 1 ? 'Price' : pax(it) === 2 ? 'For two' : `For ${pax(it)}`}">${it.amount === null || it.amount === undefined ? html`<span class="faint small">Price to come</span>` : fmtG(n(it.amount))}</td>
-      <td class="pu-pp num" data-label="Per person">${it.amount === null || it.amount === undefined ? html`<span class="faint">—</span>` : fmtG(n(it.amount) / pax(it))}</td>
+      <td class="pu-who" data-label="Cho ai">${whoPill(it)}</td>
+      <td class="pu-price num" data-label="${pax(it) === 1 ? 'Giá' : pax(it) === 2 ? 'Cho hai người' : `Cho ${pax(it)} người`}">${it.amount === null || it.amount === undefined ? html`<span class="faint small">Chưa có giá</span>` : fmtG(n(it.amount))}</td>
+      <td class="pu-pp num" data-label="Mỗi người">${it.amount === null || it.amount === undefined ? html`<span class="faint">—</span>` : fmtG(n(it.amount) / pax(it))}</td>
       <td class="pu-dates">${dateChips(it)}</td>
       <td class="pu-paidcell">${paidCell(it)}</td>
-      ${canEdit() && !past() ? html`<td class="pu-act"><button type="button" class="icon-btn" data-act="edit" data-id="${it.id}" aria-label="Edit ${it.title}">${icon('edit')}</button></td>` : ''}
+      ${canEdit() && !past() ? html`<td class="pu-act"><button type="button" class="icon-btn" data-act="edit" data-id="${it.id}" aria-label="Sửa ${it.title}">${icon('edit')}</button></td>` : ''}
     </tr>`;
   };
 
@@ -185,8 +184,8 @@ export async function mount(el) {
       const mine = items.filter((i) => i.group_id === firstGroup.id && !i.optional && (!i.who?.length || i.who.includes(buyer)));
       const dates = mine.map((i) => i.buy_by).filter(Boolean).sort();
       const [name] = firstGroup.label.split(' · ');
-      t1 = html`<div class="pu-tile"><span class="eyebrow">${name}</span><b>${fmtG(mine.reduce((a, i) => a + spent(i), 0))}</b><span class="small muted">${buyer ? html`<span class="person pc-${personColor(buyer)}">${personName(buyer)}</span>’s card` : 'Shared'}${dates.length ? ` · by ${short(dates[0])}` : ''} · ${plural(mine.length, 'item')}</span></div>`;
-    } else t1 = html`<div class="pu-tile"><span class="eyebrow">First site</span><b>—</b><span class="small muted">No sites with items yet</span></div>`;
+      t1 = html`<div class="pu-tile"><span class="eyebrow">${name}</span><b>${fmtG(mine.reduce((a, i) => a + spent(i), 0))}</b><span class="small muted">${buyer ? html`Thẻ của <span class="person pc-${personColor(buyer)}">${personName(buyer)}</span>` : 'Dùng chung'}${dates.length ? ` · trước ${short(dates[0])}` : ''} · ${plural(mine.length, 'mục')}</span></div>`;
+    } else t1 = html`<div class="pu-tile"><span class="eyebrow">Nơi mua đầu tiên</span><b>—</b><span class="small muted">Chưa có nơi mua nào có mục</span></div>`;
     const opt = items.filter((i) => i.optional);
     const optSum = opt.reduce((a, i) => a + n(i.amount), 0);
     const bookedList = items.filter(booked);
@@ -196,16 +195,16 @@ export async function mount(el) {
     const cashSum = cashLeft.reduce((a, i) => a + n(i.amount) / pax(i), 0);
     return html`<div class="pu-tiles">
       ${t1}
-      <div class="pu-tile"><span class="eyebrow">Optional extras</span><b>${fmtG(optSum)}</b><span class="small muted">${plural(opt.length, 'optional item')} · not in the totals</span></div>
-      <div class="pu-tile pu-tile-ok"><span class="eyebrow">Paid so far</span><b>${fmtX(paidSum)}</b><span class="small muted">${bookedList.length} of ${items.length} paid</span></div>
-      <div class="pu-tile"><span class="eyebrow">Cash still to buy</span><b>${fmtG(cashSum)}<small> /person</small></b><span class="small muted">${cashLeft.length} of ${cash.length} to buy, per person</span></div>
+      <div class="pu-tile"><span class="eyebrow">Khoản tùy chọn</span><b>${fmtG(optSum)}</b><span class="small muted">${plural(opt.length, 'mục tùy chọn')} · không tính vào tổng</span></div>
+      <div class="pu-tile pu-tile-ok"><span class="eyebrow">Đã trả đến nay</span><b>${fmtX(paidSum)}</b><span class="small muted">Đã trả ${bookedList.length}/${items.length}</span></div>
+      <div class="pu-tile"><span class="eyebrow">Tiền mặt còn cần đổi</span><b>${fmtG(cashSum)}<small> /người</small></b><span class="small muted">Còn ${cashLeft.length}/${cash.length} khoản cần đổi, mỗi người</span></div>
     </div>`;
   };
 
   // ---- page ----------------------------------------------------------------------
   const priceHead = () => {
     const p = data.items.map(pax);
-    return p.length && p.every((x) => x === 1) ? 'Price' : p.length && p.every((x) => x === 2) ? 'For two' : 'Total';
+    return p.length && p.every((x) => x === 1) ? 'Giá' : p.length && p.every((x) => x === 2) ? 'Cho hai người' : 'Tổng';
   };
 
   const groupCard = (g, startNum) => {
@@ -227,18 +226,18 @@ export async function mount(el) {
     const card = html`<section class="pu-group card ${g.items.length && !open.length ? 'is-done' : ''}" aria-label="${g.label}">
       <header class="pu-group-h">
         <h3 class="pu-group-title ${g.warn ? 'pu-warn' : ''}">${g.person ? html`<span class="person pc-${personColor(g.person)}">${head}</span>` : head}${rest.length ? html` <span class="faint">· ${rest.join(' · ')}</span>` : ''}${g.sub ? html` <span class="faint">· ${g.sub}</span>` : ''}</h3>
-        ${grp ? html`<span class="pu-group-meta small muted">${grp.via ? html`<span class="chip chip-soft">${VIA[grp.via] || grp.via}</span> ` : ''}${grp.buyer_person_id ? html`<span class="person pc-${personColor(grp.buyer_person_id)}">${personName(grp.buyer_person_id)}</span> buys` : ''}</span>` : ''}
+        ${grp ? html`<span class="pu-group-meta small muted">${grp.via ? html`<span class="chip chip-soft">${VIA[grp.via] || grp.via}</span> ` : ''}${grp.buyer_person_id ? html`<span class="person pc-${personColor(grp.buyer_person_id)}">${personName(grp.buyer_person_id)}</span> mua` : ''}</span>` : ''}
         <span class="grow"></span>
-        <span class="small muted">${plural(g.items.length, 'item')} · ${fmtG(total)} · ${done.length} paid</span>
-        ${grp && tickable() ? html`<button type="button" class="icon-btn" data-act="add-in" data-id="${grp.id}" aria-label="Add a purchase to ${grp.label}">${icon('plus')}</button><button type="button" class="icon-btn" data-act="edit-group" data-id="${grp.id}" aria-label="Edit ${grp.label}">${icon('edit')}</button>` : ''}
+        <span class="small muted">${plural(g.items.length, 'mục')} · ${fmtG(total)} · đã trả ${done.length}</span>
+        ${grp && tickable() ? html`<button type="button" class="icon-btn" data-act="add-in" data-id="${grp.id}" aria-label="Thêm mục mua vào ${grp.label}">${icon('plus')}</button><button type="button" class="icon-btn" data-act="edit-group" data-id="${grp.id}" aria-label="Sửa ${grp.label}">${icon('edit')}</button>` : ''}
       </header>
       ${grp && grp.note ? html`<p class="small muted pu-group-note">${md(grp.note)}</p>` : ''}
       ${g.items.length ? html`<div class="pu-table-wrap"><table class="table pu-table">
-        <thead><tr><th scope="col" class="pu-n">#</th><th scope="col">Item</th><th scope="col" class="pu-h-who">Who</th><th scope="col" class="num pu-h-price">${priceHead()}</th><th scope="col" class="num pu-h-pp">Per person</th><th scope="col" class="pu-dates">Dates</th><th scope="col" class="pu-h-paid">Paid</th>${cols === 8 ? html`<th scope="col" class="pu-h-act"><span class="sr-only">Edit</span></th>` : ''}</tr></thead>
+        <thead><tr><th scope="col" class="pu-n">#</th><th scope="col">Mục</th><th scope="col" class="pu-h-who">Cho ai</th><th scope="col" class="num pu-h-price">${priceHead()}</th><th scope="col" class="num pu-h-pp">Mỗi người</th><th scope="col" class="pu-dates">Ngày</th><th scope="col" class="pu-h-paid">Đã trả</th>${cols === 8 ? html`<th scope="col" class="pu-h-act"><span class="sr-only">Sửa</span></th>` : ''}</tr></thead>
         <tbody>${rows}
-          ${done.length && !past() ? html`<tr class="pu-fold-row"><td colspan="${cols}"><button type="button" class="pu-fold" data-act="fold" data-key="${foldKey}" aria-expanded="${foldOpen}"><span class="pu-ok">✔</span> <b>${done.length} booked</b> · ${fmtX(foldSum)} <span class="pu-fold-chev">${icon('chevron')}</span></button></td></tr>` : ''}
+          ${done.length && !past() ? html`<tr class="pu-fold-row"><td colspan="${cols}"><button type="button" class="pu-fold" data-act="fold" data-key="${foldKey}" aria-expanded="${foldOpen}"><span class="pu-ok">✔</span> <b>Đã đặt ${done.length}</b> · ${fmtX(foldSum)} <span class="pu-fold-chev">${icon('chevron')}</span></button></td></tr>` : ''}
           ${foldOpen ? foldRows : ''}
-        </tbody></table></div>` : html`<p class="small faint pu-empty-group">No purchases in this group yet.</p>`}
+        </tbody></table></div>` : html`<p class="small faint pu-empty-group">Nhóm này chưa có mục mua nào.</p>`}
     </section>`;
     return { card, next: startNum + g.items.length };
   };
@@ -248,26 +247,26 @@ export async function mount(el) {
     const b = data.items.filter(booked).length;
     // Phone: Checklist | Purchases are the frame's sticky place tabs (AC-FR-2).
     return html`
-      ${phone ? '' : html`<span class="toolbar-label">Group by</span>`}
-      <div class="seg ${phone ? 'seg-lg pu-by-phone' : ''}" role="group" aria-label="Group by">${MODES.map(([v, l]) => html`<button type="button" data-by="${v}" aria-pressed="${ui.by === v}">${l}</button>`)}</div>
+      ${phone ? '' : html`<span class="toolbar-label">Nhóm theo</span>`}
+      <div class="seg ${phone ? 'seg-lg pu-by-phone' : ''}" role="group" aria-label="Nhóm theo">${MODES.map(([v, l]) => html`<button type="button" data-by="${v}" aria-pressed="${ui.by === v}">${l}</button>`)}</div>
       <span class="grow"></span>
-      <span class="small muted" aria-live="polite">${b} of ${data.items.length} paid</span>
-      ${tickable() ? html`<button type="button" class="btn btn-sm" data-act="add-group">${icon('plus')}${phone ? '' : 'Site'}<span class="sr-only">Add a site group</span></button><button type="button" class="btn btn-sm btn-primary" data-act="add">${icon('plus')}${phone ? '' : 'Purchase'}<span class="sr-only">Add a purchase</span></button>` : ''}`;
+      <span class="small muted" aria-live="polite">Đã trả ${b}/${data.items.length}</span>
+      ${tickable() ? html`<button type="button" class="btn btn-sm" data-act="add-group">${icon('plus')}${phone ? '' : 'Nơi mua'}<span class="sr-only">Thêm nhóm nơi mua</span></button><button type="button" class="btn btn-sm btn-primary" data-act="add">${icon('plus')}${phone ? '' : 'Mục mua'}<span class="sr-only">Thêm mục mua</span></button>` : ''}`;
   };
 
   const draw = () => {
-    if (!loaded) { render(el, html`<div class="page"><p class="faint" style="padding:24px 0">Loading…</p></div>`); return; }
-    if (missing) { render(el, html`<div class="page">${emptyState('Purchases unavailable', 'This part of the app is not available right now.')}</div>`); return; }
+    if (!loaded) { render(el, html`<div class="page"><p class="faint" style="padding:24px 0">Đang tải…</p></div>`); return; }
+    if (missing) { render(el, html`<div class="page">${emptyState('Chưa dùng được phần Mua trước', 'Phần này của ứng dụng hiện chưa dùng được.')}</div>`); return; }
     const focus = document.activeElement;
     const focusSel = focus?.dataset?.act && focus.dataset.id ? `[data-act="${focus.dataset.act}"][data-id="${CSS.escape(focus.dataset.id)}"]` : focus?.dataset?.by ? `[data-by="${focus.dataset.by}"]` : focus?.dataset?.key ? `[data-key="${CSS.escape(focus.dataset.key)}"]` : null;
     let num = 1;
     const cards = data.items.length || data.groups.length ? buildGroups().filter((g) => g.items.length || (ui.by === 'site' && canEdit())).map((g) => { const r = groupCard(g, num); num = r.next; return r.card; }) : [];
     render(el, html`<div class="page pu-page ${mq.matches ? 'is-phone' : ''}">
       <div class="tools"><div class="toolbar">${toolbar()}</div></div>
-      ${past() ? html`<p class="notice pu-past">${icon('info')}<span>This trip is over — purchases are read-only.</span></p>` : ''}
+      ${past() ? html`<p class="notice pu-past">${icon('info')}<span>Chuyến đi đã kết thúc nên phần Mua trước chỉ xem được.</span></p>` : ''}
       ${data.items.length ? tiles() : ''}
-      ${cards.length ? cards : emptyState('Nothing to buy yet', 'Track bookings and purchases: hotels, tickets, tours, eSIMs, cash — with deadlines, who it is for and what was actually charged.',
-        tickable() ? html`<div class="row gap"><button type="button" class="btn" data-act="add-group">${icon('plus')}Add a site</button><button type="button" class="btn btn-primary" data-act="add">${icon('plus')}Add a purchase</button></div>` : '')}
+      ${cards.length ? cards : emptyState('Chưa có gì cần mua', 'Theo dõi các chỗ cần đặt và món cần mua: khách sạn, vé, tour, eSIM, tiền mặt — kèm hạn mua, mua cho ai và số tiền thực tế đã bị trừ.',
+        tickable() ? html`<div class="row gap"><button type="button" class="btn" data-act="add-group">${icon('plus')}Thêm nơi mua</button><button type="button" class="btn btn-primary" data-act="add">${icon('plus')}Thêm mục mua</button></div>` : '')}
     </div>`);
     if (focusSel) el.querySelector(focusSel)?.focus();
   };
@@ -280,14 +279,14 @@ export async function mount(el) {
     it.done = next;
     draw();
     try {
-      const r = await api.post(tripPath(`/purchases/${id}/done`), { done: next }, { queue: { label: `${next ? 'Paid' : 'Not paid'}: ${it.title}`, meta: { kind: 'purchase-done', id, done: next } } });
+      const r = await api.post(tripPath(`/purchases/${id}/done`), { done: next }, { queue: { label: `${next ? 'Đã trả' : 'Chưa trả'}: ${it.title}`, meta: { kind: 'purchase-done', id, done: next } } });
       if (isQueued(r)) { draw(); return; }
       Object.assign(it, r.item);
       syncNow();
     } catch (e) {
       it.done = !next;
       draw();
-      toast(`Not saved: ${e.message}`, { kind: 'error' });
+      toast(`Chưa lưu: ${e.message}`, { kind: 'error' });
     }
   };
 
@@ -295,23 +294,23 @@ export async function mount(el) {
     const it = data.items.find((x) => x.id === btn.dataset.id);
     if (!it) return;
     const label = btn.querySelector('span');
-    const done = (txt) => { label.textContent = txt; setTimeout(() => { if (label.isConnected) label.textContent = 'Copy'; }, 1600); };
-    try { await navigator.clipboard.writeText(it.message); done('Copied'); } catch {
+    const done = (txt) => { label.textContent = txt; setTimeout(() => { if (label.isConnected) label.textContent = 'Sao chép'; }, 1600); };
+    try { await navigator.clipboard.writeText(it.message); done('Đã sao chép'); } catch {
       const p = btn.closest('.pu-msg')?.querySelector('.pu-msg-text');
       if (p) { const r = document.createRange(); r.selectNodeContents(p); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
-      done('Selected');
+      done('Đã chọn văn bản');
     }
   };
 
   const chargedForm = (it) => {
-    if (pend('purchase-charged').some((e) => e.meta.id === it.id)) { toast('The last charged amount is still waiting to send. You can change it once it is sent.', { kind: 'warn' }); return; }
+    if (pend('purchase-charged').some((e) => e.meta.id === it.id)) { toast('Số tiền đã bị trừ lần trước vẫn đang chờ gửi. Bạn có thể sửa sau khi đã gửi.', { kind: 'warn' }); return; }
     openModal({
-      title: 'Set charged amount',
+      title: 'Nhập số tiền đã bị trừ',
       body: html`<form class="form" novalidate>
-        <p class="small muted">${md(it.title)} · planned ${it.amount === null || it.amount === undefined ? 'price to come' : fmtX(n(it.amount))} for the party</p>
-        ${field(`Actually charged (${cur()}, whole party)`, html`<input name="charged" type="number" min="0" step="any" data-type="number" value="${it.charged ?? ''}">`, 'Leave empty to clear. An item with a charged amount counts as booked.')}
-        ${it.charged_at ? html`<p class="small faint">Last set ${it.charged_by ? html`by <span class="person pc-${personColor(it.charged_by)}">${personName(it.charged_by)}</span> ` : ''}on ${dateLong(it.charged_at.slice(0, 10))}</p>` : ''}
-        <div class="form-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+        <p class="small muted">${md(it.title)} · dự kiến ${it.amount === null || it.amount === undefined ? 'chưa có giá' : fmtX(n(it.amount))} cho cả đoàn</p>
+        ${field(`Số tiền thực tế đã bị trừ (${cur()}, cả đoàn)`, html`<input name="charged" type="number" min="0" step="any" data-type="number" value="${it.charged ?? ''}">`, 'Để trống để xóa. Mục có số tiền đã bị trừ được tính là đã đặt.')}
+        ${it.charged_at ? html`<p class="small faint">Cập nhật lần cuối ${it.charged_by ? html`bởi <span class="person pc-${personColor(it.charged_by)}">${personName(it.charged_by)}</span> ` : ''}ngày ${dateLong(it.charged_at.slice(0, 10))}</p>` : ''}
+        <div class="form-actions"><button type="button" class="btn" data-close>Hủy</button><button type="submit" class="btn btn-primary">Lưu</button></div>
       </form>`,
       onMount: (dlg, close) => {
         const form = dlg.querySelector('form');
@@ -320,7 +319,7 @@ export async function mount(el) {
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const r = await submitForm(form, (d) => api.post(tripPath(`/purchases/${it.id}/charged`), { charged: d.charged, version }, {
-            queue: { label: `Charged: ${it.title}`, meta: { kind: 'purchase-charged', id: it.id, charged: d.charged } },
+            queue: { label: `Đã bị trừ: ${it.title}`, meta: { kind: 'purchase-charged', id: it.id, charged: d.charged } },
           }), {
             onConflict: (current) => { version = current.version; form.elements.charged.value = current.charged ?? ''; },
           });
@@ -335,37 +334,37 @@ export async function mount(el) {
     const v = it || { kind: 'other', pax: people().length || 1, who: [], group_id: groupId, optional: false, in_total: false };
     const countries = [...new Set(data.items.map((i) => (i.country || '').trim()).filter(Boolean))];
     openModal({
-      title: it ? 'Edit purchase' : 'New purchase',
+      title: it ? 'Sửa mục mua' : 'Mục mua mới',
       wide: true,
       body: html`<form class="form" novalidate>
-        ${field('What to buy', html`<input name="title" required maxlength="300" value="${v.title || ''}" placeholder="Nara day tour">`)}
-        ${field('Sub-line', html`<input name="sub" maxlength="300" value="${v.sub || ''}" placeholder="Pickup 8:00 at the hotel">`)}
+        ${field('Cần mua gì', html`<input name="title" required maxlength="300" value="${v.title || ''}" placeholder="Tour một ngày ở Nara">`)}
+        ${field('Dòng phụ', html`<input name="sub" maxlength="300" value="${v.sub || ''}" placeholder="Đón lúc 8:00 tại khách sạn">`)}
         <div class="grid3">
-          ${field('Type', html`<select name="kind">${Object.entries(KINDS).map(([k, l]) => html`<option value="${k}" ${v.kind === k ? 'selected' : ''}>${l}</option>`)}</select>`)}
-          ${field('Site / group', html`<select name="group_id"><option value="">Other (no site)</option>${data.groups.map((g) => html`<option value="${g.id}" ${v.group_id === g.id ? 'selected' : ''}>${g.label}</option>`)}</select>`)}
-          ${field('Country', html`<input name="country" maxlength="60" list="pu-countries" value="${v.country || ''}" placeholder="Japan / Whole trip"><datalist id="pu-countries">${countries.map((c) => html`<option value="${c}"></option>`)}</datalist>`)}
+          ${field('Loại', html`<select name="kind">${Object.entries(KINDS).map(([k, l]) => html`<option value="${k}" ${v.kind === k ? 'selected' : ''}>${l}</option>`)}</select>`)}
+          ${field('Nơi mua / nhóm', html`<select name="group_id"><option value="">Khác (không có nơi mua)</option>${data.groups.map((g) => html`<option value="${g.id}" ${v.group_id === g.id ? 'selected' : ''}>${g.label}</option>`)}</select>`)}
+          ${field('Quốc gia', html`<input name="country" maxlength="60" list="pu-countries" value="${v.country || ''}" placeholder="Nhật Bản / Cả chuyến đi"><datalist id="pu-countries">${countries.map((c) => html`<option value="${c}"></option>`)}</datalist>`)}
         </div>
         <div class="grid3">
-          ${field(`Price, whole party (${cur()})`, html`<input name="amount" type="number" min="0" step="any" data-type="number" value="${v.amount ?? ''}">`, 'Empty = price to come')}
-          ${field('For how many people', html`<input name="pax" type="number" min="1" max="99" step="1" data-type="int" value="${v.pax || 1}">`)}
-          ${field('Link', html`<input name="link" type="url" maxlength="1000" value="${v.link || ''}" placeholder="https://…">`)}
+          ${field(`Giá cho cả đoàn (${cur()})`, html`<input name="amount" type="number" min="0" step="any" data-type="number" value="${v.amount ?? ''}">`, 'Để trống = chưa có giá')}
+          ${field('Cho bao nhiêu người', html`<input name="pax" type="number" min="1" max="99" step="1" data-type="int" value="${v.pax || 1}">`)}
+          ${field('Liên kết', html`<input name="link" type="url" maxlength="1000" value="${v.link || ''}" placeholder="https://…">`)}
         </div>
-        <fieldset><legend>Who it is for</legend><div class="row gap wrap-row">
+        <fieldset><legend>Mua cho ai</legend><div class="row gap wrap-row">
           ${people().map((p) => html`<label class="check"><input type="checkbox" name="who_${p.id}" data-who="${p.id}" ${(v.who || []).includes(p.id) ? 'checked' : ''}><span class="person pc-${p.color}">${p.name}</span></label>`)}
-          <span class="field-hint">None ticked = the site's buyer</span></div><input type="hidden" name="who"></fieldset>
+          <span class="field-hint">Không chọn ai = người mua của nơi mua</span></div><input type="hidden" name="who"></fieldset>
         <div class="grid2">
-          ${field('Buy by', html`<input name="buy_by" type="date" value="${(v.buy_by || '').slice(0, 10)}">`)}
-          ${field('Free cancellation until', html`<input name="cancel_by" type="date" value="${(v.cancel_by || '').slice(0, 10)}">`)}
+          ${field('Mua trước ngày', html`<input name="buy_by" type="date" value="${(v.buy_by || '').slice(0, 10)}">`)}
+          ${field('Hủy miễn phí đến', html`<input name="cancel_by" type="date" value="${(v.cancel_by || '').slice(0, 10)}">`)}
         </div>
-        ${field('Notes', html`<textarea name="detail" maxlength="4000" rows="3" placeholder="One bullet per line (or separated by ·)">${v.detail || ''}</textarea>`)}
-        ${field('Message to send', html`<textarea name="message" maxlength="2000" rows="3" placeholder="Text to copy into an email or chat">${v.message || ''}</textarea>`)}
+        ${field('Ghi chú', html`<textarea name="detail" maxlength="4000" rows="3" placeholder="Mỗi dòng một ý (hoặc ngăn cách bằng ·)">${v.detail || ''}</textarea>`)}
+        ${field('Tin nhắn cần gửi', html`<textarea name="message" maxlength="2000" rows="3" placeholder="Nội dung để sao chép vào email hoặc tin nhắn">${v.message || ''}</textarea>`)}
         <div class="row gap wrap-row">
-          <label class="check"><input type="checkbox" name="optional" ${v.optional ? 'checked' : ''}>Optional (not in totals)</label>
-          <label class="check"><input type="checkbox" name="in_total" ${v.in_total ? 'checked' : ''}>Count in the trip plan total</label>
+          <label class="check"><input type="checkbox" name="optional" ${v.optional ? 'checked' : ''}>Tùy chọn (không tính vào tổng)</label>
+          <label class="check"><input type="checkbox" name="in_total" ${v.in_total ? 'checked' : ''}>Tính vào tổng kế hoạch chuyến đi</label>
         </div>
         <div class="form-actions">
-          ${it ? html`<button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Delete</button><button type="button" class="btn" data-charged>Set charged amount</button>` : ''}
-          <span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary">${it ? 'Save' : 'Add purchase'}</button></div>
+          ${it ? html`<button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Xóa</button><button type="button" class="btn" data-charged>Nhập số tiền đã bị trừ</button>` : ''}
+          <span class="grow"></span><button type="button" class="btn" data-close>Hủy</button><button type="submit" class="btn btn-primary">${it ? 'Lưu' : 'Thêm mục mua'}</button></div>
       </form>`,
       onMount: (dlg, close) => {
         const form = dlg.querySelector('form');
@@ -393,15 +392,15 @@ export async function mount(el) {
           });
           if (!r) return;
           close();
-          toast(it ? 'Purchase saved' : 'Purchase added', { kind: 'ok' });
+          toast(it ? 'Đã lưu mục mua' : 'Đã thêm mục mua', { kind: 'ok' });
           syncNow();
         });
         dlg.querySelector('[data-charged]')?.addEventListener('click', () => { close(); chargedForm(data.items.find((x) => x.id === it.id) || it); });
         dlg.querySelector('[data-del]')?.addEventListener('click', async () => {
           close();
-          if (!(await confirmDialog(`Delete “${it.title}” for everyone?`, { okLabel: 'Delete', danger: true }))) return;
-          try { await api.del(tripPath(`/purchases/${it.id}`), { version }); data.items = data.items.filter((x) => x.id !== it.id); draw(); syncNow(); toast('Purchase deleted', { kind: 'ok' }); }
-          catch (e) { toast(`Not deleted: ${e.message}`, { kind: e.status === 409 ? 'warn' : 'error' }); syncNow(); }
+          if (!(await confirmDialog(`Xóa “${it.title}” cho mọi người?`, { okLabel: 'Xóa', danger: true }))) return;
+          try { await api.del(tripPath(`/purchases/${it.id}`), { version }); data.items = data.items.filter((x) => x.id !== it.id); draw(); syncNow(); toast('Đã xóa mục mua', { kind: 'ok' }); }
+          catch (e) { toast(`Chưa xóa được: ${e.message}`, { kind: e.status === 409 ? 'warn' : 'error' }); syncNow(); }
         });
       },
     });
@@ -410,15 +409,15 @@ export async function mount(el) {
   const groupForm = (g = null) => {
     const v = g || {};
     openModal({
-      title: g ? 'Edit site' : 'New site',
+      title: g ? 'Sửa nơi mua' : 'Nơi mua mới',
       body: html`<form class="form" novalidate>
-        ${field('Name', html`<input name="label" required maxlength="200" value="${v.label || ''}" placeholder="Klook · tours and passes">`, 'Text after “ · ” is shown in grey')}
+        ${field('Tên', html`<input name="label" required maxlength="200" value="${v.label || ''}" placeholder="Klook · tour và vé">`, 'Phần chữ sau “ · ” hiển thị màu xám')}
         <div class="grid2">
-          ${field('Bought via', html`<select name="via"><option value="">—</option>${Object.entries(VIA).map(([k, l]) => html`<option value="${k}" ${v.via === k ? 'selected' : ''}>${l}</option>`)}</select>`)}
-          ${field('Buyer', html`<select name="buyer_person_id"><option value="">Anyone</option>${people().map((p) => html`<option value="${p.id}" ${v.buyer_person_id === p.id ? 'selected' : ''}>${p.name}</option>`)}</select>`)}
+          ${field('Mua qua', html`<select name="via"><option value="">—</option>${Object.entries(VIA).map(([k, l]) => html`<option value="${k}" ${v.via === k ? 'selected' : ''}>${l}</option>`)}</select>`)}
+          ${field('Người mua', html`<select name="buyer_person_id"><option value="">Ai cũng được</option>${people().map((p) => html`<option value="${p.id}" ${v.buyer_person_id === p.id ? 'selected' : ''}>${p.name}</option>`)}</select>`)}
         </div>
-        ${field('Note', html`<textarea name="note" maxlength="2000" rows="2">${v.note || ''}</textarea>`)}
-        <div class="form-actions">${g ? html`<button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Delete</button>` : ''}<span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary">${g ? 'Save' : 'Add site'}</button></div>
+        ${field('Ghi chú', html`<textarea name="note" maxlength="2000" rows="2">${v.note || ''}</textarea>`)}
+        <div class="form-actions">${g ? html`<button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Xóa</button>` : ''}<span class="grow"></span><button type="button" class="btn" data-close>Hủy</button><button type="submit" class="btn btn-primary">${g ? 'Lưu' : 'Thêm nơi mua'}</button></div>
       </form>`,
       onMount: (dlg, close) => {
         const form = dlg.querySelector('form');
@@ -432,15 +431,15 @@ export async function mount(el) {
           });
           if (!r) return;
           close();
-          toast(g ? 'Site saved' : 'Site added', { kind: 'ok' });
+          toast(g ? 'Đã lưu nơi mua' : 'Đã thêm nơi mua', { kind: 'ok' });
           syncNow();
         });
         dlg.querySelector('[data-del]')?.addEventListener('click', async () => {
           close();
           const count = data.items.filter((i) => i.group_id === g.id).length;
-          if (!(await confirmDialog(`Delete the site “${g.label}”?${count ? ` Its ${plural(count, 'purchase')} stay and move to “Other”.` : ''}`, { okLabel: 'Delete', danger: true }))) return;
-          try { await api.del(tripPath(`/purchase-groups/${g.id}`), { version }); syncNow(); toast('Site deleted', { kind: 'ok' }); }
-          catch (e) { toast(`Not deleted: ${e.message}`, { kind: e.status === 409 ? 'warn' : 'error' }); syncNow(); }
+          if (!(await confirmDialog(`Xóa nơi mua “${g.label}”?${count ? ` ${plural(count, 'mục mua')} của nơi này vẫn được giữ và chuyển sang “Khác”.` : ''}`, { okLabel: 'Xóa', danger: true }))) return;
+          try { await api.del(tripPath(`/purchase-groups/${g.id}`), { version }); syncNow(); toast('Đã xóa nơi mua', { kind: 'ok' }); }
+          catch (e) { toast(`Chưa xóa được: ${e.message}`, { kind: e.status === 409 ? 'warn' : 'error' }); syncNow(); }
         });
       },
     });

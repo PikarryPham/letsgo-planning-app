@@ -52,10 +52,10 @@ module.exports = function register(router, { db }) {
     const v = db.tx(() => {
       const last = db.get('SELECT MAX(id) AS id FROM changes WHERE trip_id = ?', ctx.trip.id).id || 0;
       const prev = db.get('SELECT last_change_id FROM trip_versions WHERE trip_id = ? ORDER BY last_change_id DESC LIMIT 1', ctx.trip.id);
-      if (prev && prev.last_change_id >= last) throw err.conflict('Nothing changed since the last version');
+      if (prev && prev.last_change_id >= last) throw err.conflict('Không có thay đổi nào từ phiên bản trước');
       const count = db.get('SELECT COUNT(*) AS n FROM trip_versions WHERE trip_id = ?', ctx.trip.id).n;
       const label = b.label || `v${count + 1}`;
-      if (db.get('SELECT 1 FROM trip_versions WHERE trip_id = ? AND label = ?', ctx.trip.id, label)) throw err.conflict('That version label is already used', { fields: { label: 'Already used' } });
+      if (db.get('SELECT 1 FROM trip_versions WHERE trip_id = ? AND label = ?', ctx.trip.id, label)) throw err.conflict('Nhãn phiên bản này đã được dùng', { fields: { label: 'Đã được dùng' } });
       const id = newId();
       db.run('INSERT INTO trip_versions (id, trip_id, label, summary, created_by, created_at, last_change_id, cost_pp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         id, ctx.trip.id, label, b.summary, ctx.user.id, new Date().toISOString(), last, costPerPerson(db, ctx.trip.id));

@@ -32,9 +32,9 @@ export function md(text) {
   let s = esc(text);
   s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   s = s.replace(/==(.+?)==/g, '<mark>$1</mark>');
-  s = s.replace(/!!(.+?)!!/g, '<span class="risk" title="Risk">$1</span>');
-  s = s.replace(/~~(.+?)~~/g, '<span class="optional" title="Optional">$1</span>');
-  s = s.replace(/\[\[(.+?)\]\]/g, '<span class="tocheck" title="Not verified yet">$1</span>');
+  s = s.replace(/!!(.+?)!!/g, '<span class="risk" title="Rủi ro">$1</span>');
+  s = s.replace(/~~(.+?)~~/g, '<span class="optional" title="Tùy chọn">$1</span>');
+  s = s.replace(/\[\[(.+?)\]\]/g, '<span class="tocheck" title="Chưa kiểm chứng">$1</span>');
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, l, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${l}</a>`);
   s = s.replace(/\n/g, '<br>');
   return raw(s);

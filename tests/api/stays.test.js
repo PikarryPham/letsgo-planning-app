@@ -308,7 +308,7 @@ test('client score + money helpers (pure, shared with the view)', async () => {
   assert.equal(m.perNight({ price_total: 4000000, nights: 2 }, section, 2), 1000000);
   assert.equal(m.perNight({ price_total: 4000000 }, section, 2), 1000000, 'nights from the section');
   assert.equal(m.roundUp(1234567, 'VND'), 1235000);
-  assert.equal(m.shortMoney(1490000, 'VND'), '1.49M ₫');
+  assert.equal(m.shortMoney(1490000, 'VND'), '1,49 tr ₫');
   assert.equal(m.shortMoney(850000, 'VND'), '850k ₫');
   assert.equal(m.diffLabel(3000, 'VND'), '±0');
   assert.equal(m.diffLabel(-330000, 'VND'), '−330k ₫');
@@ -343,7 +343,7 @@ test('pick helpers (pure, shared with the view)', async () => {
   assert.equal(ps.mine, 'B');
   assert.deepEqual(ps.needed, ['p1', 'p2'], 'travellers without an account are not needed');
   assert.deepEqual(h.stillToPick(ps, 'B'), ['p2']);
-  assert.equal(h.pickNote(A), 'Pick this instead of Hotel A');
+  assert.equal(h.pickNote(A), 'Chọn phương án này thay cho Hotel A');
   assert.equal(h.isClosed(s), false);
   assert.equal(h.isClosed({ options: [{ ...A, booked: true }, B] }), true);
   assert.equal(h.paidTotal(A), null, 'not booked → no paid figure');

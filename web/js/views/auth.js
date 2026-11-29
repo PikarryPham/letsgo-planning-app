@@ -4,7 +4,7 @@ import { api } from '../core/api.js';
 import { state } from '../core/store.js';
 import { submitForm, field } from '../core/ui.js';
 
-export const title = 'Sign in';
+export const title = 'Đăng nhập';
 
 export async function mount(el, { mode, query, navigate }) {
   const isLogin = mode === 'login';
@@ -13,18 +13,18 @@ export async function mount(el, { mode, query, navigate }) {
   render(el, html`
     <main id="main" class="auth">
       <div class="auth-card card">
-        <div class="brand">${brandMark()}<span>Travel Plan</span></div>
-        <h1>${isLogin ? 'Sign in' : 'Create your account'}</h1>
-        <p class="muted">${isLogin ? 'Plan trips together: timeline, stays, shared money and checklists.' : 'One account for all your trips. Invite friends with a code.'}</p>
+        <div class="brand">${brandMark()}<span>Kế hoạch du lịch</span></div>
+        <h1>${isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
+        <p class="muted">${isLogin ? 'Cùng nhau lên kế hoạch chuyến đi: lịch trình, chỗ ở, chi tiêu chung và việc cần chuẩn bị.' : 'Một tài khoản cho mọi chuyến đi. Mời bạn bè bằng mã mời.'}</p>
         <form class="form" novalidate>
-          ${isLogin ? '' : field('Your name', html`<input name="display_name" autocomplete="name" required maxlength="60">`, 'Shown to the people you travel with')}
+          ${isLogin ? '' : field('Tên hiển thị', html`<input name="display_name" autocomplete="name" required maxlength="60">`, 'Hiển thị cho những người đi cùng bạn')}
           ${field('Email', html`<input name="email" type="email" autocomplete="email" required maxlength="254">`)}
-          ${field('Password', html`<input name="password" type="password" autocomplete="${isLogin ? 'current-password' : 'new-password'}" required minlength="${isLogin ? 1 : 8}" maxlength="200">`, isLogin ? '' : 'At least 8 characters')}
-          <button class="btn btn-primary btn-block" type="submit">${isLogin ? 'Sign in' : 'Create account'}</button>
+          ${field('Mật khẩu', html`<input name="password" type="password" autocomplete="${isLogin ? 'current-password' : 'new-password'}" required minlength="${isLogin ? 1 : 8}" maxlength="200">`, isLogin ? '' : 'Ít nhất 8 ký tự')}
+          <button class="btn btn-primary btn-block" type="submit">${isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}</button>
         </form>
         <p class="auth-switch">${isLogin
-          ? html`New here? <a href="/app/register${next ? '?next=' + encodeURIComponent(next) : ''}">Create an account</a>`
-          : html`Already have an account? <a href="/app/login${next ? '?next=' + encodeURIComponent(next) : ''}">Sign in</a>`}</p>
+          ? html`Bạn mới dùng? <a href="/app/register${next ? '?next=' + encodeURIComponent(next) : ''}">Tạo tài khoản</a>`
+          : html`Đã có tài khoản? <a href="/app/login${next ? '?next=' + encodeURIComponent(next) : ''}">Đăng nhập</a>`}</p>
       </div>
     </main>`);
   const form = el.querySelector('form');

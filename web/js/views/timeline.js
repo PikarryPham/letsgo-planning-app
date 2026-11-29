@@ -5,7 +5,7 @@ import { html, render, md, safeUrl, raw } from '../core/html.js';
 import { api } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt, emptyState } from '../core/ui.js';
-import { money, dateLong, dateShort, dayName, plural } from '../core/format.js';
+import { money, dateLong, dateShort, dayName, dayShort, plural } from '../core/format.js';
 import {
   KIND_LABEL, PARTS, svgIcon, kindIcon, typeTile, buildModel, matches, filterCounts, filterBar, wireFilters, filtersActive,
   filterSummary, emptyFilters, reviewTally, tallyHtml, reviewMarks, chipsFor, priceHtml, timeHtml, itemTitle, bdLabel,
@@ -14,10 +14,10 @@ import {
 import { stayRuns, stayMarkers } from '../shared/nights.js';
 import { buildJourneys, includedLegs } from '../shared/journeys.js';
 
-const MODES = [['compact', 'Compact'], ['explore', 'Explore'], ['birds', "Bird's-eye"]];
+const MODES = [['compact', 'Gọn'], ['explore', 'Chi tiết'], ['birds', 'Toàn cảnh']];
 const PHONE = '(max-width: 759px)';
 /** Phone agenda only (AC-TL-14): night markers and a late check-in get their own "Night" group after Evening. */
-const NIGHT = { id: 3, label: 'Night', icon: 'hotel' };
+const NIGHT = { id: 3, label: 'Đêm', icon: 'hotel' };
 const partInfo = (id) => (id === NIGHT.id ? NIGHT : PARTS[id]);
 const FUNNEL = raw('<i class="ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.5 2.5h13l-5 6v5l-3 1.5V8.5z"/></svg></i>');
 /** Planned VND figures round up to 5,000 (AC-FR-24). */
@@ -87,24 +87,24 @@ export async function mount(el) {
 
     render(el, html`<div class="page tl-page ${S.phone ? 'is-phone' : ''}">
       <div class="tools tl-tools"><div class="toolbar" ${S.phone && !(editor && S.days.length) ? 'hidden' : ''}>
-        ${S.phone ? '' : html`<div class="seg tl-modes" role="group" aria-label="View">${MODES.map(([v, l], i) => html`<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}" title="${l} (key ${i + 1})">${l}</button>`)}</div>`}
+        ${S.phone ? '' : html`<div class="seg tl-modes" role="group" aria-label="Chế độ xem">${MODES.map(([v, l], i) => html`<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}" title="${l} (phím ${i + 1})">${l}</button>`)}</div>`}
         ${m.items.length && !S.phone ? filterBar(S.f, counts) : ''}
         <span class="grow"></span>
-        ${editor && S.days.length ? html`<button type="button" class="btn btn-sm" data-add-day>${icon('plus')}Day</button>` : ''}
-        ${S.phone ? '' : html`<button type="button" class="icon-btn" data-keys aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>`}
+        ${editor && S.days.length ? html`<button type="button" class="btn btn-sm" data-add-day>${icon('plus')}Ngày</button>` : ''}
+        ${S.phone ? '' : html`<button type="button" class="icon-btn" data-keys aria-label="Phím tắt" title="Phím tắt (?)">?</button>`}
       </div>
       ${S.days.length ? html`<div class="tl-legend small">
-        ${places(S.days).map((p) => html`<button type="button" class="legend-item legend-place" data-place="${p.first}" title="Jump to the first day">${p.flag ? html`<span>${p.flag}</span>` : ''}${p.place} · ${plural(p.days, 'day')}</button>`)}
-        <span class="legend-item"><span class="chip chip-strict">${icon('clock')}Fixed time</span></span>
-        <span class="legend-item"><span class="chip chip-strict">${svgIcon('bolt')}Action</span></span>
+        ${places(S.days).map((p) => html`<button type="button" class="legend-item legend-place" data-place="${p.first}" title="Đến ngày đầu tiên">${p.flag ? html`<span>${p.flag}</span>` : ''}${p.place} · ${plural(p.days, 'ngày')}</button>`)}
+        <span class="legend-item"><span class="chip chip-strict">${icon('clock')}Giờ cố định</span></span>
+        <span class="legend-item"><span class="chip chip-strict">${svgIcon('bolt')}Cần làm</span></span>
         ${tallyHtml(reviewTally(m))}
       </div>` : ''}
-      ${S.phone && S.days.length ? html`<div class="tl-phrow">${dayStrip(S.days)}${m.items.length ? html`<button type="button" class="tl-fbtn ${active ? 'is-on' : ''}" data-filters aria-haspopup="dialog" aria-label="Filters${active ? `: ${filterSummary(S.f)}` : ''}" title="Show, To action and Price filters">${FUNNEL}${active ? html`<span class="n">${shown}</span>` : ''}</button>` : ''}</div>` : ''}
+      ${S.phone && S.days.length ? html`<div class="tl-phrow">${dayStrip(S.days)}${m.items.length ? html`<button type="button" class="tl-fbtn ${active ? 'is-on' : ''}" data-filters aria-haspopup="dialog" aria-label="Bộ lọc${active ? `: ${filterSummary(S.f)}` : ''}" title="Lọc theo Hiển thị, Cần làm và Giá">${FUNNEL}${active ? html`<span class="n">${shown}</span>` : ''}</button>` : ''}</div>` : ''}
       </div>
-      ${S.f.bd && S.f.bd.key !== null ? html`<p class="tl-note">${icon('info')}Showing <b>${bdLabel(S.f.bd)}</b> only · <button type="button" class="btn-link" data-clear-bd>clear</button></p>` : ''}
-      ${active && filterSummary(S.f) ? html`<p class="tl-note">${icon('info')}Showing ${filterSummary(S.f)} · ${shown} of ${list.length} ${S.mode === 'birds' ? 'items highlighted' : 'items'} · <button type="button" class="btn-link" data-show-all>Show all</button></p>` : ''}
+      ${S.f.bd && S.f.bd.key !== null ? html`<p class="tl-note">${icon('info')}Chỉ hiển thị <b>${bdLabel(S.f.bd)}</b> · <button type="button" class="btn-link" data-clear-bd>bỏ lọc</button></p>` : ''}
+      ${active && filterSummary(S.f) ? html`<p class="tl-note">${icon('info')}Đang hiển thị ${filterSummary(S.f)} · ${shown}/${list.length} ${S.mode === 'birds' ? 'mục được tô sáng' : 'mục'} · <button type="button" class="btn-link" data-show-all>Xem tất cả</button></p>` : ''}
       ${!S.days.length ? noDays(trip, editor)
-        : active && !shown && S.mode !== 'birds' ? emptyState('Nothing matches these filters', `${plural(list.length, 'item')} in the trip.`, html`<button type="button" class="btn" data-show-all>Show all</button>`)
+        : active && !shown && S.mode !== 'birds' ? emptyState('Không có mục nào khớp bộ lọc', `Chuyến đi có ${plural(list.length, 'mục')}.`, html`<button type="button" class="btn" data-show-all>Xem tất cả</button>`)
         : S.phone ? agenda() : S.mode === 'birds' ? birds() : S.mode === 'compact' ? compact() : explore()}
     </div>`);
 
@@ -121,10 +121,10 @@ export async function mount(el) {
     return html`<div class="tl-date">
       <span class="tl-daynum" aria-hidden="true">${d.index + 1}</span>
       <div class="tl-date-main"><b>${dayName(d.date)} ${dateShort(d.date)}</b><span class="tiny faint">${dateLong(d.date)}</span></div>
-      <div class="tl-date-place">${d.flag ? html`<span class="flag">${d.flag}</span> ` : ''}${d.city || d.place || html`<span class="faint">No city</span>`}${d.tz_offset !== null && d.tz_offset !== undefined ? html` <span class="tiny faint">${utcLabel(d.tz_offset)}</span>` : ''}</div>
+      <div class="tl-date-place">${d.flag ? html`<span class="flag">${d.flag}</span> ` : ''}${d.city || d.place || html`<span class="faint">Chưa có thành phố</span>`}${d.tz_offset !== null && d.tz_offset !== undefined ? html` <span class="tiny faint">${utcLabel(d.tz_offset)}</span>` : ''}</div>
       ${d.title ? html`<div class="small tl-date-title">${md(d.title)}</div>` : ''}
-      <div class="tiny faint">Day ${d.index + 1} of ${n} · ${shownN !== null ? html`<span title="Shown in Compact of all items of the day">${shownN} of ${plural(cnt, 'item')}</span>` : plural(cnt, 'item')}</div>
-      ${canEdit() ? html`<div class="tl-date-tools"><button type="button" class="btn btn-sm" data-add-item="${d.id}">${icon('plus')}Item</button><button type="button" class="icon-btn" data-edit-day="${d.id}" aria-label="Edit day ${d.index + 1}" title="Edit day">${icon('edit')}</button></div>` : ''}
+      <div class="tiny faint">Ngày ${d.index + 1}/${n} · ${shownN !== null ? html`<span title="Số mục hiện ở chế độ Gọn / tổng số mục trong ngày">${shownN}/${plural(cnt, 'mục')}</span>` : plural(cnt, 'mục')}</div>
+      ${canEdit() ? html`<div class="tl-date-tools"><button type="button" class="btn btn-sm" data-add-item="${d.id}">${icon('plus')}Mục</button><button type="button" class="icon-btn" data-edit-day="${d.id}" aria-label="Sửa ngày ${d.index + 1}" title="Sửa ngày">${icon('edit')}</button></div>` : ''}
     </div>`;
   };
 
@@ -181,7 +181,7 @@ export async function mount(el) {
       <div class="tl-face ${img ? 'has-photo' : ''}">
         <span class="tl-face-icon">${kindIcon(it.kind)}</span>
         ${img ? html`<img src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
-        <div class="tl-face-top">${tier ? html`<span class="tier-tag">${tierText(tier)}</span>` : ''}${st.booked ? html`<span class="booked-disc" title="Booked">${icon('check')}</span>` : ''}${reviewMarks(m, it)}<span class="grow"></span>${st.toDecide ? html`<span class="decide-tag">To decide</span>` : ''}</div>
+        <div class="tl-face-top">${tier ? html`<span class="tier-tag">${tierText(tier)}</span>` : ''}${st.booked ? html`<span class="booked-disc" title="Đã đặt">${icon('check')}</span>` : ''}${reviewMarks(m, it)}<span class="grow"></span>${st.toDecide ? html`<span class="decide-tag">Cần quyết định</span>` : ''}</div>
         ${img && it.image_credit ? html`<span class="tl-credit">${it.image_credit}</span>` : ''}
       </div>
       <div class="tl-body">
@@ -190,7 +190,7 @@ export async function mount(el) {
         ${it.sub ? html`<p class="tl-sub clamp2">${md(it.sub)}</p>` : ''}
       </div>
       <div class="tl-foot">
-        <div class="tl-when">${typeTile(it.kind, 'xs')}<div><div class="tl-time">${timeHtml(it, d)}${it.is_action ? html`<span class="chip chip-strict chip-xs" title="Needs an action">${svgIcon('bolt')}Action</span>` : ''}</div>${it.duration ? html`<div class="tiny faint">${it.duration}</div>` : ''}</div></div>
+        <div class="tl-when">${typeTile(it.kind, 'xs')}<div><div class="tl-time">${timeHtml(it, d)}${it.is_action ? html`<span class="chip chip-strict chip-xs" title="Cần thực hiện">${svgIcon('bolt')}Cần làm</span>` : ''}</div>${it.duration ? html`<div class="tiny faint">${it.duration}</div>` : ''}</div></div>
         ${priceHtml(m, it, { included: S.incl.has(it.id) })}
       </div>
       ${chipsFor(m, it).length ? html`<div class="tl-chips">${chipsFor(m, it)}</div>` : ''}
@@ -201,33 +201,33 @@ export async function mount(el) {
   function stayCard(e, { dim = false } = {}) {
     const r = e.run;
     const base = S.model.base;
-    return html`<a class="tl-card tl-stay t-hotel ${r.booked ? 'is-booked' : ''} ${dim ? 'is-dim' : ''}" href="${stayHref(r)}" aria-label="Check in: ${r.name}, ${plural(r.nights, 'night')}">
+    return html`<a class="tl-card tl-stay t-hotel ${r.booked ? 'is-booked' : ''} ${dim ? 'is-dim' : ''}" href="${stayHref(r)}" aria-label="Check-in: ${r.name}, ${plural(r.nights, 'đêm')}">
       <div class="tl-face">
         <span class="tl-face-icon">${kindIcon('hotel')}</span>
-        <div class="tl-face-top">${r.booked ? html`<span class="booked-disc" title="Booked">${icon('check')}</span>` : ''}<span class="grow"></span></div>
-        <span class="tl-checkin-tag">Check in from ${e.time}</span>
+        <div class="tl-face-top">${r.booked ? html`<span class="booked-disc" title="Đã đặt">${icon('check')}</span>` : ''}<span class="grow"></span></div>
+        <span class="tl-checkin-tag">Check-in từ ${e.time}</span>
       </div>
       <div class="tl-body">
         <h3 class="tl-title">${r.name}</h3>
         <p class="tl-place ellipsis">${r.flag ? `${r.flag} ` : ''}${r.city}</p>
-        <p class="tl-sub clamp2">${plural(r.nights, 'night')} · check out ${dayName(r.checkOut)} ${dateShort(r.checkOut)}${r.option.room ? ` · ${r.option.room}` : ''}</p>
+        <p class="tl-sub clamp2">${plural(r.nights, 'đêm')} · check-out ${dayName(r.checkOut)} ${dateShort(r.checkOut)}${r.option.room ? ` · ${r.option.room}` : ''}</p>
       </div>
       <div class="tl-foot">
-        <div class="tl-when">${typeTile('hotel', 'xs')}<div><div class="tl-time"><span class="tm">${e.time}</span></div><div class="tiny faint">${plural(r.nights, 'night')}</div></div></div>
-        <span class="price">${r.totalPP !== null ? html`<b>${planned(r.totalPP, base)}</b><span class="pr-local">for the stay</span>` : html`<span class="pr-none" title="Not priced yet">?</span>`}${r.booked ? html`<span class="pr-paid">booked</span>` : ''}</span>
+        <div class="tl-when">${typeTile('hotel', 'xs')}<div><div class="tl-time"><span class="tm">${e.time}</span></div><div class="tiny faint">${plural(r.nights, 'đêm')}</div></div></div>
+        <span class="price">${r.totalPP !== null ? html`<b>${planned(r.totalPP, base)}</b><span class="pr-local">cho cả kỳ ở</span>` : html`<span class="pr-none" title="Chưa có giá">?</span>`}${r.booked ? html`<span class="pr-paid">đã đặt</span>` : ''}</span>
       </div>
     </a>`;
   }
 
-  /** Narrow "Night k of n" marker; no price on check-in day (the check-in card carries the total). */
+  /** Narrow "Đêm k/n" marker; no price on check-in day (the check-in card carries the total). */
   function nightMarker(e, { dim = false } = {}) {
     const base = S.model.base;
-    return html`<a class="tl-night ${dim ? 'is-dim' : ''}" href="${stayHref(e.run)}" title="${e.run.name}: night ${e.k} of ${e.n}${e.checkOut ? ` · check out ${e.checkOut}` : ''}">
+    return html`<a class="tl-night ${dim ? 'is-dim' : ''}" href="${stayHref(e.run)}" title="${e.run.name}: đêm ${e.k}/${e.n}${e.checkOut ? ` · check-out ${e.checkOut}` : ''}">
       <span class="tl-night-disc">${icon('bed')}</span>
-      <b>Night ${e.k} of ${e.n}</b>
+      <b>Đêm ${e.k}/${e.n}</b>
       <span class="tl-night-name">${e.run.name}</span>
-      ${e.price !== null && e.price !== undefined ? html`<span class="tl-night-price">${planned(e.price, base)}<span class="tiny faint"> /night</span></span>` : ''}
-      ${e.checkOut ? html`<span class="tl-night-out">Check out ${e.checkOut}</span>` : ''}
+      ${e.price !== null && e.price !== undefined ? html`<span class="tl-night-price">${planned(e.price, base)}<span class="tiny faint"> /đêm</span></span>` : ''}
+      ${e.checkOut ? html`<span class="tl-night-out">Check-out ${e.checkOut}</span>` : ''}
     </a>`;
   }
   const entry = (e, d) => (e.stay === 'checkin' ? stayCard(e) : e.stay === 'night' ? nightMarker(e) : html`${card(e.it, d)}${e.alts.map((a) => card(a, d, { alt: true }))}`);
@@ -246,9 +246,9 @@ export async function mount(el) {
           <div class="tl-strip" data-strip="${d.id}">
             ${groups.length ? groups.map((g) => html`<div class="tl-part" aria-label="${partInfo(g.part).label}"><span>${svgIcon(partInfo(g.part).icon)}${partInfo(g.part).label}</span></div>
               ${g.items.map((e) => entry(e, d))}`)
-              : html`<div class="tl-empty-day small faint">${compact && dayItems ? html`No key rows · ${plural(dayItems, 'item')} in <button type="button" class="btn-link" data-mode="explore">Explore</button>` : 'Nothing planned yet.'}${canEdit() && !(compact && dayItems) ? html` <button type="button" class="btn-link" data-add-item="${d.id}">Add an item</button>` : ''}</div>`}
+              : html`<div class="tl-empty-day small faint">${compact && dayItems ? html`Không có dòng chính · ${plural(dayItems, 'mục')} ở chế độ <button type="button" class="btn-link" data-mode="explore">Chi tiết</button>` : 'Chưa có kế hoạch.'}${canEdit() && !(compact && dayItems) ? html` <button type="button" class="btn-link" data-add-item="${d.id}">Thêm mục</button>` : ''}</div>`}
           </div>
-          <span class="tl-hint tiny" aria-hidden="true">scroll sideways →</span>
+          <span class="tl-hint tiny" aria-hidden="true">cuộn ngang →</span>
         </div>
       </section>`;
     })}</div>`;
@@ -269,19 +269,19 @@ export async function mount(el) {
           return html`<div class="tl-bpart"><span class="tl-blabel" title="${p.label}">${svgIcon(p.icon)}</span><div class="tl-btiles">${entries.length ? entries.map((e) => {
             if (e.stay === 'checkin') {
               return html`<a class="tl-tile t-hotel tl-tile-stay ${dimStays ? 'is-dim' : ''} ${e.run.booked ? 'is-booked' : ''}" href="${stayHref(e.run)}">
-                <span class="tl-tile-l1">${kindIcon('hotel')}<span>${e.time}</span><span class="grow"></span><span class="tiny">Check in</span></span>
+                <span class="tl-tile-l1">${kindIcon('hotel')}<span>${e.time}</span><span class="grow"></span><span class="tiny">Check-in</span></span>
                 <span class="tl-tile-title">${e.run.name}</span>
-                <span class="tl-tile-l3">${e.run.totalPP !== null ? html`${planned(e.run.totalPP, base)} · ${plural(e.run.nights, 'night')}` : plural(e.run.nights, 'night')}</span></a>`;
+                <span class="tl-tile-l3">${e.run.totalPP !== null ? html`${planned(e.run.totalPP, base)} · ${plural(e.run.nights, 'đêm')}` : plural(e.run.nights, 'đêm')}</span></a>`;
             }
             if (e.stay === 'night') {
-              return html`<a class="tl-bnight ${dimStays ? 'is-dim' : ''}" href="${stayHref(e.run)}" title="${e.run.name}"><span>${icon('bed')}Night ${e.k} of ${e.n}</span><span class="ellipsis">${e.run.name}</span>${e.price !== null ? html`<span class="tiny faint">${planned(e.price, base)}</span>` : ''}${e.checkOut ? html`<span class="tiny faint">Check out ${e.checkOut}</span>` : ''}</a>`;
+              return html`<a class="tl-bnight ${dimStays ? 'is-dim' : ''}" href="${stayHref(e.run)}" title="${e.run.name}"><span>${icon('bed')}Đêm ${e.k}/${e.n}</span><span class="ellipsis">${e.run.name}</span>${e.price !== null ? html`<span class="tiny faint">${planned(e.price, base)}</span>` : ''}${e.checkOut ? html`<span class="tiny faint">Check-out ${e.checkOut}</span>` : ''}</a>`;
             }
             const it = e.it;
             const st = m.plan.get(it.id);
             return html`<button type="button" class="tl-tile t-${it.kind} ${visible(it) ? '' : 'is-dim'} ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''}" data-card="${it.id}">
-              <span class="tl-tile-l1">${kindIcon(it.kind)}<span>${it.time_start || ''}</span><span class="grow"></span>${st.toDecide ? html`<span class="decide-dot" title="To decide">${svgIcon('hourglass')}</span>` : ''}</span>
+              <span class="tl-tile-l1">${kindIcon(it.kind)}<span>${it.time_start || ''}</span><span class="grow"></span>${st.toDecide ? html`<span class="decide-dot" title="Cần quyết định">${svgIcon('hourglass')}</span>` : ''}</span>
               <span class="tl-tile-title">${itemTitle(it)}</span>
-              <span class="tl-tile-l3">${it.price_pp ? planned(it.price_pp, base) : S.incl.has(it.id) ? 'incl.' : it.price_pp === 0 ? 'Free' : ''}</span>
+              <span class="tl-tile-l3">${it.price_pp ? planned(it.price_pp, base) : S.incl.has(it.id) ? 'đã gồm' : it.price_pp === 0 ? 'Miễn phí' : ''}</span>
             </button>`;
           }) : html`<span class="tl-bnone" aria-hidden="true"></span>`}</div></div>`;
         })}
@@ -297,23 +297,23 @@ export async function mount(el) {
       const groups = dayGroups(d, { night: true });
       if (active && !groups.some((g) => g.items.some((e) => e.it))) return '';
       return html`<section class="tl-aday" id="day-${d.id}" data-day="${d.id}">
-        <header class="tl-ahead"><b>${dayName(d.date)} ${dateShort(d.date)}</b> · Day ${d.index + 1} of ${n}${d.city ? html` · ${d.flag ? `${d.flag} ` : ''}${d.city}` : ''}
-          ${canEdit() ? html`<span class="grow"></span><button type="button" class="icon-btn" data-add-item="${d.id}" aria-label="Add an item">${icon('plus')}</button><button type="button" class="icon-btn" data-edit-day="${d.id}" aria-label="Edit day">${icon('edit')}</button>` : ''}</header>
+        <header class="tl-ahead"><b>${dayName(d.date)} ${dateShort(d.date)}</b> · Ngày ${d.index + 1}/${n}${d.city ? html` · ${d.flag ? `${d.flag} ` : ''}${d.city}` : ''}
+          ${canEdit() ? html`<span class="grow"></span><button type="button" class="icon-btn" data-add-item="${d.id}" aria-label="Thêm mục">${icon('plus')}</button><button type="button" class="icon-btn" data-edit-day="${d.id}" aria-label="Sửa ngày">${icon('edit')}</button>` : ''}</header>
         ${groups.length ? groups.map((g) => html`<p class="tl-apart ${g.part === NIGHT.id ? 'is-night' : ''}">${svgIcon(partInfo(g.part).icon)}${partInfo(g.part).label}</p>
           <ul class="tl-alist">${g.items.map((e) => (e.stay ? astay(e) : html`${arow(e.it, d)}${e.alts.map((a) => arow(a, d, true))}`))}</ul>`)
-          : html`<p class="small faint tl-empty-day">Nothing planned yet.</p>`}
+          : html`<p class="small faint tl-empty-day">Chưa có kế hoạch.</p>`}
       </section>`;
     })}</div>`;
     function astay(e) {
       const r = e.run;
       if (e.stay === 'night') {
-        return html`<li class="tl-anight"><a href="${stayHref(r)}">${icon('bed')}<b>Night ${e.k} of ${e.n}</b><span class="ellipsis">${r.name}</span>${e.price !== null ? html`<span class="tiny faint">${planned(e.price, m.base)} /night</span>` : ''}${e.checkOut ? html`<span class="tiny faint tl-night-out">Check out ${e.checkOut}</span>` : ''}</a></li>`;
+        return html`<li class="tl-anight"><a href="${stayHref(r)}">${icon('bed')}<b>Đêm ${e.k}/${e.n}</b><span class="ellipsis">${r.name}</span>${e.price !== null ? html`<span class="tiny faint">${planned(e.price, m.base)} /đêm</span>` : ''}${e.checkOut ? html`<span class="tiny faint tl-night-out">Check-out ${e.checkOut}</span>` : ''}</a></li>`;
       }
       return html`<li class="tl-arow tl-astay ${r.booked ? 'is-booked' : ''}"><a class="tl-arow-link" href="${stayHref(r)}">
         <span class="tl-arow-time"><b>${e.time}</b></span>
         <span class="tl-arow-tile t-hotel">${kindIcon('hotel')}${r.booked ? html`<span class="booked-disc">${icon('check')}</span>` : ''}</span>
-        <span class="tl-arow-main"><b class="tl-arow-title">Check in · ${r.name}</b><span class="tiny muted ellipsis">${[r.city, plural(r.nights, 'night'), `out ${dateShort(r.checkOut)}`].filter(Boolean).join(' · ')}</span></span>
-        <span class="price">${r.totalPP !== null ? html`<b>${planned(r.totalPP, m.base)}</b><span class="pr-local">for the stay</span>` : html`<span class="pr-none">?</span>`}</span>
+        <span class="tl-arow-main"><b class="tl-arow-title">Check-in · ${r.name}</b><span class="tiny muted ellipsis">${[r.city, plural(r.nights, 'đêm'), `check-out ${dateShort(r.checkOut)}`].filter(Boolean).join(' · ')}</span></span>
+        <span class="price">${r.totalPP !== null ? html`<b>${planned(r.totalPP, m.base)}</b><span class="pr-local">cho cả kỳ ở</span>` : html`<span class="pr-none">?</span>`}</span>
       </a></li>`;
     }
     function arow(it, d, alt = false) {
@@ -326,24 +326,24 @@ export async function mount(el) {
         <span class="tl-arow-main"><b class="tl-arow-title">${md(itemTitle(it))}</b>
           ${meta ? html`<span class="tiny muted ellipsis">${meta}</span>` : ''}
           ${it.sub ? html`<span class="tiny faint clamp2">${it.sub}</span>` : ''}
-          <span class="tl-arow-tags">${it.time_fixed ? html`<span class="chip chip-strict chip-xs">${icon('clock')}Fixed</span>` : ''}${it.is_action ? html`<span class="chip chip-strict chip-xs">${svgIcon('bolt')}Action</span>` : ''}${reviewMarks(m, it)}${chipsFor(m, it)}</span></span>
+          <span class="tl-arow-tags">${it.time_fixed ? html`<span class="chip chip-strict chip-xs">${icon('clock')}Cố định</span>` : ''}${it.is_action ? html`<span class="chip chip-strict chip-xs">${svgIcon('bolt')}Cần làm</span>` : ''}${reviewMarks(m, it)}${chipsFor(m, it)}</span></span>
         ${priceHtml(m, it, { included: S.incl.has(it.id) })}
       </li>`;
     }
   }
 
   function dayStrip(days) {
-    return html`<nav class="tl-daystrip" aria-label="Jump to a day">${days.map((d) => html`<button type="button" data-jump="${d.id}" title="${dateLong(d.date)}${d.city ? ` · ${d.city}` : ''}"><span class="tiny">${dayName(d.date).slice(0, 2)}</span><b>${Number(d.date.slice(8, 10))}</b></button>`)}</nav>`;
+    return html`<nav class="tl-daystrip" aria-label="Đến một ngày">${days.map((d) => html`<button type="button" data-jump="${d.id}" title="${dateLong(d.date)}${d.city ? ` · ${d.city}` : ''}"><span class="tiny">${dayShort(d.date)}</span><b>${Number(d.date.slice(8, 10))}</b></button>`)}</nav>`;
   }
 
   function noDays(trip, editor) {
-    if (!editor) return emptyState('No days yet', 'The planners have not laid out the days of this trip yet. Check back soon.');
+    if (!editor) return emptyState('Chưa có ngày nào', 'Người lên kế hoạch chưa sắp xếp các ngày của chuyến đi này. Bạn quay lại sau nhé.');
     if (!trip.start_date || !trip.end_date) {
-      return emptyState('No days yet', 'Set the trip dates in Settings to create the days in one go, or add a day by hand.',
-        html`<div class="row gap wrap-row"><a class="btn" href="/app/t/${trip.id}/settings">Set trip dates</a><button type="button" class="btn btn-primary" data-add-day>${icon('plus')}Add a day</button></div>`);
+      return emptyState('Chưa có ngày nào', 'Đặt ngày đi và ngày về trong Cài đặt để tạo tất cả các ngày một lần, hoặc tự thêm từng ngày.',
+        html`<div class="row gap wrap-row"><a class="btn" href="/app/t/${trip.id}/settings">Đặt ngày chuyến đi</a><button type="button" class="btn btn-primary" data-add-day>${icon('plus')}Thêm ngày</button></div>`);
     }
-    return emptyState('No days yet', `Create one day for each date from ${dateLong(trip.start_date)} to ${dateLong(trip.end_date)}, then add items to each day.`,
-      html`<div class="row gap wrap-row"><button type="button" class="btn btn-primary" data-generate>${icon('plus')}Create days from trip dates</button><button type="button" class="btn" data-add-day>Add one day</button></div>`);
+    return emptyState('Chưa có ngày nào', `Tạo một ngày cho mỗi ngày từ ${dateLong(trip.start_date)} đến ${dateLong(trip.end_date)}, rồi thêm mục cho từng ngày.`,
+      html`<div class="row gap wrap-row"><button type="button" class="btn btn-primary" data-generate>${icon('plus')}Tạo các ngày theo ngày chuyến đi</button><button type="button" class="btn" data-add-day>Thêm một ngày</button></div>`);
   }
 
   // ---- events -------------------------------------------------------------------
@@ -375,7 +375,7 @@ export async function mount(el) {
     el.querySelector('[data-generate]')?.addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       const r = await attempt(() => api.post(tripPath('/days/generate')));
-      if (r) toast(`${plural(r.created, 'day')} created`, { kind: 'ok' });
+      if (r) toast(`Đã tạo ${plural(r.created, 'ngày')}`, { kind: 'ok' });
       await changed();
     });
     el.querySelector('[data-keys]')?.addEventListener('click', shortcuts);
@@ -481,7 +481,7 @@ export async function mount(el) {
   /** Phone (AC-TL-14): Show / To action / Price live in a sheet behind the filter button; the choice persists. */
   function filterSheet() {
     openModal({
-      title: 'Filters',
+      title: 'Bộ lọc',
       className: 'tl-fsheet',
       body: html`<div class="tl-fsheet-body" data-fsheet></div>`,
       onMount: (dlg) => {
@@ -490,8 +490,8 @@ export async function mount(el) {
           const list = baseList();
           const shownN = list.filter(visible).length;
           render(box, html`<div class="tl-fsheet-groups">${filterBar(S.f, filterCounts(S.model, list, S.f))}</div>
-            <div class="tl-fsheet-foot"><span class="small muted">${shownN} of ${plural(list.length, 'item')}</span><span class="grow"></span>
-              ${filtersActive(S.f) ? html`<button type="button" class="btn btn-sm" data-fclear>Show all</button>` : ''}<button type="button" class="btn btn-sm btn-primary" data-close>Done</button></div>`);
+            <div class="tl-fsheet-foot"><span class="small muted">${shownN}/${plural(list.length, 'mục')}</span><span class="grow"></span>
+              ${filtersActive(S.f) ? html`<button type="button" class="btn btn-sm" data-fclear>Xem tất cả</button>` : ''}<button type="button" class="btn btn-sm btn-primary" data-close>Xong</button></div>`);
           const changed2 = () => { saveFilters(); draw(); fill(); };
           wireFilters(box, S.f, changed2);
           box.querySelector('[data-fclear]')?.addEventListener('click', () => { Object.assign(S.f, emptyFilters(), { bd: null }); changed2(); });
@@ -503,13 +503,13 @@ export async function mount(el) {
 
   function shortcuts() {
     openModal({
-      title: 'Keyboard shortcuts',
+      title: 'Phím tắt',
       body: html`<dl class="keys">
-        <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Compact · Explore · Bird's-eye</dd></div>
-        <div><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move between cards</dd></div>
-        <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next day</dd></div>
-        <div><dt><kbd>Enter</kbd> <kbd>Space</kbd></dt><dd>Open the card</dd></div>
-        <div><dt>In a card</dt><dd><kbd>←</kbd> <kbd>→</kbd> or <kbd>K</kbd> <kbd>J</kbd> previous / next · <kbd>Home</kbd> <kbd>End</kbd> first / last of the day · <kbd>PgUp</kbd> <kbd>PgDn</kbd> previous / next day · <kbd>N</kbd> comment · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> save · <kbd>Esc</kbd> close</dd></div>
+        <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Gọn · Chi tiết · Toàn cảnh</dd></div>
+        <div><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Chuyển giữa các thẻ</dd></div>
+        <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Ngày trước / ngày sau</dd></div>
+        <div><dt><kbd>Enter</kbd> <kbd>Space</kbd></dt><dd>Mở thẻ</dd></div>
+        <div><dt>Trong thẻ</dt><dd><kbd>←</kbd> <kbd>→</kbd> hoặc <kbd>K</kbd> <kbd>J</kbd> trước / sau · <kbd>Home</kbd> <kbd>End</kbd> đầu / cuối ngày · <kbd>PgUp</kbd> <kbd>PgDn</kbd> ngày trước / ngày sau · <kbd>N</kbd> góp ý · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> lưu · <kbd>Esc</kbd> đóng</dd></div>
       </dl>`,
     });
   }
@@ -521,22 +521,22 @@ export async function mount(el) {
     const val = (k) => (v[k] === null || v[k] === undefined ? '' : v[k]);
     const nItems = day ? day.items.length : 0;
     openModal({
-      title: day ? `Day ${day.index + 1} · ${dateLong(day.date)}` : 'New day',
+      title: day ? `Ngày ${day.index + 1} · ${dateLong(day.date)}` : 'Ngày mới',
       body: html`<form class="form" novalidate>
         <div class="grid2">
-          ${field('Date', html`<input name="date" type="date" required value="${val('date')}">`)}
-          ${field('UTC offset (hours)', html`<input name="tz_hours" type="number" step="0.25" min="-12" max="14" value="${v.tz_offset === null || v.tz_offset === undefined ? '' : v.tz_offset / 60}" placeholder="Home time">`, 'Leave empty when the day is in your home time zone')}
+          ${field('Ngày', html`<input name="date" type="date" required value="${val('date')}">`)}
+          ${field('Chênh lệch UTC (giờ)', html`<input name="tz_hours" type="number" step="0.25" min="-12" max="14" value="${v.tz_offset === null || v.tz_offset === undefined ? '' : v.tz_offset / 60}" placeholder="Giờ ở nhà">`, 'Để trống nếu ngày này theo múi giờ ở nhà')}
         </div>
         <div class="grid3">
-          ${field('City', html`<input name="city" maxlength="80" value="${val('city')}">`)}
-          ${field('Country / region', html`<input name="place" maxlength="80" value="${val('place')}">`)}
-          ${field('Flag', html`<input name="flag" maxlength="16" value="${val('flag')}" placeholder="🇯🇵">`)}
+          ${field('Thành phố', html`<input name="city" maxlength="80" value="${val('city')}">`)}
+          ${field('Quốc gia / vùng', html`<input name="place" maxlength="80" value="${val('place')}">`)}
+          ${field('Cờ', html`<input name="flag" maxlength="16" value="${val('flag')}" placeholder="🇯🇵">`)}
         </div>
-        ${field('Theme of the day', html`<input name="title" maxlength="200" value="${val('title')}">`)}
-        ${field('Note', html`<textarea name="note" rows="2" maxlength="4000">${val('note')}</textarea>`)}
+        ${field('Chủ đề trong ngày', html`<input name="title" maxlength="200" value="${val('title')}">`)}
+        ${field('Ghi chú', html`<textarea name="note" rows="2" maxlength="4000">${val('note')}</textarea>`)}
         <div class="form-actions">
-          ${day ? html`<button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Delete day</button><span class="grow"></span>` : ''}
-          <button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">${day ? 'Save' : 'Add day'}</button></div>
+          ${day ? html`<button type="button" class="btn btn-danger-ghost" data-del>${icon('trash')}Xóa ngày</button><span class="grow"></span>` : ''}
+          <button class="btn" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit">${day ? 'Lưu' : 'Thêm ngày'}</button></div>
       </form>`,
       onMount: (dlg, close) => {
         const form = dlg.querySelector('form');
@@ -553,9 +553,9 @@ export async function mount(el) {
           await changed();
         });
         dlg.querySelector('[data-del]')?.addEventListener('click', async () => {
-          const ok = await confirmDialog(nItems ? `Delete ${dateLong(day.date)} and its ${plural(nItems, 'item')}? Items cannot be restored from here (the change log keeps a copy).` : `Delete ${dateLong(day.date)}?`, { okLabel: 'Delete day', danger: true });
+          const ok = await confirmDialog(nItems ? `Xóa ngày ${dateLong(day.date)} và ${plural(nItems, 'mục')} trong ngày? Không thể khôi phục các mục từ đây (nhật ký thay đổi vẫn giữ một bản sao).` : `Xóa ngày ${dateLong(day.date)}?`, { okLabel: 'Xóa ngày', danger: true });
           if (!ok) return;
-          await attempt(() => api.del(tripPath(`/days/${day.id}`), { version }), 'Day deleted');
+          await attempt(() => api.del(tripPath(`/days/${day.id}`), { version }), 'Đã xóa ngày');
           close();
           await changed();
         });

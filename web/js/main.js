@@ -49,8 +49,7 @@ async function askAboutPending(uid) {
   const n = uid ? outbox.count({ userId: uid }) : 0;
   if (!n || askingPending) return;
   askingPending = true;
-  const what = n === 1 ? '1 change made on this device was' : `${n} changes made on this device were`;
-  const discard = await confirmDialog(`You were signed out. ${what} not sent yet and will be lost unless you sign in again as the same person. Discard them now?`, { okLabel: 'Discard them', danger: true });
+  const discard = await confirmDialog(`Bạn đã bị đăng xuất. ${n} thay đổi trên thiết bị này chưa được gửi và sẽ mất nếu bạn không đăng nhập lại bằng đúng tài khoản đó. Bỏ các thay đổi này ngay?`, { okLabel: 'Bỏ các thay đổi', danger: true });
   if (discard) outbox.clear(uid);
   askingPending = false;
 }
@@ -67,10 +66,10 @@ window.addEventListener('online', () => { if (outbox.user && outbox.count()) out
 window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith(OUTBOX_KEY)) outbox.notify(); });
 outbox.on((ev) => {
   if (ev.type === 'dropped') {
-    toast(`Not saved: ${ev.message}${ev.entry.label ? ` (${ev.entry.label})` : ''}`, { kind: 'error', timeout: 9000 });
+    toast(`Chưa lưu: ${ev.message}${ev.entry.label ? ` (${ev.entry.label})` : ''}`, { kind: 'error', timeout: 9000 });
   } else if (ev.type === 'flushed' && (ev.sent || ev.dropped)) {
     if (state.trip && state.user) syncNow().catch(() => { /* next poll retries */ });
-    if (ev.sent && !ev.left) toast(ev.sent === 1 ? 'The change made offline was sent' : `${ev.sent} changes made offline were sent`, { kind: 'ok' });
+    if (ev.sent && !ev.left) toast(`Đã gửi ${ev.sent} thay đổi thực hiện khi ngoại tuyến`, { kind: 'ok' });
   }
 });
 
@@ -104,17 +103,17 @@ async function route() {
     const mod = await load();
     render(root, html`<div class="page-shell"></div>`);
     current = (await mod.mount(root.firstElementChild, { query, ...opts, navigate })) || null;
-    document.title = mod.title ? `${mod.title} · Travel Plan` : 'Travel Plan';
+    document.title = mod.title ? `${mod.title} · Kế hoạch du lịch` : 'Kế hoạch du lịch';
     return;
   }
-  render(root, html`<div class="empty center"><h1>Page not found</h1><p><a href="/app/">Back to your trips</a></p></div>`);
+  render(root, html`<div class="empty center"><h1>Không tìm thấy trang</h1><p><a href="/app/">Quay lại chuyến đi của bạn</a></p></div>`);
 }
 
 async function showTrip(tripId, page, query) {
   try {
     if (!state.trip || state.trip.id !== tripId) await loadTrip(tripId);
   } catch (e) {
-    if (e.status === 404) { render(root, html`<div class="empty center"><h1>Trip not found</h1><p>It may have been deleted, or you are not a member. <a href="/app/">Your trips</a></p></div>`); return; }
+    if (e.status === 404) { render(root, html`<div class="empty center"><h1>Không tìm thấy chuyến đi</h1><p>Chuyến đi có thể đã bị xóa, hoặc bạn không phải thành viên. <a href="/app/">Chuyến đi của bạn</a></p></div>`); return; }
     toast(e.message, { kind: 'error' });
     return;
   }

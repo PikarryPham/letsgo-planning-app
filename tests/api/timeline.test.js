@@ -154,7 +154,7 @@ test('alternatives: same day, top-level parent only, deleted with the parent', a
   assert.equal((await owner.post(`${T}/items`, { day_id: days[1].id, parent_id: main.id, title: 'Wrong day' })).status, 400);
   const nested = await owner.post(`${T}/items`, { parent_id: alt.body.item.id, title: 'Alt of alt' });
   assert.equal(nested.status, 400);
-  assert.match(nested.body.error.fields.parent_id, /cannot have alternatives/);
+  assert.match(nested.body.error.fields.parent_id, /không thể có phương án khác/);
   assert.equal((await owner.post(`${T}/items`, { parent_id: 'nope', title: 'x' })).status, 400);
   // move an alternative alone → 400; move the parent → alternatives follow
   assert.equal((await owner.post(`${T}/items/${alt.body.item.id}/move`, { day_id: days[2].id, version: 1 })).status, 400);
@@ -180,7 +180,7 @@ test('done toggle: no version, logged in the change log, editor only', async () 
   assert.equal(d.body.item.version, it.version, 'tick does not bump the version');
   assert.equal((await owner.post(`${T}/items/${it.id}/done`, {})).status, 400);
   const ch = await owner.get(`${T}/changes`);
-  assert.ok(ch.body.changes.some((c) => c.entity === 'item' && c.entity_id === it.id && /^Done/.test(c.label)));
+  assert.ok(ch.body.changes.some((c) => c.entity === 'item' && c.entity_id === it.id && /^Xong/.test(c.label)));
   const u = await owner.post(`${T}/items/${it.id}/done`, { done: false });
   assert.equal(u.body.item.done, false);
   assert.equal(u.body.item.done_by, null);

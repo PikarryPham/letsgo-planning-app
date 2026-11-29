@@ -3,6 +3,10 @@
 .ch-decided, .ch-version { padding: 12px 14px; display: grid; gap: 8px; }
 .ch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ch-decided .ch-list li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* Vietnamese chips are longer: let the row wrap and the title shrink instead of overflowing on phones */
+.ch-decided .ch-list li { flex-wrap: wrap; row-gap: 4px; }
+.ch-decided .ch-list li > a.grow { min-width: 0; flex-basis: 0; }
+.ch-decided .ch-list .chip { white-space: normal; }
 .ch-vhead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
 .ch-toggle { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
 .ch-toggle[aria-expanded='true'] .ic:last-child { transform: rotate(180deg); }

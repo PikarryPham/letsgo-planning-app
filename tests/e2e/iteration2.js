@@ -51,13 +51,13 @@ async function iteration2({ a, b, ctxA, BASE, tripId, api, apiB, check, people }
   await a.click('[data-journey]');
   const jm = await a.waitForSelector('dialog.bo-jmodal', { timeout: 5000 }).catch(() => null);
   const jText = jm ? await jm.textContent() : '';
-  check('Board: flight-journey modal lists legs and "Price, whole journey"', /Price, whole journey/.test(jText) && /SGN/.test(jText) && /KIX/.test(jText));
+  check('Board: flight-journey modal lists legs and "Price, whole journey"', /Giá cả hành trình/.test(jText) && /SGN/.test(jText) && /KIX/.test(jText));
   await a.keyboard.press('Escape');
   const booked = await a.$$eval('tr.bo-row', (rows) => rows.filter((r) => /SGN → HAN/.test(r.textContent)).map((r) => { const i = r.querySelector('input[data-done]'); return i ? i.checked : null; }));
   check('Board: a booked row counts as done (ticked) on load', booked.length > 0 && booked[0] === true, JSON.stringify(booked));
   await a.hover('tr.bo-row >> nth=0'); await sleep(700);
   const hover = await a.$('.bo-hover:not([hidden])');
-  check('Board: hover card shows "Click for details"', !!hover && /Click for details/.test(await hover.textContent()));
+  check('Board: hover card shows "Click for details"', !!hover && /Bấm để xem chi tiết/.test(await hover.textContent()));
   await a.mouse.move(5, 5);
   // whole-board feedback by B (comment only), seen by A
   await b.setViewportSize({ width: 1440, height: 900 });
@@ -82,7 +82,7 @@ async function iteration2({ a, b, ctxA, BASE, tripId, api, apiB, check, people }
   await a.waitForSelector('.tl-stay', { timeout: 8000 }).catch(() => {});
   const tl = await a.evaluate(() => ({ stays: document.querySelectorAll('.tl-stay').length, nights: [...document.querySelectorAll('.tl-night')].map((n) => n.title) }));
   check('Timeline: check-in card per chosen stay', tl.stays >= 2, JSON.stringify(tl));
-  check('Timeline: "Night k of n" markers', tl.nights.some((t) => /night 1 of 2/i.test(t)) && tl.nights.some((t) => /night 2 of 2/i.test(t)), tl.nights.join(' | '));
+  check('Timeline: "Night k of n" markers', tl.nights.some((t) => /đêm 1\/2/i.test(t)) && tl.nights.some((t) => /đêm 2\/2/i.test(t)), tl.nights.join(' | '));
 
   // ---------- Stays (AC-ST-10/11/12)
   await a.goto(url('stays'));
@@ -99,7 +99,7 @@ async function iteration2({ a, b, ctxA, BASE, tripId, api, apiB, check, people }
   for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight']) { if ((await shown()) === hB.id) break; await a.keyboard.press(key); await sleep(250); }
   await a.click(`[data-cmp-pick="${hB.id}"]`);
   await a.waitForSelector('[data-pick-form] textarea');
-  check('Stays pick: note prefilled "Pick this instead of …"', /Pick this instead of/.test(await a.inputValue('[data-pick-form] textarea')));
+  check('Stays pick: note prefilled "Pick this instead of …"', /Chọn phương án này thay cho/.test(await a.inputValue('[data-pick-form] textarea')));
   await a.click('[data-pick-form] button[type=submit]');
   await sleep(800);
   let st = (await api('GET', `${T}/stays`)).body.sections.find((s) => s.id === osaka.id);
@@ -118,7 +118,7 @@ async function iteration2({ a, b, ctxA, BASE, tripId, api, apiB, check, people }
   await a.click('.st-card:has-text("Machiya booked")');
   const bm = await a.waitForSelector('dialog', { timeout: 5000 }).catch(() => null);
   const bmText = bm ? await bm.textContent() : '';
-  check('Stays booked: "Booked and paid", no review or pick', /Booked and paid/.test(bmText) && !(await a.$('dialog [data-review], dialog [data-start-pick]')));
+  check('Stays booked: "Booked and paid", no review or pick', /Đã đặt và trả tiền/.test(bmText) && !(await a.$('dialog [data-review], dialog [data-start-pick]')));
   await a.keyboard.press('Escape');
   check('Stays booked: no Compare on the booked city', !(await a.$(`[data-compare="${kyoto.id}"]`)));
   // deep link
@@ -149,7 +149,7 @@ async function iteration2({ a, b, ctxA, BASE, tripId, api, apiB, check, people }
   await a.evaluate(() => window.dispatchEvent(new Event('online')));
   await until(a, () => !document.querySelector('[data-outbox]'));
   const toasts = await a.$$eval('.toast', (els) => els.map((e) => e.textContent.trim()));
-  check('Offline: a write rejected by the server shows "Not saved: …" once and is dropped', del.status === 200 && toasts.filter((t) => /^Not saved:/.test(t)).length === 1 && (await pill(a)) === '0', `${del.status} ${toasts.join(' | ')}`);
+  check('Offline: a write rejected by the server shows "Not saved: …" once and is dropped', del.status === 200 && toasts.filter((t) => /^Chưa lưu:/.test(t)).length === 1 && (await pill(a)) === '0', `${del.status} ${toasts.join(' | ')}`);
 
   // ---------- Phone (AC-FR-2, AC-ST-13)
   await a.setViewportSize({ width: 390, height: 844 });

@@ -12,7 +12,7 @@ const { recordChange } = require('../lib/changes');
 const { runFeedbackHooks } = require('../lib/feedback-hooks');
 
 const TARGETS = { item: 'items', stay_option: 'stay_options', checklist: 'checklist_items', purchase: 'purchases' };
-const TRIP_KEYS = { board: 'Whole board' };
+const TRIP_KEYS = { board: 'Cả bảng' };
 const LABEL = { items: 'title', stay_options: 'name', checklist_items: 'title', purchases: 'title' };
 
 module.exports = function register(router, { db }) {
@@ -27,23 +27,23 @@ module.exports = function register(router, { db }) {
 
   router.put('/api/trips/:tripId/feedback/:type/:targetId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
-    if (!ctx.person) throw err.conflict('Pick who you are in this trip first (trip settings → "You are").', { code_hint: 'no_person' });
+    if (!ctx.person) throw err.conflict('Hãy chọn bạn là ai trong chuyến đi này trước (Cài đặt chuyến đi → "Bạn là").', { code_hint: 'no_person' });
     let target;
     if (req.params.type === 'trip') {
-      if (!TRIP_KEYS[req.params.targetId]) throw err.notFound('Nothing to review here');
+      if (!TRIP_KEYS[req.params.targetId]) throw err.notFound('Không có gì để góp ý ở đây');
       target = { id: req.params.targetId, label: TRIP_KEYS[req.params.targetId] };
     } else {
       const table = TARGETS[req.params.type];
-      if (!table) throw err.badRequest('Unknown review target');
+      if (!table) throw err.badRequest('Không rõ đối tượng góp ý');
       // table/column names come from the fixed TARGETS/LABEL maps, never from input.
       target = db.get(`SELECT id, ${LABEL[table]} AS label FROM ${table} WHERE id = ? AND trip_id = ?`, req.params.targetId, ctx.trip.id); // lint-allow-sql
-      if (!target) throw err.notFound('Nothing to review here');
+      if (!target) throw err.notFound('Không có gì để góp ý ở đây');
     }
     const b = clean(await readJson(req), {
       status: { type: 'enum', values: ['confirmed', 'rejected'], nullable: true },
       note: { type: 'string', max: 4000, nullable: true },
     }, { partial: true });
-    if (req.params.type === 'trip' && b.status) throw err.badRequest('Whole-trip feedback is a comment only', { fields: { status: 'Comment only' } });
+    if (req.params.type === 'trip' && b.status) throw err.badRequest('Góp ý cho cả chuyến đi chỉ là nhận xét', { fields: { status: 'Chỉ nhận xét' } });
     const saved = db.tx(() => {
       const before = db.get('SELECT * FROM feedback WHERE target_type = ? AND target_id = ? AND person_id = ?', req.params.type, target.id, ctx.person.id) || null;
       const next = { status: b.status !== undefined ? b.status : before ? before.status : null, note: b.note !== undefined ? b.note : before ? before.note : null };
@@ -71,7 +71,7 @@ module.exports = function register(router, { db }) {
       if (!before) throw err.notFound();
       db.run('UPDATE feedback SET addressed_at = ?, addressed_by = ?, version = version + 1 WHERE id = ?', b.addressed ? new Date().toISOString() : null, b.addressed ? ctx.user.id : null, before.id);
       const after = db.get('SELECT * FROM feedback WHERE id = ?', before.id);
-      recordChange(ctx, { entity: 'feedback', entityId: before.id, action: 'update', label: 'Review addressed', before, after });
+      recordChange(ctx, { entity: 'feedback', entityId: before.id, action: 'update', label: 'Đã xử lý góp ý', before, after });
       return after;
     });
     sendJson(res, 200, { feedback: row });

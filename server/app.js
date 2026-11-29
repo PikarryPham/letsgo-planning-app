@@ -60,19 +60,19 @@ function createApp({ db, config }) {
         securityHeaders(res, { app: true });
         // CSRF defence in depth (cookies are SameSite=Lax too): unsafe methods need our custom header.
         if (!['GET', 'HEAD'].includes(req.method) && req.headers['x-requested-with'] !== 'travelplan') {
-          throw new HttpError(403, 'csrf', 'Missing X-Requested-With header');
+          throw new HttpError(403, 'csrf', 'Thiếu header X-Requested-With');
         }
         req.user = loadUser(db, config, req);
         const m = router.match(req.method, p);
-        if (!m) throw new HttpError(404, 'not_found', 'No such endpoint');
-        if (m.methodNotAllowed) throw new HttpError(405, 'method_not_allowed', 'Method not allowed');
+        if (!m) throw new HttpError(404, 'not_found', 'Không có endpoint này');
+        if (m.methodNotAllowed) throw new HttpError(405, 'method_not_allowed', 'Phương thức không được hỗ trợ');
         req.params = m.params;
         // Offline-queue replays (Idempotency-Key): answer a write already done from the stored response.
         if (idempotency.begin(db, req, res, p)) return;
         for (const h of m.handlers) await h(req, res);
         return;
       }
-      if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'method_not_allowed', 'Method not allowed');
+      if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'method_not_allowed', 'Phương thức không được hỗ trợ');
       if (p === '/' ) { res.writeHead(302, { Location: '/app/' }); res.end(); return; }
       if (p === '/healthz') { sendJson(res, 200, { ok: true }); return; }
       if (p === '/app' || p.startsWith('/app/')) {
@@ -80,7 +80,7 @@ function createApp({ db, config }) {
         const rel = p.replace(/^\/app\/?/, '');
         const file = safeJoin(WEB, rel);
         if (file && rel && fs.existsSync(file) && fs.statSync(file).isFile()) return serveFile(res, file, req.method);
-        if (/\.[a-z0-9]+$/i.test(rel)) throw new HttpError(404, 'not_found', 'Not found');
+        if (/\.[a-z0-9]+$/i.test(rel)) throw new HttpError(404, 'not_found', 'Không tìm thấy');
         return serveFile(res, path.join(WEB, 'index.html'), req.method, true); // SPA fallback
       }
       // Legacy deck
@@ -91,14 +91,14 @@ function createApp({ db, config }) {
         if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
         if (file && fs.existsSync(file)) return serveFile(res, file, req.method);
       }
-      throw new HttpError(404, 'not_found', 'Not found');
+      throw new HttpError(404, 'not_found', 'Không tìm thấy');
     } catch (e) {
       if (res.headersSent) { res.end(); return; }
       if (e instanceof HttpError) {
         sendJson(res, e.status, { error: { code: e.code, message: e.message, ...(e.extra || {}) } });
       } else {
         console.error('[error]', req.method, p, e);
-        sendJson(res, 500, { error: { code: 'internal', message: 'Something went wrong' } });
+        sendJson(res, 500, { error: { code: 'internal', message: 'Đã có lỗi xảy ra' } });
       }
     }
   };

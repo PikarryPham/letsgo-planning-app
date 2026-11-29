@@ -31,7 +31,7 @@ export function stillToPick(summary, optionId) {
 }
 
 /** Default note for a pick (the person can edit it before saving). */
-export const pickNote = (chosen) => (chosen ? `Pick this instead of ${chosen.name}` : 'Pick this instead');
+export const pickNote = (chosen) => (chosen ? `Chọn phương án này thay cho ${chosen.name}` : 'Chọn phương án này');
 
 /** Paid amount for the whole party: linked expenses (paid_total) when present, else the price of a booked stay. */
 export function paidTotal(o) {
@@ -44,7 +44,9 @@ export function paidTotal(o) {
 export function payLater(o) {
   const t = String((o && o.pay_note) || '');
   if (!t.trim()) return null;
+  // English and Vietnamese phrasings (the UI is Vietnamese; older data may be English)
   if (/at (the )?(hotel|property)|on arrival|pay later|at check-?in|no prepayment/i.test(t)) return 1;
+  if (/tại (khách sạn|chỗ ở|nơi ở)|khi (nhận phòng|đến|check-?in)|trả sau|thanh toán sau|không (cần )?trả trước/i.test(t)) return 1;
   return 0;
 }
 

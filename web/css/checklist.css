@@ -18,7 +18,7 @@
 .cl-group-h { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); font-weight: 650; margin: 0 0 8px 2px; }
 .cl-group-h .faint { font-weight: 500; letter-spacing: .04em; }
 .cl-list, .cl-plist, .pk-list { list-style: none; margin: 0; padding: 0; }
-.cl-row { display: grid; grid-template-columns: 44px minmax(64px, 110px) 34px 62px minmax(0, 1fr) 20px; align-items: center; gap: 10px; padding: 8px 12px; }
+.cl-row { display: grid; grid-template-columns: 44px minmax(64px, 110px) 34px 76px minmax(0, 1fr) 20px; align-items: center; gap: 10px; padding: 8px 12px; }
 .cl-row:hover { background: var(--panel-2); }
 .cl-row.is-done .cl-title { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
 .cl-date { display: grid; justify-items: center; width: 44px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); line-height: 1.1; }

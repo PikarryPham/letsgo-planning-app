@@ -48,7 +48,7 @@ test('every linked traveller picks the same alternative → it becomes chosen; n
   assert.equal(p1.status, 200, JSON.stringify(p1.body));
   assert.equal(p1.body.chosen, false);
   assert.equal(p1.body.feedback.status, 'confirmed');
-  assert.equal(p1.body.feedback.note, 'Pick this instead of Hotel A');
+  assert.equal(p1.body.feedback.note, 'Chọn phương án này thay cho Hotel A');
   assert.deepEqual(p1.body.picked_by, [pid('Owner')]);
   assert.deepEqual(p1.body.needed.sort(), [pid('Owner'), pid('Bao'), pid('Chi')].sort(), 'Dan has no account → not needed');
   let sec = await stays(a, T);
@@ -84,7 +84,7 @@ test('every linked traveller picks the same alternative → it becomes chosen; n
 
   // logged + revision bumped
   const log = srv.db.all("SELECT entity_id, label FROM changes WHERE entity = 'stay_option' AND action = 'update' ORDER BY id");
-  assert.ok(log.some((c) => c.entity_id === B.id && /picked by everyone/.test(c.label)));
+  assert.ok(log.some((c) => c.entity_id === B.id && /mọi người đã chọn/.test(c.label)));
   assert.ok(log.some((c) => c.entity_id === A.id));
   assert.ok((await a.get(`${T}`)).body.trip.revision > rev0);
 
@@ -178,7 +178,7 @@ test('booked city closes alternatives; chosen cannot be picked; validation', asy
   assert.equal((await a.patch(`${T}/stays/options/${A.id}`, { version: A.version, booked: true })).status, 200);
   const r = await a.post(`${T}/stays/options/${B.id}/pick`, {});
   assert.equal(r.status, 409);
-  assert.match(r.body.error.message, /booked/);
+  assert.match(r.body.error.message, /đã đặt chỗ/);
 });
 
 test('roles + isolation: viewer may pick but not choose; no person → 409; non-member and other-trip ids → 404', async () => {
