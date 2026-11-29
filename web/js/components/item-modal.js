@@ -10,14 +10,14 @@ import { html, render, md, safeUrl, raw } from '../core/html.js';
 import { api, isQueued } from '../core/api.js';
 import { state, canEdit, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt } from '../core/ui.js';
-import { money, dateLong, dateShort, dayName, plural } from '../core/format.js';
+import { money, dateLong, dateFull, dateShort, dayName, plural } from '../core/format.js';
 import { computePlan, stateChip, priceTier, tierThresholds } from '../shared/plan.js';
 import { flightOf } from '../shared/journeys.js';
 import { mountReview } from './review.js';
 
 // ---------------------------------------------------------------- kinds + icons
 export const KINDS = ['flight', 'transport', 'hotel', 'resto', 'sight', 'activity', 'tour', 'shopping', 'visa', 'rest', 'other'];
-export const KIND_LABEL = { flight: 'Flight', transport: 'Transport', hotel: 'Hotel', resto: 'Restaurant', sight: 'Sight', activity: 'Activity', shopping: 'Shopping', tour: 'Tour', visa: 'Visa', rest: 'Rest', other: 'Other' };
+export const KIND_LABEL = { flight: 'Chuyến bay', transport: 'Di chuyển', hotel: 'Khách sạn', resto: 'Ăn uống', sight: 'Tham quan', activity: 'Hoạt động', shopping: 'Mua sắm', tour: 'Tour', visa: 'Visa', rest: 'Nghỉ ngơi', other: 'Khác' };
 const KIND_PATH = {
   flight: 'M14.5 1.5L1.5 7l5 2 2 5.5zM6.5 9l8-7.5',
   transport: 'M4.5 2h7A1.5 1.5 0 0113 3.5V10a1.5 1.5 0 01-1.5 1.5h-7A1.5 1.5 0 013 10V3.5A1.5 1.5 0 014.5 2zM3 7.5h10M5.5 9.5h.01M10.5 9.5h.01M5.5 11.5L4 14M10.5 11.5L12 14',
@@ -38,11 +38,11 @@ const KIND_PATH = {
 export const svgIcon = (name, cls = '') => raw(`<i class="ic ${cls}" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="${KIND_PATH[name] || KIND_PATH.other}"/></svg></i>`);
 export const kindIcon = (kind) => svgIcon(KIND_PATH[kind] ? kind : 'other');
 export const typeTile = (kind, cls = '') => html`<span class="type-tile t-${kind} ${cls}" title="${KIND_LABEL[kind] || kind}">${kindIcon(kind)}</span>`;
-export const PARTS = [{ id: 0, label: 'Morning', icon: 'sunrise' }, { id: 1, label: 'Afternoon', icon: 'sun' }, { id: 2, label: 'Evening', icon: 'rest' }];
+export const PARTS = [{ id: 0, label: 'Sáng', icon: 'sunrise' }, { id: 1, label: 'Chiều', icon: 'sun' }, { id: 2, label: 'Tối', icon: 'rest' }];
 
 // Same mapping as server/domain/summary.js (breakdown "By type" columns).
 const KIND_COL = { flight: 'flight', transport: 'transport', hotel: 'hotel', resto: 'resto', sight: 'activity', activity: 'activity', tour: 'tour', shopping: 'other', visa: 'visa', rest: 'other', other: 'other' };
-export const BD_TYPE_LABEL = { flight: 'Flight', hotel: 'Hotel', transport: 'Transport', tour: 'Tour', activity: 'Activity', resto: 'Restaurant', other: 'Shopping & other', visa: 'Visa', prep: 'Preparation' };
+export const BD_TYPE_LABEL = { flight: 'Chuyến bay', hotel: 'Khách sạn', transport: 'Di chuyển', tour: 'Tour', activity: 'Hoạt động', resto: 'Ăn uống', other: 'Mua sắm & khác', visa: 'Visa', prep: 'Chuẩn bị' };
 
 // ---------------------------------------------------------------- local storage
 export function loadPref(key, fallback) {
@@ -66,7 +66,7 @@ export const homeOffset = () => -new Date().getTimezoneOffset();
 export function homeTime(time, tzOffset) {
   if (!time || tzOffset === null || tzOffset === undefined || tzOffset === homeOffset()) return '';
   const m = minutes(time) - tzOffset + homeOffset();
-  const shift = m < 0 ? ' −1d' : m >= 1440 ? ' +1d' : '';
+  const shift = m < 0 ? ' −1 ngày' : m >= 1440 ? ' +1 ngày' : '';
   return hhmm(m) + shift;
 }
 
@@ -202,7 +202,7 @@ export function bdKey(model, it, view) {
 export const bdLabel = (bd) => (bd.view === 'type' ? BD_TYPE_LABEL[bd.key] || bd.key : bd.key);
 
 // ---------------------------------------------------------------- filters (Show / To action / Price)
-export const SHOWS = [['all', 'All'], ['decide', 'To decide'], ['hold', 'On hold'], ['review', 'To review']];
+export const SHOWS = [['all', 'Tất cả'], ['decide', 'Cần quyết định'], ['hold', 'Tạm hoãn'], ['review', 'Cần góp ý']];
 export const TIERS = [1, 2, 3, 4];
 export const tierText = (t) => '$'.repeat(t);
 export const emptyFilters = () => ({ show: 'all', act: null, tiers: [] });
@@ -237,11 +237,11 @@ export function filterCounts(model, list, f) {
 export function filterBar(f, c) {
   const people = state.view.people.filter((p) => p.user_id);
   return html`
-    <div class="tb-group" role="group" aria-label="Show"><span class="toolbar-label">Show</span>
+    <div class="tb-group" role="group" aria-label="Hiển thị"><span class="toolbar-label">Hiển thị</span>
       <div class="seg">${SHOWS.map(([v, l]) => html`<button type="button" data-show="${v}" aria-pressed="${f.show === v}" ${!c.show[v] && f.show !== v ? 'disabled' : ''}>${l}<span class="n">${c.show[v]}</span></button>`)}</div></div>
-    ${people.length > 1 ? html`<div class="tb-group" role="group" aria-label="To action"><span class="toolbar-label">To action</span>
-      <div class="seg">${people.map((p) => html`<button type="button" class="pc-${p.color}" data-act="${p.id}" aria-pressed="${f.act === p.id}" ${!c.act[p.id] && f.act !== p.id ? 'disabled' : ''} title="${p.name} has not reviewed yet, someone else has"><span class="dot"></span> ${p.name}<span class="n">${c.act[p.id] || 0}</span></button>`)}</div></div>` : ''}
-    <div class="tb-group" role="group" aria-label="Price"><span class="toolbar-label">Price</span>
+    ${people.length > 1 ? html`<div class="tb-group" role="group" aria-label="Cần làm"><span class="toolbar-label">Cần làm</span>
+      <div class="seg">${people.map((p) => html`<button type="button" class="pc-${p.color}" data-act="${p.id}" aria-pressed="${f.act === p.id}" ${!c.act[p.id] && f.act !== p.id ? 'disabled' : ''} title="${p.name} chưa góp ý, người khác đã góp ý"><span class="dot"></span> ${p.name}<span class="n">${c.act[p.id] || 0}</span></button>`)}</div></div>` : ''}
+    <div class="tb-group" role="group" aria-label="Giá"><span class="toolbar-label">Giá</span>
       <div class="seg">${TIERS.map((t) => html`<button type="button" data-tier="${t}" aria-pressed="${f.tiers.includes(t)}" ${!c.tier[t] && !f.tiers.includes(t) ? 'disabled' : ''}>${tierText(t)}<span class="n">${c.tier[t]}</span></button>`)}</div></div>`;
 }
 
@@ -258,12 +258,12 @@ export function wireFilters(root, f, onChange) {
 export function filterSummary(f) {
   const parts = [];
   if (f.show !== 'all') parts.push(SHOWS.find(([v]) => v === f.show)[1]);
-  if (f.act) parts.push(`To action: ${personName(f.act)}`);
+  if (f.act) parts.push(`Cần làm: ${personName(f.act)}`);
   if (f.tiers.length) parts.push(f.tiers.map(tierText).join(' '));
   return parts.join(' · ');
 }
 
-/** "Your reviews: N confirmed · N rejected · N notes" for the viewer, over items that still exist. */
+/** "Góp ý của bạn: N đồng ý · N không đồng ý · N ghi chú" for the viewer, over items that still exist. */
 export function reviewTally(model) {
   const me = state.view.me;
   const t = { confirmed: 0, rejected: 0, notes: 0 };
@@ -276,7 +276,7 @@ export function reviewTally(model) {
   }
   return t;
 }
-export const tallyHtml = (t) => (t ? html`<span class="legend-item"><span class="dot pc-${personColor(state.view.me.person_id)}"></span>Your reviews: ${t.confirmed} confirmed · ${t.rejected} rejected · ${plural(t.notes, 'note')}</span>` : '');
+export const tallyHtml = (t) => (t ? html`<span class="legend-item"><span class="dot pc-${personColor(state.view.me.person_id)}"></span>Góp ý của bạn: ${t.confirmed} đồng ý · ${t.rejected} không đồng ý · ${plural(t.notes, 'ghi chú')}</span>` : '');
 
 // ---------------------------------------------------------------- everyone's review (Board hover card + modal, AC-BO-12)
 let versionsCache = { trip: null, list: null, p: null };
@@ -292,14 +292,13 @@ export function loadVersions() {
 /** Version that shipped an addressed review = first version published at/after addressed_at (same rule as review.js). */
 export function addressedIn(at, versions = versionsCache.list || []) {
   const v = versions.filter((x) => x.created_at >= at).sort((a, b) => (a.created_at < b.created_at ? -1 : 1))[0];
-  return v ? v.label : 'the next version';
+  return v ? v.label : 'phiên bản kế tiếp';
 }
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "10 November at 16:49" in the viewer's time zone. */
+/** "10 tháng 11 lúc 16:49" in the viewer's time zone. */
 export function reviewWhen(iso) {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return '';
-  return `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} at ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${d.getDate()} tháng ${d.getMonth() + 1} lúc ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 /** One line per reviewer (people with an account): status, note, when, addressed. */
 export function reviewLines(model, it) {
@@ -314,9 +313,9 @@ export function reviewLinesHtml(lines, { notes = true } = {}) {
   if (!lines.length) return '';
   return html`<ul class="rv-lines">${lines.map((l) => html`<li class="pc-${personColor(l.person)}">
     <span class="person">${personName(l.person)}</span>
-    ${l.status === 'confirmed' ? html`<span class="chip chip-ok chip-xs">Confirmed</span>` : l.status === 'rejected' ? html`<span class="chip chip-bad chip-xs">Rejected</span>` : l.has ? html`<span class="chip chip-xs">Note only</span>` : html`<span class="faint">No review yet</span>`}
+    ${l.status === 'confirmed' ? html`<span class="chip chip-ok chip-xs">Đã đồng ý</span>` : l.status === 'rejected' ? html`<span class="chip chip-bad chip-xs">Không đồng ý</span>` : l.has ? html`<span class="chip chip-xs">Chỉ ghi chú</span>` : html`<span class="faint">Chưa góp ý</span>`}
     ${l.when ? html`<span class="faint">${reviewWhen(l.when)}</span>` : ''}
-    ${l.addressed ? html`<span class="chip chip-accent chip-xs">Addressed in ${addressedIn(l.addressed)}</span>` : ''}
+    ${l.addressed ? html`<span class="chip chip-accent chip-xs">Đã xử lý trong ${addressedIn(l.addressed)}</span>` : ''}
     ${notes && l.note ? html`<span class="rv-line-note">“${l.note.length > 220 ? `${l.note.slice(0, 220)}…` : l.note}”</span>` : ''}
   </li>`)}</ul>`;
 }
@@ -328,15 +327,15 @@ export const itemTitle = (it) => it.short_title || it.title;
 export function reviewMarks(model, it) {
   const rows = model.feedback.filter((r) => r.target_type === 'item' && r.target_id === it.id && (r.status || r.note));
   if (!rows.length) return '';
-  return html`<span class="rv-marks">${rows.map((r) => html`<span class="rv pc-${personColor(r.person_id)} ${r.status ? `rv-${r.status}` : 'rv-note'}" title="${personName(r.person_id)}: ${r.status || 'note'}${r.note ? ` — ${r.note.slice(0, 120)}` : ''}">${r.status === 'confirmed' ? '✓' : r.status === 'rejected' ? '✕' : '✎'}</span>`)}</span>`;
+  return html`<span class="rv-marks">${rows.map((r) => html`<span class="rv pc-${personColor(r.person_id)} ${r.status ? `rv-${r.status}` : 'rv-note'}" title="${personName(r.person_id)}: ${r.status === 'confirmed' ? 'đồng ý' : r.status === 'rejected' ? 'không đồng ý' : 'ghi chú'}${r.note ? ` — ${r.note.slice(0, 120)}` : ''}">${r.status === 'confirmed' ? '✓' : r.status === 'rejected' ? '✕' : '✎'}</span>`)}</span>`;
 }
 
 export function chipsFor(model, it, { withState = true } = {}) {
   const st = model.plan.get(it.id);
   const chip = withState ? stateChip(st, personName) : null;
   const out = [];
-  if (st.toDecide && !(chip && chip.text === 'To decide')) out.push(html`<span class="chip chip-warn">${svgIcon('hourglass')}To decide</span>`);
-  if (st.booked && !(chip && chip.text === 'Booked')) out.push(html`<span class="chip chip-ok">${icon('check')}Booked</span>`);
+  if (st.toDecide && !(chip && chip.text === 'Cần quyết định')) out.push(html`<span class="chip chip-warn">${svgIcon('hourglass')}Cần quyết định</span>`);
+  if (st.booked && !(chip && chip.text === 'Đã đặt')) out.push(html`<span class="chip chip-ok">${icon('check')}Đã đặt</span>`);
   if (chip) {
     const waiting = st.state === 'in' && !st.agreed && !st.toDecide && !st.booked && st.waiting.length === 1 ? st.waiting[0] : null;
     out.push(html`<span class="chip chip-${chip.tone} ${waiting ? `pc-${personColor(waiting)} chip-person` : ''}">${chip.text}</span>`);
@@ -346,30 +345,30 @@ export function chipsFor(model, it, { withState = true } = {}) {
 
 /**
  * Price block: base per person (bold, VND rounded up to 5,000 as a planned figure, AC-FR-24), local amount small,
- * "estimate" tag, "?" when unpriced, "Free" for 0, "incl." for a later flight leg priced on its first leg (`included`).
+ * "ước tính" tag, "?" when unpriced, "Miễn phí" for 0, "đã gồm" for a later flight leg priced on its first leg (`included`).
  * Paid amounts stay exact.
  */
 export function priceHtml(model, it, { saving = true, included = false } = {}) {
   const base = model.base;
   const local = it.est_amount !== null && it.est_amount !== undefined && it.est_currency && it.est_currency !== base ? money(it.est_amount, it.est_currency) : '';
   const st = model.plan.get(it.id);
-  const est = it.est_placeholder ? html`<span class="est-tag" title="Budget estimate, not a real price">estimate</span>` : '';
+  const est = it.est_placeholder ? html`<span class="est-tag" title="Ước tính ngân sách, chưa phải giá thật">ước tính</span>` : '';
   let main;
-  if (included && !it.price_pp && !it.paid_amount) main = html`<span class="pr-incl" title="Included in the price of the first leg of this ticket">incl.</span>`;
-  else if (it.price_pp === 0) main = html`<span class="pr-free">Free</span>`;
-  else if (it.price_pp === null || it.price_pp === undefined) main = it.paid_amount ? html`<b>${money(it.paid_amount, base)}</b>` : html`<span class="pr-none" title="Not priced yet">?</span>`;
+  if (included && !it.price_pp && !it.paid_amount) main = html`<span class="pr-incl" title="Đã gồm trong giá chặng đầu của vé này">đã gồm</span>`;
+  else if (it.price_pp === 0) main = html`<span class="pr-free">Miễn phí</span>`;
+  else if (it.price_pp === null || it.price_pp === undefined) main = it.paid_amount ? html`<b>${money(it.paid_amount, base)}</b>` : html`<span class="pr-none" title="Chưa có giá">?</span>`;
   else main = html`<b class="${it.est_placeholder ? 'pr-est' : ''}">${money(it.price_pp, base, { glance: true })}</b>`;
   const paid = it.paid_amount !== null && it.paid_amount !== undefined && it.price_pp !== null && it.price_pp !== undefined
-    ? html`<span class="pr-paid">${it.paid_amount >= it.price_pp ? 'paid' : `paid ${money(it.paid_amount, base)}`}</span>` : '';
+    ? html`<span class="pr-paid">${it.paid_amount >= it.price_pp ? 'đã trả' : `đã trả ${money(it.paid_amount, base)}`}</span>` : '';
   const sv = saving && it.parent_id && st && st.saving !== null && st.saving !== 0
-    ? html`<span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `saves ${money(st.saving, base, { glance: true })}` : `+${money(-st.saving, base, { glance: true })}`}</span>` : '';
+    ? html`<span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `tiết kiệm ${money(st.saving, base, { glance: true })}` : `+${money(-st.saving, base, { glance: true })}`}</span>` : '';
   return html`<span class="price">${local ? html`<span class="pr-local">${local}</span>` : ''}${main}${est}${paid}${sv}</span>`;
 }
 
 export function timeHtml(it, day, { home = true } = {}) {
   if (!it.time_start) return '';
   const ht = home ? homeTime(it.time_start, day && day.tz_offset) : '';
-  return html`<span class="tm ${it.time_fixed ? 'tm-fixed' : ''}" title="${it.time_fixed ? 'Fixed time' : 'Local time'}">${it.time_fixed ? icon('clock') : ''}${it.time_start}</span>${ht ? html`<span class="tm-home" title="Your time">${ht}</span>` : ''}`;
+  return html`<span class="tm ${it.time_fixed ? 'tm-fixed' : ''}" title="${it.time_fixed ? 'Giờ cố định' : 'Giờ địa phương'}">${it.time_fixed ? icon('clock') : ''}${it.time_start}</span>${ht ? html`<span class="tm-home" title="Giờ của bạn">${ht}</span>` : ''}`;
 }
 
 // ---------------------------------------------------------------- deep link
@@ -457,8 +456,8 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
     const pos = seq.indexOf(it.id);
     setHash(it.id);
     dlg.setAttribute('aria-label', `${KIND_LABEL[it.kind]}: ${itemTitle(it)}`);
-    dlg.querySelector('.modal-title').textContent = `Day ${day.index + 1} of ${model.days.length} · ${dayName(day.date)} ${dateShort(day.date)}${day.city ? ` · ${day.city}` : ''}`;
-    live.textContent = `Card ${pos + 1} of ${seq.length}: ${itemTitle(it)}, ${dateLong(day.date)}`;
+    dlg.querySelector('.modal-title').textContent = `Ngày ${day.index + 1}/${model.days.length} · ${dayName(day.date)} ${dateShort(day.date)}${day.city ? ` · ${day.city}` : ''}`;
+    live.textContent = `Thẻ ${pos + 1}/${seq.length}: ${itemTitle(it)}, ${dateLong(day.date)}`;
     const img = safeUrl(it.image_url);
     const parent = it.parent_id ? model.byId.get(it.parent_id) : null;
     const alts = model.altsOf.get(it.id) || [];
@@ -471,43 +470,43 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
       <div class="im-hero t-${it.kind} ${img ? 'has-photo' : ''}">
         <div class="im-face">${kindIcon(it.kind)}</div>
         ${img ? html`<img class="im-photo" src="${img}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
-        ${img && it.image_credit ? html`<span class="im-credit">Photo: ${it.image_credit}</span>` : ''}
-        <div class="im-hero-tools"><button type="button" class="btn btn-sm im-share" data-share>${icon('share')}<span>Share</span></button></div>
+        ${img && it.image_credit ? html`<span class="im-credit">Ảnh: ${it.image_credit}</span>` : ''}
+        <div class="im-hero-tools"><button type="button" class="btn btn-sm im-share" data-share>${icon('share')}<span>Chia sẻ</span></button></div>
       </div>
       <div class="im-share-box" hidden></div>
-      <div class="im-eyebrow">${typeTile(it.kind, 'sm')}<span class="eyebrow">${KIND_LABEL[it.kind]}${parent ? ' · Alternative' : ''}</span><span class="im-chips" data-chips>${chipsFor(model, it)}</span></div>
+      <div class="im-eyebrow">${typeTile(it.kind, 'sm')}<span class="eyebrow">${KIND_LABEL[it.kind]}${parent ? ' · Phương án khác' : ''}</span><span class="im-chips" data-chips>${chipsFor(model, it)}</span></div>
       <h3 class="im-title">${md(it.title)}</h3>
       ${it.sub ? html`<p class="muted im-sub">${md(it.sub)}</p>` : ''}
       <dl class="facts im-facts">${facts(model, it, day, st)}</dl>
-      ${parent ? html`<div class="im-rel"><span class="eyebrow">Alternative of</span> <button type="button" class="btn-link" data-goto="${parent.id}">${itemTitle(parent)}</button>
-        ${st.saving !== null && st.saving !== 0 ? html` · <span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `saves ${money(st.saving, model.base, { glance: true })}` : `costs ${money(-st.saving, model.base, { glance: true })} more`}</span>` : ''}
-        ${it.tradeoff ? html`<p class="small"><b>Trade-off:</b> ${md(it.tradeoff)}</p>` : ''}</div>` : ''}
-      ${alts.length ? html`<div class="im-rel"><span class="eyebrow">${plural(alts.length, 'alternative')}</span><ul class="im-alts">${alts.map((a) => {
+      ${parent ? html`<div class="im-rel"><span class="eyebrow">Phương án khác của</span> <button type="button" class="btn-link" data-goto="${parent.id}">${itemTitle(parent)}</button>
+        ${st.saving !== null && st.saving !== 0 ? html` · <span class="pr-saving ${st.saving > 0 ? 'good' : ''}">${st.saving > 0 ? `tiết kiệm ${money(st.saving, model.base, { glance: true })}` : `đắt hơn ${money(-st.saving, model.base, { glance: true })}`}</span>` : ''}
+        ${it.tradeoff ? html`<p class="small"><b>Đánh đổi:</b> ${md(it.tradeoff)}</p>` : ''}</div>` : ''}
+      ${alts.length ? html`<div class="im-rel"><span class="eyebrow">${plural(alts.length, 'phương án khác')}</span><ul class="im-alts">${alts.map((a) => {
         const ast = model.plan.get(a.id);
         return html`<li><button type="button" class="btn-link" data-goto="${a.id}">${itemTitle(a)}</button>
-          ${ast.saving !== null && ast.saving !== 0 ? html` <span class="pr-saving ${ast.saving > 0 ? 'good' : ''}">${ast.saving > 0 ? `saves ${money(ast.saving, model.base, { glance: true })}` : `+${money(-ast.saving, model.base, { glance: true })}`}</span>` : ''}
+          ${ast.saving !== null && ast.saving !== 0 ? html` <span class="pr-saving ${ast.saving > 0 ? 'good' : ''}">${ast.saving > 0 ? `tiết kiệm ${money(ast.saving, model.base, { glance: true })}` : `+${money(-ast.saving, model.base, { glance: true })}`}</span>` : ''}
           ${chipsFor(model, a)}${a.tradeoff ? html`<span class="small muted"> — ${a.tradeoff}</span>` : ''}</li>`;
       })}</ul></div>` : ''}
       ${bullets.length > 1 ? html`<ul class="im-detail">${bullets.map((b) => html`<li>${md(b)}</li>`)}</ul>` : bullets.length ? html`<p class="im-detail">${md(bullets[0])}</p>` : ''}
-      ${noteLines.length ? html`<div class="im-note"><span class="eyebrow">Planner's note</span>${noteLines.length > 1 ? html`<ul>${noteLines.map((l) => html`<li>${md(l)}</li>`)}</ul>` : html`<p>${md(noteLines[0])}</p>`}</div>` : ''}
-      ${model.reviewers.length > 1 ? html`<div class="im-everyone"><span class="eyebrow">Where everyone stands</span>${reviewLinesHtml(reviewLines(model, it), { notes: st.booked })}</div>` : ''}
-      ${st.booked ? html`<div class="im-booked">${icon('check')}<div><b>Booked${it.paid_amount ? ' and paid' : ''}</b>
-          <p class="small">${it.paid_amount ? html`Paid ${money(it.paid_amount, model.base)} per person. ` : ''}${it.done ? (it.done_set ? 'Ticked done. ' : 'Counts as done until someone unticks it. ') : 'Unticked on the Board. '}Booked items are settled: no review needed.</p></div></div>`
-        : html`${notesOnly ? html`<p class="notice small">${icon('info')}<span>${KIND_LABEL[it.kind]} items are fixed: reviews here are notes for the planner and do not change the plan.</span></p>` : ''}
+      ${noteLines.length ? html`<div class="im-note"><span class="eyebrow">Ghi chú của người lên kế hoạch</span>${noteLines.length > 1 ? html`<ul>${noteLines.map((l) => html`<li>${md(l)}</li>`)}</ul>` : html`<p>${md(noteLines[0])}</p>`}</div>` : ''}
+      ${model.reviewers.length > 1 ? html`<div class="im-everyone"><span class="eyebrow">Ý kiến của mọi người</span>${reviewLinesHtml(reviewLines(model, it), { notes: st.booked })}</div>` : ''}
+      ${st.booked ? html`<div class="im-booked">${icon('check')}<div><b>Đã đặt${it.paid_amount ? ' và trả tiền' : ''}</b>
+          <p class="small">${it.paid_amount ? html`Đã trả ${money(it.paid_amount, model.base)} mỗi người. ` : ''}${it.done ? (it.done_set ? 'Đã đánh dấu xong. ' : 'Được tính là xong cho đến khi có người bỏ đánh dấu. ') : 'Đã bỏ đánh dấu trên Bảng tổng. '}Mục đã đặt là đã chốt: không cần góp ý.</p></div></div>`
+        : html`${notesOnly ? html`<p class="notice small">${icon('info')}<span>${KIND_LABEL[it.kind]} là mục cố định: góp ý ở đây là ghi chú cho người lên kế hoạch, không làm thay đổi kế hoạch.</span></p>` : ''}
           <div class="im-review ${notesOnly ? 'notes-only' : ''}" data-review></div>`}
       ${editor ? html`<div class="im-actions">
-          <button type="button" class="btn btn-sm" data-edit>${icon('edit')}Edit</button>
-          ${!parent ? html`<button type="button" class="btn btn-sm" data-alt>${icon('plus')}Add alternative</button>` : ''}
-          <label class="check small im-done"><input type="checkbox" data-done ${it.done ? 'checked' : ''}> ${st.booked ? 'Booked or done' : 'Done'}</label>
-          ${!parent && !it.time_start ? html`<button type="button" class="btn btn-sm btn-ghost" data-move="-1" title="Earlier in the day">↑ Earlier</button><button type="button" class="btn btn-sm btn-ghost" data-move="1" title="Later in the day">↓ Later</button>` : ''}
+          <button type="button" class="btn btn-sm" data-edit>${icon('edit')}Sửa</button>
+          ${!parent ? html`<button type="button" class="btn btn-sm" data-alt>${icon('plus')}Thêm phương án khác</button>` : ''}
+          <label class="check small im-done"><input type="checkbox" data-done ${it.done ? 'checked' : ''}> ${st.booked ? 'Đã đặt hoặc xong' : 'Xong'}</label>
+          ${!parent && !it.time_start ? html`<button type="button" class="btn btn-sm btn-ghost" data-move="-1" title="Sớm hơn trong ngày">↑ Sớm hơn</button><button type="button" class="btn btn-sm btn-ghost" data-move="1" title="Muộn hơn trong ngày">↓ Muộn hơn</button>` : ''}
           <span class="grow"></span>
-          <button type="button" class="btn btn-sm btn-danger-ghost" data-delete>${icon('trash')}Delete</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" data-delete>${icon('trash')}Xóa</button>
         </div>` : ''}
-      <nav class="im-nav" aria-label="Move between items">
-        <button type="button" class="icon-btn im-arrow" data-step="-1" ${pos <= 0 ? 'disabled' : ''} aria-label="Previous item">${icon('back')}</button>
-        <span class="small faint">${pos + 1} of ${seq.length}</span>
-        <button type="button" class="icon-btn im-arrow im-next" data-step="1" ${pos >= seq.length - 1 ? 'disabled' : ''} aria-label="Next item">${icon('back')}</button>
-        <span class="tiny faint im-hint">← → move · Home/End day · PgUp/PgDn days · N comment · Esc close</span>
+      <nav class="im-nav" aria-label="Chuyển giữa các mục">
+        <button type="button" class="icon-btn im-arrow" data-step="-1" ${pos <= 0 ? 'disabled' : ''} aria-label="Mục trước">${icon('back')}</button>
+        <span class="small faint">${pos + 1}/${seq.length}</span>
+        <button type="button" class="icon-btn im-arrow im-next" data-step="1" ${pos >= seq.length - 1 ? 'disabled' : ''} aria-label="Mục sau">${icon('back')}</button>
+        <span class="tiny faint im-hint">← → chuyển mục · Home/End đầu/cuối ngày · PgUp/PgDn đổi ngày · N góp ý · Esc đóng</span>
       </nav>`);
 
     const photo = host.querySelector('.im-photo');
@@ -535,11 +534,11 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
     host.querySelector('[data-done]').addEventListener('change', async (e) => {
       const box = e.currentTarget;
       const want = box.checked;
-      const r = await attempt(() => api.post(tripPath(`/items/${it.id}/done`), { done: want }, { queue: { label: `${want ? 'Done' : 'Not done'}: ${itemTitle(it)}`, meta: { kind: 'item-done', itemId: it.id, done: want } } }));
+      const r = await attempt(() => api.post(tripPath(`/items/${it.id}/done`), { done: want }, { queue: { label: `${want ? 'Xong' : 'Chưa xong'}: ${itemTitle(it)}`, meta: { kind: 'item-done', itemId: it.id, done: want } } }));
       if (!r) { box.checked = !want; return; }
       if (isQueued(r)) {
         Object.assign(it, { done: want, done_set: true, pending: true });
-        toast('Saved in this browser only: it is sent when the connection is back.');
+        toast('Đã lưu trên trình duyệt này: sẽ gửi khi có mạng trở lại.');
         draw();
         return;
       }
@@ -561,10 +560,10 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
     }));
     host.querySelector('[data-delete]').addEventListener('click', async () => {
       const n = alts.length;
-      if (!await confirmDialog(`Delete "${itemTitle(it)}"${n ? ` and its ${plural(n, 'alternative')}` : ''}? Reviews on it are kept in the change log only.`, { okLabel: 'Delete', danger: true })) return;
+      if (!await confirmDialog(`Xóa "${itemTitle(it)}"${n ? ` và ${plural(n, 'phương án khác')} của mục này` : ''}? Góp ý về mục này chỉ còn lưu trong nhật ký thay đổi.`, { okLabel: 'Xóa', danger: true })) return;
       const seqNow = order(); const i = seqNow.indexOf(it.id);
       const next = seqNow.slice(i + 1).find((id) => id !== it.id && model.byId.get(id)?.parent_id !== it.id) || seqNow.slice(0, i).reverse().find((id) => model.byId.get(id)?.parent_id !== it.id);
-      const ok = await attempt(() => api.del(tripPath(`/items/${it.id}`), { version: it.version }), 'Deleted');
+      const ok = await attempt(() => api.del(tripPath(`/items/${it.id}`), { version: it.version }), 'Đã xóa');
       if (!ok) { await refreshData(); draw(); return; }
       await refreshData();
       if (next && model.byId.has(next)) { current = next; draw(); } else m.close();
@@ -579,41 +578,41 @@ function facts(model, it, day, st) {
   const base = model.base;
   const out = [];
   const add = (label, value) => { if (value !== '' && value !== null && value !== undefined && value !== false) out.push(html`<div><dt>${label}</dt><dd>${value}</dd></div>`); };
-  add('Date', `${dayName(day.date)} ${dateLong(day.date)}`);
+  add('Ngày', dateFull(day.date));
   if (it.time_start) {
     const ht = homeTime(it.time_start, day.tz_offset);
-    add('Time', html`${it.time_start}${ht ? html` local (${utcLabel(day.tz_offset)})<br><span class="muted">${ht} your time</span>` : ''}${it.time_fixed ? html` <span class="chip chip-strict">${icon('clock')}Fixed time</span>` : ''}`);
+    add('Giờ', html`${it.time_start}${ht ? html` giờ địa phương (${utcLabel(day.tz_offset)})<br><span class="muted">${ht} giờ của bạn</span>` : ''}${it.time_fixed ? html` <span class="chip chip-strict">${icon('clock')}Giờ cố định</span>` : ''}`);
   }
-  if (it.is_action) add('Action', html`<span class="chip chip-strict">${svgIcon('bolt')}Needs an action</span>`);
-  add('Duration', it.duration);
-  add('City', it.city || day.city ? html`${day.flag ? `${day.flag} ` : ''}${it.city || day.city}` : '');
-  add('Where', it.location);
+  if (it.is_action) add('Cần làm', html`<span class="chip chip-strict">${svgIcon('bolt')}Cần thực hiện</span>`);
+  add('Thời lượng', it.duration);
+  add('Thành phố', it.city || day.city ? html`${day.flag ? `${day.flag} ` : ''}${it.city || day.city}` : '');
+  add('Địa điểm', it.location);
   const local = it.est_amount !== null && it.est_amount !== undefined && it.est_currency ? money(it.est_amount, it.est_currency) : '';
-  const est = it.est_placeholder ? html` <span class="est-tag">estimate</span>` : '';
+  const est = it.est_placeholder ? html` <span class="est-tag">ước tính</span>` : '';
   if (it.paid_amount !== null && it.paid_amount !== undefined) {
-    add('Planned', it.price_pp !== null && it.price_pp !== undefined ? html`${money(it.price_pp, base, { glance: true })}${local && it.est_currency !== base ? html` <span class="muted">(${local})</span>` : ''}${est}` : '—');
-    add('Paid', money(it.paid_amount, base));
+    add('Dự kiến', it.price_pp !== null && it.price_pp !== undefined ? html`${money(it.price_pp, base, { glance: true })}${local && it.est_currency !== base ? html` <span class="muted">(${local})</span>` : ''}${est}` : '—');
+    add('Đã trả', money(it.paid_amount, base));
   } else {
-    add('Price per person', it.price_pp === 0 ? 'Free' : it.price_pp === null || it.price_pp === undefined ? (local ? html`${local}${est} <span class="muted">· not converted</span>` : 'Not priced yet')
+    add('Giá mỗi người', it.price_pp === 0 ? 'Miễn phí' : it.price_pp === null || it.price_pp === undefined ? (local ? html`${local}${est} <span class="muted">· chưa quy đổi</span>` : 'Chưa có giá')
       : html`${money(it.price_pp, base, { glance: true })}${local && it.est_currency !== base ? html` <span class="muted">(${local})</span>` : ''}${est}`);
   }
   const rawX = it.extra && typeof it.extra === 'object' ? it.extra : {};
   const x = { ...rawX, ...(rawX.flight && typeof rawX.flight === 'object' ? rawX.flight : {}) };
   delete x.flight;
   const route = it.kind === 'flight' ? flightOf(it) : x;
-  if (route.dep || route.arr) add('Route', `${route.dep || '?'} → ${route.arr || '?'}`);
-  const XL = { airline: 'Airline', code: 'Flight number', aircraft: 'Aircraft', bags: 'Bags', ticket: 'Ticket', seat: 'Seat', terminal: 'Terminal', checkin: 'Check-in', checkout: 'Check-out', room: 'Room', breakfast: 'Breakfast', cancel: 'Cancellation' };
-  for (const [k, label] of Object.entries(XL)) if (x[k] !== undefined && x[k] !== null && x[k] !== '') add(label, typeof x[k] === 'boolean' ? (x[k] ? 'Included' : 'Not included') : String(x[k]));
+  if (route.dep || route.arr) add('Lộ trình', `${route.dep || '?'} → ${route.arr || '?'}`);
+  const XL = { airline: 'Hãng bay', code: 'Số hiệu chuyến bay', aircraft: 'Máy bay', bags: 'Hành lý', ticket: 'Vé', seat: 'Ghế', terminal: 'Nhà ga', checkin: 'Check-in', checkout: 'Check-out', room: 'Phòng', breakfast: 'Bữa sáng', cancel: 'Chính sách hủy' };
+  for (const [k, label] of Object.entries(XL)) if (x[k] !== undefined && x[k] !== null && x[k] !== '') add(label, typeof x[k] === 'boolean' ? (x[k] ? 'Đã gồm' : 'Không gồm') : String(x[k]));
   for (const [k, v] of Object.entries(x)) if (!XL[k] && !['dep', 'arr'].includes(k) && (typeof v === 'string' || typeof v === 'number')) add(k.replace(/_/g, ' '), String(v));
   const map = safeUrl(it.map_url);
-  if (map) add('Map', html`<a href="${map}" target="_blank" rel="noopener noreferrer">${icon('pin')} Open map</a>`);
+  if (map) add('Bản đồ', html`<a href="${map}" target="_blank" rel="noopener noreferrer">${icon('pin')} Mở bản đồ</a>`);
   const link = safeUrl(it.link);
-  if (link) add('Link', html`<a href="${link}" target="_blank" rel="noopener noreferrer">${icon('external')} ${linkHost(link)}</a>`);
-  if (it.done) add('Done', it.done_set ? 'Ticked on the Board' : 'Booked, so it counts as done');
-  if (st.agreed) add('Agreed', 'Everyone confirmed');
+  if (link) add('Liên kết', html`<a href="${link}" target="_blank" rel="noopener noreferrer">${icon('external')} ${linkHost(link)}</a>`);
+  if (it.done) add('Xong', it.done_set ? 'Đã đánh dấu trên Bảng tổng' : 'Đã đặt nên được tính là xong');
+  if (st.agreed) add('Đồng thuận', 'Mọi người đã đồng ý');
   return out;
 }
-const linkHost = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return 'Open link'; } };
+const linkHost = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return 'Mở liên kết'; } };
 
 async function share(btn, it) {
   const url = `${location.origin}${location.pathname}${location.search}#card=${encodeURIComponent(it.id)}`;
@@ -623,12 +622,12 @@ async function share(btn, it) {
   }
   try {
     await navigator.clipboard.writeText(url);
-    label.textContent = 'Link copied';
-    setTimeout(() => { label.textContent = 'Share'; }, 1800);
+    label.textContent = 'Đã sao chép liên kết';
+    setTimeout(() => { label.textContent = 'Chia sẻ'; }, 1800);
   } catch {
     const box = btn.closest('.im').querySelector('.im-share-box');
     box.hidden = false;
-    render(box, html`<label class="field"><span class="field-label">Copy this link</span><input readonly value="${url}"></label>`);
+    render(box, html`<label class="field"><span class="field-label">Sao chép liên kết này</span><input readonly value="${url}"></label>`);
     const input = box.querySelector('input');
     input.focus();
     input.select();
@@ -643,7 +642,7 @@ export function openFromHash(opts) {
 }
 
 // ---------------------------------------------------------------- editor
-const X_FIELDS = [['code', 'Flight number'], ['airline', 'Airline'], ['dep', 'From (airport)'], ['arr', 'To (airport)'], ['aircraft', 'Aircraft'], ['bags', 'Bags'], ['ticket', 'Ticket'], ['seat', 'Seat']];
+const X_FIELDS = [['code', 'Số hiệu chuyến bay'], ['airline', 'Hãng bay'], ['dep', 'Từ (sân bay)'], ['arr', 'Đến (sân bay)'], ['aircraft', 'Máy bay'], ['bags', 'Hành lý'], ['ticket', 'Vé'], ['seat', 'Ghế']];
 
 export function openItemEditor({ item = null, dayId = null, parent = null, days, onSaved }) {
   const base = state.view.trip.base_currency;
@@ -656,65 +655,65 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
   const x = { ...x0, ...xf };
   const val = (k) => (v[k] === null || v[k] === undefined ? '' : v[k]);
   const check = (name, label, hint = '') => html`<label class="check small" title="${hint}"><input type="checkbox" name="${name}" ${v[name] ? 'checked' : ''}> ${label}</label>`;
-  const title = item ? `Edit ${isAlt ? 'alternative' : 'item'}` : parent ? `Alternative to “${itemTitle(parent)}”` : 'New item';
+  const title = item ? `Sửa ${isAlt ? 'phương án khác' : 'mục'}` : parent ? `Phương án khác cho “${itemTitle(parent)}”` : 'Mục mới';
 
   openModal({
     title,
     wide: true,
     body: html`<form class="form item-form" novalidate>
       <div class="grid2">
-        ${field('Type', html`<select name="kind">${KINDS.map((k) => html`<option value="${k}" ${v.kind === k ? 'selected' : ''}>${KIND_LABEL[k]}</option>`)}</select>`)}
-        ${field('Day', html`<select name="day_id" ${isAlt ? 'disabled' : ''}>${days.map((d, i) => html`<option value="${d.id}" ${v.day_id === d.id ? 'selected' : ''}>Day ${i + 1} · ${dayName(d.date)} ${dateShort(d.date)}${d.city ? ` · ${d.city}` : ''}</option>`)}</select>`, isAlt ? 'Alternatives stay on the day of their item' : '')}
+        ${field('Loại', html`<select name="kind">${KINDS.map((k) => html`<option value="${k}" ${v.kind === k ? 'selected' : ''}>${KIND_LABEL[k]}</option>`)}</select>`)}
+        ${field('Ngày', html`<select name="day_id" ${isAlt ? 'disabled' : ''}>${days.map((d, i) => html`<option value="${d.id}" ${v.day_id === d.id ? 'selected' : ''}>Ngày ${i + 1} · ${dayName(d.date)} ${dateShort(d.date)}${d.city ? ` · ${d.city}` : ''}</option>`)}</select>`, isAlt ? 'Phương án khác luôn ở cùng ngày với mục gốc' : '')}
       </div>
-      ${field('Title', html`<input name="title" required maxlength="300" value="${val('title')}" placeholder="Fushimi Inari at sunrise">`, 'Supports **bold**, ==key point==, [[to check]] and [label](https://…)')}
+      ${field('Tiêu đề', html`<input name="title" required maxlength="300" value="${val('title')}" placeholder="Fushimi Inari lúc bình minh">`, 'Hỗ trợ **in đậm**, ==điểm chính==, [[cần kiểm tra]] và [nhãn](https://…)')}
       <div class="grid2">
-        ${field('Short title', html`<input name="short_title" maxlength="120" value="${val('short_title')}">`, 'Card heading when the title is long')}
-        ${field('Subtitle', html`<input name="sub" maxlength="300" value="${val('sub')}">`)}
+        ${field('Tiêu đề ngắn', html`<input name="short_title" maxlength="120" value="${val('short_title')}">`, 'Tiêu đề trên thẻ khi tiêu đề chính dài')}
+        ${field('Phụ đề', html`<input name="sub" maxlength="300" value="${val('sub')}">`)}
       </div>
       <div class="grid3">
-        ${field('Time (local)', html`<input name="time_start" type="time" value="${val('time_start')}">`)}
-        ${field('Duration', html`<input name="duration" maxlength="40" value="${val('duration')}" placeholder="~2 h">`)}
-        ${field('City', html`<input name="city" maxlength="80" value="${val('city')}">`)}
+        ${field('Giờ (địa phương)', html`<input name="time_start" type="time" value="${val('time_start')}">`)}
+        ${field('Thời lượng', html`<input name="duration" maxlength="40" value="${val('duration')}" placeholder="~2 h">`)}
+        ${field('Thành phố', html`<input name="city" maxlength="80" value="${val('city')}">`)}
       </div>
-      ${field('Where', html`<input name="location" maxlength="300" value="${val('location')}" placeholder="Address, station or “A → B”">`)}
-      <fieldset class="row gap wrap-row"><legend>Flags</legend>
-        ${check('time_fixed', 'Fixed time', 'Cannot move (tickets, reservations)')}
-        ${check('is_action', 'Needs an action', 'Book, call, buy…')}
-        ${check('to_decide', 'To decide')}
-        ${check('core', 'Core step', 'Shown in “Core & costed” even when free')}
-        ${check('booked', 'Booked')}
+      ${field('Địa điểm', html`<input name="location" maxlength="300" value="${val('location')}" placeholder="Địa chỉ, nhà ga hoặc “A → B”">`)}
+      <fieldset class="row gap wrap-row"><legend>Đánh dấu</legend>
+        ${check('time_fixed', 'Giờ cố định', 'Không dời được (vé, đặt chỗ)')}
+        ${check('is_action', 'Cần thực hiện', 'Đặt chỗ, gọi điện, mua…')}
+        ${check('to_decide', 'Cần quyết định')}
+        ${check('core', 'Bước chính', 'Hiện trong “Chính & có giá” kể cả khi miễn phí')}
+        ${check('booked', 'Đã đặt')}
       </fieldset>
-      <fieldset class="form"><legend>Price per person</legend>
+      <fieldset class="form"><legend>Giá mỗi người</legend>
         <div class="grid3">
-          ${field(`Price (${base})`, html`<input name="price_pp" type="number" min="0" step="any" data-type="number" value="${val('price_pp')}">`, 'Empty = not priced · 0 = free')}
-          ${field('Local amount', html`<input name="est_amount" type="number" min="0" step="any" data-type="number" value="${val('est_amount')}">`)}
-          ${field('Currency', html`<input name="est_currency" maxlength="3" value="${val('est_currency')}" placeholder="JPY" autocapitalize="characters">`)}
+          ${field(`Giá (${base})`, html`<input name="price_pp" type="number" min="0" step="any" data-type="number" value="${val('price_pp')}">`, 'Để trống = chưa có giá · 0 = miễn phí')}
+          ${field('Số tiền địa phương', html`<input name="est_amount" type="number" min="0" step="any" data-type="number" value="${val('est_amount')}">`)}
+          ${field('Tiền tệ', html`<input name="est_currency" maxlength="3" value="${val('est_currency')}" placeholder="JPY" autocapitalize="characters">`)}
         </div>
         <div class="grid2">
-          ${field(`Paid (${base})`, html`<input name="paid_amount" type="number" min="0" step="any" data-type="number" value="${val('paid_amount')}">`)}
-          <div class="field">${check('est_placeholder', 'Budget estimate, not a real price')}</div>
+          ${field(`Đã trả (${base})`, html`<input name="paid_amount" type="number" min="0" step="any" data-type="number" value="${val('paid_amount')}">`)}
+          <div class="field">${check('est_placeholder', 'Ước tính ngân sách, chưa phải giá thật')}</div>
         </div>
       </fieldset>
-      <fieldset class="form" data-flight ${v.kind === 'flight' ? '' : 'hidden'}><legend>Flight details</legend>
+      <fieldset class="form" data-flight ${v.kind === 'flight' ? '' : 'hidden'}><legend>Chi tiết chuyến bay</legend>
         <div class="grid3">${X_FIELDS.map(([k, l]) => field(l, html`<input name="x_${k}" maxlength="80" value="${x[k] === undefined || x[k] === null ? '' : x[k]}">`))}</div>
       </fieldset>
-      <details class="item-form-more" ${v.map_url || v.link || v.image_url ? 'open' : ''}><summary>Links and photo</summary>
+      <details class="item-form-more" ${v.map_url || v.link || v.image_url ? 'open' : ''}><summary>Liên kết và ảnh</summary>
         <div class="form">
           <div class="grid2">
-            ${field('Map link', html`<input name="map_url" type="url" maxlength="2000" value="${val('map_url')}" placeholder="https://maps.google.com/…">`)}
-            ${field('Website', html`<input name="link" type="url" maxlength="2000" value="${val('link')}" placeholder="https://…">`)}
+            ${field('Link bản đồ', html`<input name="map_url" type="url" maxlength="2000" value="${val('map_url')}" placeholder="https://maps.google.com/…">`)}
+            ${field('Trang web', html`<input name="link" type="url" maxlength="2000" value="${val('link')}" placeholder="https://…">`)}
           </div>
           <div class="grid2">
-            ${field('Photo URL', html`<input name="image_url" type="url" maxlength="2000" value="${val('image_url')}" placeholder="https://…">`)}
-            ${field('Photo credit', html`<input name="image_credit" maxlength="300" value="${val('image_credit')}">`)}
+            ${field('URL ảnh', html`<input name="image_url" type="url" maxlength="2000" value="${val('image_url')}" placeholder="https://…">`)}
+            ${field('Nguồn ảnh', html`<input name="image_credit" maxlength="300" value="${val('image_credit')}">`)}
           </div>
         </div>
       </details>
-      ${field('Details', html`<textarea name="detail" rows="3" maxlength="8000">${val('detail')}</textarea>`, 'Separate points with “ · ” to show them as bullets')}
-      ${field("Planner's note", html`<textarea name="note" rows="2" maxlength="4000">${val('note')}</textarea>`)}
-      ${field('Brief', html`<input name="brief" maxlength="500" value="${val('brief')}">`, 'One line for the Board')}
-      ${isAlt ? field('Trade-off', html`<textarea name="tradeoff" rows="2" maxlength="1000">${val('tradeoff')}</textarea>`, 'Why someone would pick this instead') : ''}
-      <div class="form-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">${item ? 'Save' : 'Add'}</button></div>
+      ${field('Chi tiết', html`<textarea name="detail" rows="3" maxlength="8000">${val('detail')}</textarea>`, 'Ngăn cách các ý bằng “ · ” để hiện thành danh sách gạch đầu dòng')}
+      ${field('Ghi chú của người lên kế hoạch', html`<textarea name="note" rows="2" maxlength="4000">${val('note')}</textarea>`)}
+      ${field('Tóm tắt', html`<input name="brief" maxlength="500" value="${val('brief')}">`, 'Một dòng hiện trên Bảng tổng')}
+      ${isAlt ? field('Đánh đổi', html`<textarea name="tradeoff" rows="2" maxlength="1000">${val('tradeoff')}</textarea>`, 'Lý do có thể chọn phương án này') : ''}
+      <div class="form-actions"><button class="btn" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit">${item ? 'Lưu' : 'Thêm'}</button></div>
     </form>`,
     onMount: (dlg, close) => {
       const form = dlg.querySelector('form');
@@ -755,7 +754,7 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
         });
         if (!r) return;
         close();
-        toast(item ? 'Saved' : 'Added', { kind: 'ok' });
+        toast(item ? 'Đã lưu' : 'Đã thêm', { kind: 'ok' });
         onSaved && onSaved(r.item);
       });
     },

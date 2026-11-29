@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-11-29 — Vietnamese UI + local data clean-up
+- UI, server messages, dates (Thứ Năm, 31 tháng 12, 2026) and numbers (22.735.000 ₫) are Vietnamese; glossary + rules:
+  `docs/features/specifications/vi-glossary.md` (AGENTS.md rule). Demo seed content translated (place/brand names kept).
+- Stays scoring also recognises Vietnamese wording (giường đôi, phòng tắm riêng, phụ thu, thanh toán tại khách sạn, không hoàn tiền).
+- Local DB (var/, not in git): invite code changed by owner request; demo accounts removed, the remaining account is
+  owner of the trip; backup `var/travel.backup-2026-11-29.db`.
+- Validation: lint ✓ · `npm test` 161/161 · E2E 72/72 (E2E now names the elements that overflow on failure).
+
 ## 2026-11-26 — iteration 2: parity gaps → ≈ 93.3 % (orchestrator + 7 sub-agents, 2 read-only reference passes)
 | Step | Status | Evidence |
 |---|---|---|

@@ -12,7 +12,7 @@ import { createOutbox, isRetryable } from './outbox.js';
 export class ApiError extends Error {
   constructor(status, body) {
     const e = (body && body.error) || {};
-    super(e.message || `Request failed (${status})`);
+    super(e.message || `Yêu cầu thất bại (${status})`);
     this.status = status;
     this.code = e.code;
     this.fields = e.fields || {};
@@ -20,7 +20,7 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = 'You appear to be offline. Changes were not saved.';
+const OFFLINE = 'Có vẻ bạn đang ngoại tuyến. Thay đổi chưa được lưu.';
 const SEND_TIMEOUT_MS = 20000;
 
 /** One HTTP round trip. Resolves { status, ok, data }; rejects only on a network failure / timeout. */

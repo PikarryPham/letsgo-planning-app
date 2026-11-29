@@ -151,14 +151,14 @@ test('footer money: header total unfiltered; Type = that type + stays; breakdown
   const summary = { total_pp: 5000, breakdown: { type: [{ key: 'resto', planned: 50 }], city: [{ key: 'Osaka', planned: 420 }] } };
   const all = footerMoney({ items, plan, summary, sections: SECTIONS, pax: 2 });
   assert.equal(all.total, 5000);
-  assert.match(all.scope, /whole trip \(incl\. stays, preparation and purchases\)/);
-  const resto = footerMoney({ items, plan, type: 'resto', summary, sections: SECTIONS, pax: 2, label: () => 'Restaurant' });
+  assert.match(all.scope, /cả chuyến đi \(gồm chỗ ở, chuẩn bị và mua trước\)/);
+  const resto = footerMoney({ items, plan, type: 'resto', summary, sections: SECTIONS, pax: 2, label: () => 'Ăn uống' });
   assert.equal(resto.total, 50 + 350);
-  assert.equal(resto.scope, 'planned, Restaurant rows of every day (incl. stays)');
+  assert.equal(resto.scope, 'dự kiến, các dòng Ăn uống của mọi ngày (gồm chỗ ở)');
   const noStays = footerMoney({ items, plan, type: 'resto', summary, sections: null, pax: 2 });
   assert.equal(noStays.total, 50);
   const city = footerMoney({ items, plan, bd: { view: 'city', key: 'Osaka', label: 'Osaka' }, summary });
-  assert.deepEqual(city, { total: 420, scope: 'planned, Osaka column of the breakdown' });
+  assert.deepEqual(city, { total: 420, scope: 'dự kiến, cột Osaka của bảng phân tích' });
   assert.equal(footerMoney({ items, plan, sections: SECTIONS, pax: 2 }).total, 1150 + 350, 'no summary → items + stays');
   // VND: every row and every stay rounds up to 5,000 before summing (= the figures shown on the rows)
   assert.equal(footerMoney({ items, plan, type: 'resto', summary, sections: SECTIONS, pax: 2, cur: 'VND' }).total, 5000 + 2 * 5000);

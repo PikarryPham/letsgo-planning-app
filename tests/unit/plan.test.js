@@ -18,7 +18,7 @@ test('no reviews → in, counted, waiting for everyone', () => {
 test('everyone confirms → agreed', () => {
   const st = computePlan({ items: [item('i1')], feedback: [fb('i1', A, 'confirmed'), fb('i1', B, 'confirmed')], reviewers: [A, B] }).get('i1');
   assert.equal(st.agreed, true);
-  assert.equal(stateChip(st, (x) => x).text, '✓ Agreed by everyone');
+  assert.equal(stateChip(st, (x) => x).text, '✓ Mọi người đã đồng ý');
 });
 
 test('one reject → hold (not counted); reject + confirm → kept; all reject → removed', () => {

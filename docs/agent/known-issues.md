@@ -27,6 +27,12 @@ Update in place; remove entries when fixed. Module details: `docs/agent/handoffs
 - BO-1 hotel-kind rows still on the Board; MO-1 expense time defaults to the browser zone; PU-7 tile 2 differs; FR-12 contrast unmeasured; FR-23 names not auto-coloured.
 - Past trips are read-only everywhere on the server for money/checklist/purchases (409 `trip_ended`), so settle-up after the end date needs an end-date change (product decision pending). Reviews are not server-enforced on past trips.
 
+## Vietnamese UI (2026-11-29)
+- Amount inputs parse vi-VN: "." is a thousands separator and "," the decimal mark ("1.234.567,5"); typing "12.5" means 125.
+- No language switch: strings are inline Vietnamese (no i18n catalogue). Adding English back would need an i18n layer.
+- Existing trip data entered in English stays English (it is user data).
+- Phone hero facts line is single-line with ellipsis by design, so long captions are cut.
+
 ## Iteration 2 limitations (details in `docs/agent/handoffs/iteration2-*.md`)
 - Offline (ADR-0006): writes only; settlements, receipts, task/purchase/stay CRUD, packing edit/delete need a connection. Header totals ignore queued changes until sent. One stuck entry (repeated 5xx) blocks those behind it until sent or discarded. Tiny window between DB commit and storing the idempotent answer.
 - Stays picks: the automatic choose is logged under whoever triggered it; undo restores status + note but not an earlier "addressed" mark; if an editor chooses a different stay, other people's picks on remaining alternatives stay active with a note naming the old stay. Picks are online only.

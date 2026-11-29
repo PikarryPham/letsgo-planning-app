@@ -64,11 +64,11 @@ function updateRow(ctx, table, id, version, patch) {
   return db.tx(() => {
     const before = getRow(db, table, trip.id, id);
     if (!before || (META[table]?.soft && before.deleted_at)) throw err.notFound();
-    if (before.version !== version) throw err.conflict('This was changed by someone else. Review the latest version and try again.', { current: before });
+    if (before.version !== version) throw err.conflict('Người khác vừa sửa mục này. Hãy xem bản mới nhất rồi thử lại.', { current: before });
     const data = encode(table, { ...patch, updated_at: now(), updated_by: user.id });
     const cols = Object.keys(data).filter((c) => hasCol(db, table, c) && !['id', 'trip_id', 'version', 'created_at', 'created_by'].includes(c));
     const r = db.run(`UPDATE ${q(table)} SET ${cols.map((c) => `${c} = ?`).join(', ')}, version = version + 1 WHERE id = ? AND trip_id = ? AND version = ?`, ...cols.map((c) => data[c]), id, trip.id, version);
-    if (r.changes !== 1) throw err.conflict('This was changed by someone else.', { current: getRow(db, table, trip.id, id) });
+    if (r.changes !== 1) throw err.conflict('Người khác vừa sửa mục này.', { current: getRow(db, table, trip.id, id) });
     const after = getRow(db, table, trip.id, id);
     recordChange(ctx, { entity: META[table]?.entity || table, entityId: id, action: 'update', label: label(table, after), before, after });
     return after;
@@ -81,7 +81,7 @@ function deleteRow(ctx, table, id, version) {
   return db.tx(() => {
     const before = getRow(db, table, trip.id, id);
     if (!before || (META[table]?.soft && before.deleted_at)) throw err.notFound();
-    if (before.version !== version) throw err.conflict('This was changed by someone else.', { current: before });
+    if (before.version !== version) throw err.conflict('Người khác vừa sửa mục này.', { current: before });
     if (META[table]?.soft) {
       db.run(`UPDATE ${q(table)} SET deleted_at = ?, deleted_by = ?, version = version + 1 WHERE id = ? AND trip_id = ?`, now(), user.id, id, trip.id);
     } else {

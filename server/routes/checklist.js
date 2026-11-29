@@ -55,7 +55,7 @@ const PACK = {
 };
 
 const BOOL_COLS = ['to_decide', 'in_total', 'est_placeholder'];
-const bad = (field, msg) => err.badRequest('Validation failed', { fields: { [field]: msg } });
+const bad = (field, msg) => err.badRequest('Dữ liệu chưa hợp lệ', { fields: { [field]: msg } });
 
 /** repo.decode handles `done`; decode the other 0/1 flags of checklist rows. */
 function decodeTask(row) {
@@ -70,17 +70,17 @@ function personInTrip(db, tripId, personId) {
 
 /** Check URL + currency format and resolve owner_mode/owner_person_id against the merged (before+patch) row. */
 function checkTask(db, tripId, b, before = {}) {
-  if (b.map_url && !/^https?:\/\//i.test(b.map_url)) throw bad('map_url', 'Use an http(s) link');
+  if (b.map_url && !/^https?:\/\//i.test(b.map_url)) throw bad('map_url', 'Dùng liên kết http(s)');
   if (b.est_currency !== undefined && b.est_currency !== null) {
     b.est_currency = b.est_currency.toUpperCase();
-    if (!/^[A-Z]{3}$/.test(b.est_currency)) throw bad('est_currency', 'Use a 3-letter code like JPY');
+    if (!/^[A-Z]{3}$/.test(b.est_currency)) throw bad('est_currency', 'Dùng mã 3 chữ cái, ví dụ JPY');
   }
   const pid = b.owner_person_id !== undefined ? b.owner_person_id : before.owner_person_id ?? null;
   let mode = b.owner_mode !== undefined ? b.owner_mode : b.owner_person_id ? 'person' : before.owner_mode || 'none';
   if (b.owner_mode === undefined && b.owner_person_id === null && mode === 'person') mode = 'none';
   if (mode === 'person') {
-    if (!pid) throw bad('owner_person_id', 'Pick who owns this task');
-    if (!personInTrip(db, tripId, pid)) throw bad('owner_person_id', 'Not a person of this trip');
+    if (!pid) throw bad('owner_person_id', 'Chọn người phụ trách việc này');
+    if (!personInTrip(db, tripId, pid)) throw bad('owner_person_id', 'Người này không thuộc chuyến đi');
     b.owner_person_id = pid;
   } else {
     b.owner_person_id = null;
@@ -90,7 +90,7 @@ function checkTask(db, tripId, b, before = {}) {
 }
 
 function checkPack(db, tripId, b) {
-  if (b.owner_person_id && !personInTrip(db, tripId, b.owner_person_id)) throw bad('owner_person_id', 'Not a person of this trip');
+  if (b.owner_person_id && !personInTrip(db, tripId, b.owner_person_id)) throw bad('owner_person_id', 'Người này không thuộc chuyến đi');
   return b;
 }
 
@@ -108,7 +108,7 @@ module.exports = function register(router, { db }) {
   // ---- prep tasks ---------------------------------------------------------
   router.post('/api/trips/:tripId/checklist', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const b = checkTask(db, ctx.trip.id, clean(await readJson(req), TASK));
     if (b.position === undefined) b.position = repo.nextPosition(db, 'checklist_items', ctx.trip.id);
     for (const c of ['to_decide', 'est_placeholder']) if (b[c] === undefined) b[c] = false;
@@ -118,30 +118,30 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/checklist/:itemId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = clean(body, TASK, { partial: true });
     const before = repo.getRow(db, 'checklist_items', ctx.trip.id, req.params.itemId);
-    if (!before) throw err.notFound('Task not found');
+    if (!before) throw err.notFound('Không tìm thấy việc này');
     checkTask(db, ctx.trip.id, b, before);
     sendJson(res, 200, { item: decodeTask(repo.updateRow(ctx, 'checklist_items', before.id, version, b)) });
   });
 
   router.delete('/api/trips/:tripId/checklist/:itemId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const version = expectVersion(await readJson(req));
     sendJson(res, 200, { item: decodeTask(repo.deleteRow(ctx, 'checklist_items', req.params.itemId, version)) });
   });
 
   router.post('/api/trips/:tripId/checklist/:itemId/done', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const b = clean(await readJson(req), { done: { type: 'bool', required: true } });
     const item = db.tx(() => {
       const before = repo.getRow(db, 'checklist_items', ctx.trip.id, req.params.itemId);
-      if (!before) throw err.notFound('Task not found');
+      if (!before) throw err.notFound('Không tìm thấy việc này');
       if (before.done === b.done) return before;
       const t = repo.now();
       // Tick = last-writer-wins and does not bump `version` (an open edit form stays valid; it never sends `done`).
@@ -157,7 +157,7 @@ module.exports = function register(router, { db }) {
   // ---- packing ------------------------------------------------------------
   router.post('/api/trips/:tripId/packing', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const b = checkPack(db, ctx.trip.id, clean(await readJson(req), PACK));
     if (b.position === undefined) b.position = repo.nextPosition(db, 'packing_items', ctx.trip.id);
     sendJson(res, 201, { item: repo.insertRow(ctx, 'packing_items', b) });
@@ -165,7 +165,7 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/packing/:id', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = checkPack(db, ctx.trip.id, clean(body, PACK, { partial: true }));
@@ -174,19 +174,19 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/packing/:id', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const version = expectVersion(await readJson(req));
     sendJson(res, 200, { item: repo.deleteRow(ctx, 'packing_items', req.params.id, version) });
   });
 
   router.post('/api/trips/:tripId/packing/:id/tick', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
-    assertTripOpen(ctx, 'the checklist');
+    assertTripOpen(ctx, 'trang Chuẩn bị');
     const b = clean(await readJson(req), { packed: { type: 'bool', required: true } });
-    if (!ctx.person) throw err.conflict('Pick who you are in this trip first (Settings → "You are"), so your ticks show your initial.', { code_hint: 'no_person' });
+    if (!ctx.person) throw err.conflict('Hãy cho biết bạn là ai trong chuyến đi trước (Cài đặt → "Bạn là") để dấu tích hiện chữ cái đầu tên bạn.', { code_hint: 'no_person' });
     const item = db.tx(() => {
       const before = repo.getRow(db, 'packing_items', ctx.trip.id, req.params.id);
-      if (!before) throw err.notFound('Packing item not found');
+      if (!before) throw err.notFound('Không tìm thấy món đồ này');
       if (!!before.packed_by === b.packed) return before;
       const t = repo.now();
       db.run('UPDATE packing_items SET packed_by = ?, packed_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?',

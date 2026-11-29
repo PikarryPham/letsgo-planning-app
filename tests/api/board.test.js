@@ -62,7 +62,7 @@ test('whole-board feedback: needs a claimed person (409 no_person); viewers who 
   const r = await viewer.put(`${T}/feedback/trip/board`, { note: 'hello' });
   assert.equal(r.status, 409);
   assert.equal(r.body.error.code_hint, 'no_person');
-  assert.match(r.body.error.message, /who you are/i);
+  assert.match(r.body.error.message, /bạn là ai/i);
   const bao = view.people.find((p) => p.name === 'Bao');
   assert.equal((await viewer.post(`${T}/people/${bao.id}/claim`)).status, 200);
   const ok = await viewer.put(`${T}/feedback/trip/board`, { note: 'Looks great' });

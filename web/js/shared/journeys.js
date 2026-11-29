@@ -109,7 +109,7 @@ function finish(j) {
     booked: j.legs.every((l) => l.booked),
     first: first.date,
     last: last.date,
-    label: [airlines.join(' / '), chain.join(' – ')].filter(Boolean).join(' / ') || first.code || 'Flight',
+    label: [airlines.join(' / '), chain.join(' – ')].filter(Boolean).join(' / ') || first.code || 'Chuyến bay',
   };
 }
 

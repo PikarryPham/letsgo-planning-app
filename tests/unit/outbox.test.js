@@ -78,7 +78,7 @@ test('flush sends strictly in order and stops at the first network failure', asy
   const left = ob.list();
   assert.deepEqual(left.map((e) => e.label), ['#2', '#3']);
   assert.equal(left[0].attempts, 1);
-  assert.equal(left[0].lastError, 'No connection');
+  assert.equal(left[0].lastError, 'Không có kết nối');
   assert.ok(events.includes('sent') && events.includes('flushed'));
 
   const r2 = await ob.flush();

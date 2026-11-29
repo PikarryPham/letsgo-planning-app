@@ -97,37 +97,37 @@ test('shared % fee is proportional to the non-zero shares', () => {
   assert.deepEqual(amounts(r), [660000, 330000]);
 });
 
-test('exact validation: "The parts add up to X, not Y"', () => {
+test('exact validation: "Các phần cộng lại là X, không phải Y"', () => {
   const r = m.splitExpense(vnd({ amount: 1000, method: 'exact', shares: [{ person_id: 'p1', value: 600 }, { person_id: 'p2', value: 300 }] }));
   assert.equal(r.ok, false);
-  assert.equal(r.message, 'The parts add up to 900, not 1,000');
+  assert.equal(r.message, 'Các phần cộng lại là 900, không phải 1.000');
   const ok = m.splitExpense(vnd({ amount: 1000, method: 'exact', shares: [{ person_id: 'p1', value: 600 }, { person_id: 'p2', value: 400 }] }));
   assert.deepEqual(amounts(ok), [600, 400]);
   invariants(ok, 1000);
 });
 
-test('percent validation: "The percentages add up to N, not 100"', () => {
+test('percent validation: "Các phần trăm cộng lại là N, không phải 100"', () => {
   const r = m.splitExpense(vnd({ method: 'percentage', shares: [{ person_id: 'p1', value: 60 }, { person_id: 'p2', value: 30 }] }));
-  assert.equal(r.message, 'The percentages add up to 90, not 100');
+  assert.equal(r.message, 'Các phần trăm cộng lại là 90, không phải 100');
   const tiny = m.splitExpense(vnd({ method: 'percentage', shares: [{ person_id: 'p1', value: 33.33333 }, { person_id: 'p2', value: 66.66667 }] }));
   assert.equal(tiny.ok, true, 'compared at 4 decimals');
 });
 
 test('split errors: nobody picked / no share', () => {
-  assert.equal(m.splitExpense(vnd({ method: 'personal', shares: [] })).message, 'Pick at least one person');
-  assert.equal(m.splitExpense(vnd({ method: 'treating', people: ['p2'] })).message, 'Pick at least one person');
-  assert.equal(m.splitExpense(vnd({ method: 'ratio', shares: [{ person_id: 'p1', value: 0 }] })).message, 'Give at least one person a share');
+  assert.equal(m.splitExpense(vnd({ method: 'personal', shares: [] })).message, 'Chọn ít nhất một người');
+  assert.equal(m.splitExpense(vnd({ method: 'treating', people: ['p2'] })).message, 'Chọn ít nhất một người');
+  assert.equal(m.splitExpense(vnd({ method: 'ratio', shares: [{ person_id: 'p1', value: 0 }] })).message, 'Cho ít nhất một người một phần');
 });
 
 test('validateExpense: messages in order amount → title → rate → fee → date → split', () => {
   const base = vnd({ method: 'equal' });
-  assert.equal(m.validateExpense({ ...base, amount: 0, title: '' }).message, 'Type the amount');
-  assert.equal(m.validateExpense({ ...base, title: '  ', currency: 'JPY', rate: null }).message, 'Give it a title');
-  assert.equal(m.validateExpense({ ...base, currency: 'JPY', rate: 0, fee_type: 'percent', fee_value: 200 }).message, 'Type the rate');
-  assert.equal(m.validateExpense({ ...base, fee_type: 'percent', fee_value: 101, spent_on: '' }).message, 'A percentage fee must be 0 to 100 %');
-  assert.equal(m.validateExpense({ ...base, spent_on: 'nope', method: 'personal' }).message, 'Pick the date and time');
-  assert.equal(m.validateExpense({ ...base, spent_at: '25:00' }).message, 'Pick the date and time');
-  assert.equal(m.validateExpense({ ...base, method: 'personal' }).message, 'Pick at least one person');
+  assert.equal(m.validateExpense({ ...base, amount: 0, title: '' }).message, 'Nhập số tiền');
+  assert.equal(m.validateExpense({ ...base, title: '  ', currency: 'JPY', rate: null }).message, 'Đặt tên cho khoản chi');
+  assert.equal(m.validateExpense({ ...base, currency: 'JPY', rate: 0, fee_type: 'percent', fee_value: 200 }).message, 'Nhập tỷ giá');
+  assert.equal(m.validateExpense({ ...base, fee_type: 'percent', fee_value: 101, spent_on: '' }).message, 'Phí phần trăm phải từ 0 đến 100 %');
+  assert.equal(m.validateExpense({ ...base, spent_on: 'nope', method: 'personal' }).message, 'Chọn ngày và giờ');
+  assert.equal(m.validateExpense({ ...base, spent_at: '25:00' }).message, 'Chọn ngày và giờ');
+  assert.equal(m.validateExpense({ ...base, method: 'personal' }).message, 'Chọn ít nhất một người');
   assert.equal(m.validateExpense(base).ok, true);
 });
 
@@ -148,11 +148,11 @@ test('JPY expense in a VND trip converts at the frozen rate', () => {
 });
 
 test('status lines', () => {
-  assert.equal(m.splitStatus('exact', 1000, [600, 400], 'VND').text, 'All 1,000 assigned');
-  assert.equal(m.splitStatus('exact', 1000, [600], 'VND').text, '400 left to assign');
-  assert.equal(m.splitStatus('exact', 1000, [600, 500], 'VND').text, '100 too much');
-  assert.equal(m.splitStatus('percentage', 0, [60, 30]).text, '10 % left');
-  assert.equal(m.splitStatus('percentage', 0, [60, 50]).text, '10 % too much');
+  assert.equal(m.splitStatus('exact', 1000, [600, 400], 'VND').text, 'Đã chia hết 1.000');
+  assert.equal(m.splitStatus('exact', 1000, [600], 'VND').text, 'Còn 400 chưa chia');
+  assert.equal(m.splitStatus('exact', 1000, [600, 500], 'VND').text, 'Thừa 100');
+  assert.equal(m.splitStatus('percentage', 0, [60, 30]).text, 'Còn 10 %');
+  assert.equal(m.splitStatus('percentage', 0, [60, 50]).text, 'Thừa 10 %');
   assert.equal(m.splitStatus('percentage', 0, [60, 40]).text, '100 %');
 });
 
@@ -225,16 +225,16 @@ test('describeChange: create / edit diffs / share-only / settlement / receipt', 
   const fmt = (n, cur) => `${m.fmtNum(n)} ${cur}`;
   const before = { title: 'Taxi', amount: 1000, currency: 'VND', base_amount: 1000, paid_by: 'p1', split_method: 'equal', spent_on: '2027-01-02', note: null, shares: [{ person_id: 'p1', computed_base_amount: 500 }, { person_id: 'p2', computed_base_amount: 500 }] };
   const c = m.describeChange({ entity: 'expense', action: 'create', after: before }, { name, fmt, base: 'VND' });
-  assert.equal(c.verb, 'added');
-  assert.equal(c.lines[0], '1,000 VND · Equal');
+  assert.equal(c.verb, 'đã thêm');
+  assert.equal(c.lines[0], '1.000 VND · Chia đều');
   const after = { ...before, title: 'Grab', paid_by: 'p2', note: 'airport' };
   const u = m.describeChange({ entity: 'expense', action: 'update', before, after }, { name, fmt, base: 'VND' });
-  assert.deepEqual(u.lines, ['Title: Taxi → Grab', 'Paid by: An → Bao', 'Note: none → airport']);
+  assert.deepEqual(u.lines, ['Tên: Taxi → Grab', 'Người trả: An → Bao', 'Ghi chú: không có → airport']);
   const s = m.describeChange({ entity: 'expense', action: 'update', before, after: { ...before, shares: [{ person_id: 'p1', computed_base_amount: 400 }, { person_id: 'p2', computed_base_amount: 600 }] } }, { name, fmt, base: 'VND' });
-  assert.deepEqual(s.lines, ['Share An: 500 VND → 400 VND', 'Share Bao: 500 VND → 600 VND']);
-  assert.deepEqual(m.describeChange({ entity: 'expense', action: 'update', before, after: before }, { name, fmt }).lines, ['No visible change']);
+  assert.deepEqual(s.lines, ['Phần của An: 500 VND → 400 VND', 'Phần của Bao: 500 VND → 600 VND']);
+  assert.deepEqual(m.describeChange({ entity: 'expense', action: 'update', before, after: before }, { name, fmt }).lines, ['Không có thay đổi nào hiển thị']);
   const st = m.describeChange({ entity: 'settlement', action: 'create', after: { from_person: 'p1', to_person: 'p2', amount: 5, currency: 'VND', base_amount: 5, note: 'bank' } }, { name, fmt });
-  assert.equal(st.title, 'An paid Bao 5 VND');
-  assert.equal(st.lines[0], 'Settlement · bank');
-  assert.equal(m.describeChange({ entity: 'receipt', action: 'delete', label: 'Taxi', before: { size: 2048 } }, { name, fmt }).verb, 'removed the receipt of');
+  assert.equal(st.title, 'An đã trả Bao 5 VND');
+  assert.equal(st.lines[0], 'Khoản thanh toán · bank');
+  assert.equal(m.describeChange({ entity: 'receipt', action: 'delete', label: 'Taxi', before: { size: 2048 } }, { name, fmt }).verb, 'đã xóa hóa đơn của');
 });

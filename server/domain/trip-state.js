@@ -18,8 +18,12 @@ const latestToday = (now = Date.now()) => new Date(now - LAG_MS).toISOString().s
 const tripEnded = (trip, now = Date.now()) => !!(trip && trip.end_date && trip.end_date < latestToday(now));
 
 /** Throw 409 `trip_ended` on writes to a trip that is over. Call after tripAccess(). */
-function assertTripOpen(ctx, what = 'this page') {
-  if (tripEnded(ctx.trip)) throw new HttpError(409, 'trip_ended', `This trip is over, so ${what} is read-only. To change it, an owner moves the end date in Trip settings.`);
+// `what` = a Vietnamese phrase for the page (e.g. 'trang Chi tiêu'); English names still passed by older callers are mapped.
+const WHAT_VI = { 'the checklist': 'trang Chuẩn bị', checklist: 'trang Chuẩn bị', money: 'trang Chi tiêu', purchases: 'trang Mua trước', 'this page': 'trang này' };
+
+function assertTripOpen(ctx, what = 'trang này') {
+  const page = WHAT_VI[String(what).toLowerCase()] || what;
+  if (tripEnded(ctx.trip)) throw new HttpError(409, 'trip_ended', `Chuyến đi đã kết thúc nên ${page} chỉ xem được. Để sửa, Owner hãy dời ngày kết thúc trong Cài đặt chuyến đi.`);
 }
 
 module.exports = { tripEnded, assertTripOpen, latestToday };

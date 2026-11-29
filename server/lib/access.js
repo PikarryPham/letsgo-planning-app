@@ -51,9 +51,9 @@ function tripAccess(db, req, tripId, minRole = 'viewer') {
   const user = requireUser(req);
   const row = db.get(`SELECT t.*, m.role FROM trips t JOIN trip_members m ON m.trip_id = t.id AND m.user_id = ?
                       WHERE t.id = ?`, user.id, tripId);
-  if (!row) throw err.notFound('Trip not found');
+  if (!row) throw err.notFound('Không tìm thấy chuyến đi');
   const { role, ...trip } = row;
-  if (ROLE_RANK[role] < ROLE_RANK[minRole]) throw err.forbidden(`This needs ${minRole} access; you are ${role}`);
+  if (ROLE_RANK[role] < ROLE_RANK[minRole]) throw err.forbidden(`Việc này cần quyền ${minRole}; bạn là ${role}`);
   const person = db.get('SELECT * FROM trip_people WHERE trip_id = ? AND user_id = ?', trip.id, user.id) || null;
   return { db, trip, user, role, person };
 }

@@ -47,12 +47,12 @@ async function run(base, password) {
   await binh.post('/auth/register', { email: emailB, password, display_name: 'Bình' });
 
   const { trip, people } = await an.post('/trips', {
-    title: 'Japan in autumn', flag: '🇯🇵', subtitle: '🍁 Osaka · 🦌 Nara · ⛩️ Kyoto · 🏯 Kanazawa',
+    title: 'Nhật Bản mùa thu', flag: '🇯🇵', subtitle: '🍁 Osaka · 🦌 Nara · ⛩️ Kyoto · 🏯 Kanazawa',
     start_date: '2027-11-01', end_date: '2027-11-07', base_currency: 'VND', pax: 3, people: ['Bình', 'Chi'], my_name: 'An', // Chi has no account
-    notes: ['Demo trip seeded from the Japan deck dataset. Prices are placeholders.'],
+    notes: ['Chuyến đi demo tạo từ bộ dữ liệu của deck Nhật Bản. Giá chỉ là tạm tính.'],
   });
   const T = `/trips/${trip.id}`;
-  await an.put(`${T}/fx/JPY`, { rate_to_base: 170, as_of: '2026-11-25', source: 'placeholder' });
+  await an.put(`${T}/fx/JPY`, { rate_to_base: 170, as_of: '2026-11-25', source: 'tạm tính' });
   const inv = await an.post(`${T}/invites`, { role: 'editor', max_uses: 1 });
   await binh.post('/invites/accept', { code: inv.invite.code });
   await binh.post(`${T}/people/${people.find((p) => p.name === 'Bình').id}/claim`);
@@ -87,67 +87,67 @@ async function run(base, password) {
           to_decide: i === 2,
           core: i === 0, // Timeline Compact shows core rows only
           // one booked (pre-paid) row: counts as done on the Board until someone unticks it
-          ...(p.date === '2027-11-03' && i === 0 ? { booked: true, paid_amount: 150000, brief: 'Timed-entry ticket bought online' } : {}),
+          ...(p.date === '2027-11-03' && i === 0 ? { booked: true, paid_amount: 150000, brief: 'Vé vào cửa theo khung giờ, đã mua online' } : {}),
         });
         // a review by Bình so the Board hover card / modal show everyone's review
-        if (i === 1 && p.date === '2027-11-02') await binh.put(`${T}/feedback/item/${item.id}`, { status: 'confirmed', note: 'Yes — go early, before the tour buses.' });
+        if (i === 1 && p.date === '2027-11-02') await binh.put(`${T}/feedback/item/${item.id}`, { status: 'confirmed', note: 'Đồng ý — nên đi sớm, trước khi xe tour tới.' });
       }
     }
     const d1 = tl.days.find((d) => d.date === '2027-11-01');
     const d7 = tl.days.find((d) => d.date === '2027-11-07');
     // Outbound = one journey of two legs on the same ticket (Board Flight column: "Vietnam Airlines / SGN – HAN – KIX").
     // Flight details live in extra.flight (schema comment in 002_features.sql).
-    const leg = (code, dep, arr, more = {}) => ({ code, airline: 'Vietnam Airlines', dep, arr, bags: '23 kg checked', ...more });
+    const leg = (code, dep, arr, more = {}) => ({ code, airline: 'Vietnam Airlines', dep, arr, bags: '23 kg ký gửi', ...more });
     if (d1) {
-      await an.post(`${T}/items`, { day_id: d1.id, kind: 'flight', title: 'SGN → HAN', short_title: 'SGN → HAN', time_start: '06:00', time_fixed: true, duration: '2 h 10', price_pp: 6500000, booked: true, brief: 'Whole ticket price on the first leg', extra: { flight: leg('VN 214', 'SGN', 'HAN', { ticket: '738-2201', aircraft: 'A321' }) } });
-      await an.post(`${T}/items`, { day_id: d1.id, kind: 'flight', title: 'HAN → KIX', short_title: 'HAN → KIX', time_start: '10:35', time_fixed: true, duration: '4 h 25', price_pp: 0, booked: true, brief: 'Same ticket — bags go through', extra: { flight: leg('VN 330', 'HAN', 'KIX', { ticket: '738-2201', aircraft: 'A350' }) } });
+      await an.post(`${T}/items`, { day_id: d1.id, kind: 'flight', title: 'SGN → HAN', short_title: 'SGN → HAN', time_start: '06:00', time_fixed: true, duration: '2 h 10', price_pp: 6500000, booked: true, brief: 'Giá cả vé tính ở chặng đầu', extra: { flight: leg('VN 214', 'SGN', 'HAN', { ticket: '738-2201', aircraft: 'A321' }) } });
+      await an.post(`${T}/items`, { day_id: d1.id, kind: 'flight', title: 'HAN → KIX', short_title: 'HAN → KIX', time_start: '10:35', time_fixed: true, duration: '4 h 25', price_pp: 0, booked: true, brief: 'Cùng vé — hành lý chuyển thẳng', extra: { flight: leg('VN 330', 'HAN', 'KIX', { ticket: '738-2201', aircraft: 'A350' }) } });
     }
     if (d7) await an.post(`${T}/items`, { day_id: d7.id, kind: 'flight', title: 'KIX → SGN', short_title: 'KIX → SGN', time_start: '10:15', time_fixed: true, duration: '6 h', price_pp: 6500000, extra: { flight: leg('VN 321', 'KIX', 'SGN', { ticket: '738-2290' }) } });
   }
-  await optional(() => binh.put(`${T}/feedback/trip/board`, { note: 'Day 4 feels packed — could Kanazawa get one more night?' }), 'board feedback');
+  await optional(() => binh.put(`${T}/feedback/trip/board`, { note: 'Ngày 4 hơi dày — Kanazawa thêm một đêm được không?' }), 'board feedback');
   await optional(async () => {
     // Ratings / walks are illustrative demo values (no hotel photos bundled: cards use placeholders).
     const opt = (section, o) => an.post(`${T}/stays/sections/${section.id}/options`, { status: 'option', nights: 2, ...o }).then((r) => r.option);
-    const sec = (city, ci, co) => an.post(`${T}/stays/sections`, { city, flag: '🇯🇵', check_in: ci, check_out: co, notes: ['Placeholder prices — check live rates'] }).then((r) => r.section);
-    const walk = (a, b) => [{ to: 'Dotonbori', min: a }, { to: 'Namba station', min: b }];
+    const sec = (city, ci, co) => an.post(`${T}/stays/sections`, { city, flag: '🇯🇵', check_in: ci, check_out: co, notes: ['Giá tạm tính — hãy kiểm tra giá thực tế'] }).then((r) => r.section);
+    const walk = (a, b) => [{ to: 'Dotonbori', min: a }, { to: 'Ga Namba', min: b }];
     // Osaka: chosen but not booked, two alternatives, Bình has picked one (consensus needs An too).
     const osaka = await sec('Osaka', '2027-11-01', '2027-11-03');
-    const chosen = await opt(osaka, { name: 'Namba business hotel', price_total: 4200000, room: 'Twin room, private bathroom', breakfast: 'extra', pros: ['Near the station'], cons: ['Small rooms'],
-      ratings: [{ source: 'Demo rating', score: 8.1, count: 1200 }], walk: walk(6, 3), amenities: { lift: true, ac: true } });
+    const chosen = await opt(osaka, { name: 'Namba business hotel', price_total: 4200000, room: 'Phòng hai giường đơn, phòng tắm riêng', breakfast: 'extra', pros: ['Gần ga'], cons: ['Phòng nhỏ'],
+      ratings: [{ source: 'Điểm demo', score: 8.1, count: 1200 }], walk: walk(6, 3), amenities: { lift: true, ac: true } });
     await an.post(`${T}/stays/options/${chosen.id}/choose`, { version: chosen.version });
-    const alt1 = await opt(osaka, { name: 'Shinsaibashi design hotel', price_total: 5100000, room: 'Double room, private bathroom', breakfast: 'included', pay_note: 'Pay at the hotel', cancel_policy: 'Free cancellation', cancel_by: '2027-10-25',
-      pros: ['Quiet street', 'Breakfast included'], cons: ['10 min more to the station'], ratings: [{ source: 'Demo rating', score: 8.8, count: 640 }], walk: walk(4, 9), amenities: { lift: true, ac: true, quiet: true } });
-    await opt(osaka, { name: 'Tennoji capsule + private room', price_total: 2900000, room: 'Twin room, shared bathroom', breakfast: 'no', cons: ['Shared bathroom'],
-      ratings: [{ source: 'Demo rating', score: 7.4, count: 2100 }], walk: walk(18, 12), amenities: { lift: true } });
-    await optional(() => binh.post(`${T}/stays/options/${alt1.id}/pick`, { note: 'Pick this instead of Namba business hotel: breakfast included and quieter.' }), 'stay pick');
+    const alt1 = await opt(osaka, { name: 'Shinsaibashi design hotel', price_total: 5100000, room: 'Phòng giường đôi, phòng tắm riêng', breakfast: 'included', pay_note: 'Trả tiền tại khách sạn', cancel_policy: 'Hủy miễn phí', cancel_by: '2027-10-25',
+      pros: ['Phố yên tĩnh', 'Có bữa sáng'], cons: ['Xa ga thêm 10 phút'], ratings: [{ source: 'Điểm demo', score: 8.8, count: 640 }], walk: walk(4, 9), amenities: { lift: true, ac: true, quiet: true } });
+    await opt(osaka, { name: 'Tennoji capsule + private room', price_total: 2900000, room: 'Phòng hai giường đơn, phòng tắm chung', breakfast: 'no', cons: ['Phòng tắm chung'],
+      ratings: [{ source: 'Điểm demo', score: 7.4, count: 2100 }], walk: walk(18, 12), amenities: { lift: true } });
+    await optional(() => binh.post(`${T}/stays/options/${alt1.id}/pick`, { note: 'Chọn phương án này thay cho Namba business hotel: có bữa sáng và yên tĩnh hơn.' }), 'stay pick');
     // Kyoto: chosen and booked (paid through Money), one alternative.
     const kyoto = await sec('Kyoto', '2027-11-03', '2027-11-05');
-    const machiya = await opt(kyoto, { name: 'Machiya guesthouse', price_total: 6400000, room: 'Japanese room for 3, private bathroom', breakfast: 'included', booked: true, check_in_time: '15:00', check_out_time: '11:00', pros: ['Whole house'], amenities: { ac: true, kitchen: true } });
+    const machiya = await opt(kyoto, { name: 'Machiya guesthouse', price_total: 6400000, room: 'Phòng kiểu Nhật cho 3 người, phòng tắm riêng', breakfast: 'included', booked: true, check_in_time: '15:00', check_out_time: '11:00', pros: ['Thuê nguyên căn'], amenities: { ac: true, kitchen: true } });
     await an.post(`${T}/stays/options/${machiya.id}/choose`, { version: machiya.version });
-    await opt(kyoto, { name: 'Kyoto station hotel', price_total: 5600000, room: 'Triple room', breakfast: 'extra' });
-    await optional(() => an.post(`${T}/expenses`, { title: 'Machiya guesthouse (deposit + balance)', amount: 6150000, currency: 'VND', paid_by: people.find((p) => p.name === 'An').id, split_method: 'equal',
+    await opt(kyoto, { name: 'Kyoto station hotel', price_total: 5600000, room: 'Phòng ba người', breakfast: 'extra' });
+    await optional(() => an.post(`${T}/expenses`, { title: 'Machiya guesthouse (đặt cọc + phần còn lại)', amount: 6150000, currency: 'VND', paid_by: people.find((p) => p.name === 'An').id, split_method: 'equal',
       spent_on: '2026-11-22', spent_at: '09:30', category: 'lodging', link_type: 'stay_option', link_id: machiya.id }), 'stay expense');
     // Kanazawa: chosen + one alternative.
     const kanazawa = await sec('Kanazawa', '2027-11-05', '2027-11-07');
-    const station = await opt(kanazawa, { name: 'Station hotel', price_total: 3900000, room: 'Twin room', breakfast: 'extra' });
+    const station = await opt(kanazawa, { name: 'Station hotel', price_total: 3900000, room: 'Phòng hai giường đơn', breakfast: 'extra' });
     await an.post(`${T}/stays/options/${station.id}/choose`, { version: station.version });
-    await opt(kanazawa, { name: 'Kanazawa alternative', price_total: 5070000, room: 'Double room', breakfast: 'included' });
+    await opt(kanazawa, { name: 'Kanazawa alternative', price_total: 5070000, room: 'Phòng giường đôi', breakfast: 'included' });
   }, 'stays');
   await optional(async () => {
     const me = people.find((p) => p.name === 'An').id;
-    await an.post(`${T}/checklist`, { title: 'Apply for the Japan visa', kind: 'visa', owner_mode: 'both', due_date: '2027-09-15', price: 1200000 });
-    await an.post(`${T}/checklist`, { title: 'Buy travel insurance', kind: 'document', owner_mode: 'person', owner_person_id: me, due_date: '2027-10-20', price: 450000 });
-    await an.post(`${T}/packing`, { label: 'Rain jacket', category: 'Clothes', qty: 2 });
+    await an.post(`${T}/checklist`, { title: 'Xin visa Nhật Bản', kind: 'visa', owner_mode: 'both', due_date: '2027-09-15', price: 1200000 });
+    await an.post(`${T}/checklist`, { title: 'Mua bảo hiểm du lịch', kind: 'document', owner_mode: 'person', owner_person_id: me, due_date: '2027-10-20', price: 450000 });
+    await an.post(`${T}/packing`, { label: 'Áo mưa', category: 'Quần áo', qty: 2 });
   }, 'checklist');
   await optional(async () => {
-    const { group } = await an.post(`${T}/purchase-groups`, { label: 'Klook · tickets', via: 'online' });
+    const { group } = await an.post(`${T}/purchase-groups`, { label: 'Klook · vé', via: 'online' });
     await an.post(`${T}/purchases`, { group_id: group.id, title: 'ICOCA + Haruka', kind: 'train', amount: 1100000, pax: 2, country: 'Japan', buy_by: '2027-10-25', in_total: true });
   }, 'purchases');
   await optional(async () => {
     const pA = people.find((p) => p.name === 'An').id;
-    await an.post(`${T}/expenses`, { title: 'Visa fees', amount: 2400000, currency: 'VND', paid_by: pA, split_method: 'equal', spent_on: '2026-11-20', spent_at: '10:00', category: 'other' });
+    await an.post(`${T}/expenses`, { title: 'Phí visa', amount: 2400000, currency: 'VND', paid_by: pA, split_method: 'equal', spent_on: '2026-11-20', spent_at: '10:00', category: 'other' });
   }, 'money');
-  await an.post(`${T}/versions`, { summary: 'First draft from the Japan deck: 7 days, 3 cities.' });
+  await an.post(`${T}/versions`, { summary: 'Bản nháp đầu tiên từ deck Nhật Bản: 7 ngày, 3 thành phố.' });
 
   console.log('\n[seed] demo trip created');
   console.log(`  ${emailA}  (owner)`);

@@ -6,25 +6,25 @@ import { openModal, submitForm, field, icon, emptyState } from '../core/ui.js';
 import { dateRange, daysBetween, todayISO, plural } from '../core/format.js';
 import { brandMark } from './auth.js';
 
-export const title = 'Your trips';
+export const title = 'Chuyến đi của bạn';
 
 export async function mount(el, { navigate }) {
   const { trips } = await api.get('/trips');
   const today = todayISO();
-  const phase = (t) => (!t.start_date ? 'Planning' : t.end_date && t.end_date < today ? 'Past' : t.start_date <= today ? 'Now' : 'Upcoming');
+  const phase = (t) => (!t.start_date ? 'Đang lên kế hoạch' : t.end_date && t.end_date < today ? 'Đã đi' : t.start_date <= today ? 'Đang đi' : 'Sắp tới');
   render(el, html`
     <header class="topbar">
-      <a class="brand" href="/app/">${brandMark()}<span>Travel Plan</span></a>
+      <a class="brand" href="/app/">${brandMark()}<span>Kế hoạch du lịch</span></a>
       <nav class="topbar-actions">
         <a class="btn btn-ghost" href="/app/account">${icon('user')}<span>${state.user.display_name}</span></a>
       </nav>
     </header>
     <main id="main" class="wrap trips">
       <div class="trips-head">
-        <div><h1>Your trips</h1><p class="muted">${plural(trips.length, 'trip')}. Everyone you invite plans in the same place.</p></div>
+        <div><h1>Chuyến đi của bạn</h1><p class="muted">${plural(trips.length, 'chuyến đi')}. Mọi người bạn mời cùng lên kế hoạch ở một nơi.</p></div>
         <div class="row gap">
-          <button class="btn" type="button" data-join>${icon('link')}Join with a code</button>
-          <button class="btn btn-primary" type="button" data-new>${icon('plus')}New trip</button>
+          <button class="btn" type="button" data-join>${icon('link')}Tham gia bằng mã mời</button>
+          <button class="btn btn-primary" type="button" data-new>${icon('plus')}Chuyến đi mới</button>
         </div>
       </div>
       ${trips.length ? html`<ul class="trip-grid">${trips.map((t) => html`
@@ -32,13 +32,13 @@ export async function mount(el, { navigate }) {
           <div class="trip-card-top"><span class="flag">${t.flag || '✈️'}</span><span class="chip">${phase(t)}</span><span class="chip chip-soft">${t.role}</span></div>
           <h2>${t.title}</h2>
           ${t.subtitle ? html`<p class="muted clamp2">${t.subtitle}</p>` : ''}
-          <p class="trip-card-meta">${t.start_date ? html`${icon('clock')} ${dateRange(t.start_date, t.end_date)} ${t.start_date && t.end_date ? html`· ${plural(daysBetween(t.start_date, t.end_date) + 1, 'day')}` : ''}` : 'Dates not set'}
-            · ${icon('user')} ${plural(t.people_count, 'traveller')}</p>
+          <p class="trip-card-meta">${t.start_date ? html`${icon('clock')} ${dateRange(t.start_date, t.end_date)} ${t.start_date && t.end_date ? html`· ${plural(daysBetween(t.start_date, t.end_date) + 1, 'ngày')}` : ''}` : 'Chưa đặt ngày'}
+            · ${icon('user')} ${plural(t.people_count, 'người đi')}</p>
         </a></li>`)}</ul>`
-        : emptyState('No trips yet', 'Create your first trip, or join one with the invite code a friend sent you.', html`<button class="btn btn-primary" type="button" data-new>${icon('plus')}New trip</button>`)}
+        : emptyState('Chưa có chuyến đi nào', 'Tạo chuyến đi đầu tiên, hoặc tham gia bằng mã mời bạn bè gửi cho bạn.', html`<button class="btn btn-primary" type="button" data-new>${icon('plus')}Chuyến đi mới</button>`)}
       <section class="legacy card">
-        <div><div class="eyebrow">Earlier work</div><h2>Japan autumn deck</h2><p class="muted">The original Kansai – Hokuriku planning deck and budget model (read-only).</p></div>
-        <div class="row gap wrap-row"><a class="btn" href="/home.html">Hub</a><a class="btn" href="/index.html">Itinerary deck</a><a class="btn" href="/budget/">Budget deck</a></div>
+        <div><div class="eyebrow">Tài liệu trước đây</div><h2>Bộ slide Nhật Bản mùa thu</h2><p class="muted">Bộ slide kế hoạch Kansai – Hokuriku và mô hình ngân sách ban đầu (chỉ xem).</p></div>
+        <div class="row gap wrap-row"><a class="btn" href="/home.html">Trang chính</a><a class="btn" href="/index.html">Slide lịch trình</a><a class="btn" href="/budget/">Slide ngân sách</a></div>
       </section>
     </main>`);
 
@@ -48,21 +48,21 @@ export async function mount(el, { navigate }) {
 
 function newTrip(navigate) {
   openModal({
-    title: 'New trip',
+    title: 'Chuyến đi mới',
     body: html`<form class="form" novalidate>
-      ${field('Trip name', html`<input name="title" required maxlength="120" placeholder="Japan in autumn">`)}
+      ${field('Tên chuyến đi', html`<input name="title" required maxlength="120" placeholder="Nhật Bản mùa thu">`)}
       <div class="grid2">
-        ${field('Emoji / flag', html`<input name="flag" maxlength="16" placeholder="🇯🇵">`)}
-        ${field('Home currency', html`<input name="base_currency" maxlength="3" value="VND" pattern="[A-Za-z]{3}">`, 'All totals are shown in it')}
+        ${field('Emoji / cờ', html`<input name="flag" maxlength="16" placeholder="🇯🇵">`)}
+        ${field('Tiền tệ chính', html`<input name="base_currency" maxlength="3" value="VND" pattern="[A-Za-z]{3}">`, 'Mọi khoản tổng được hiển thị theo tiền tệ này')}
       </div>
-      ${field('Subtitle', html`<input name="subtitle" maxlength="300" placeholder="Osaka · Kyoto · Kanazawa">`)}
+      ${field('Tuyến đi', html`<input name="subtitle" maxlength="300" placeholder="Osaka · Kyoto · Kanazawa">`)}
       <div class="grid2">
-        ${field('First day', html`<input name="start_date" type="date">`)}
-        ${field('Last day', html`<input name="end_date" type="date">`)}
+        ${field('Ngày đầu', html`<input name="start_date" type="date">`)}
+        ${field('Ngày cuối', html`<input name="end_date" type="date">`)}
       </div>
-      ${field('Your name in this trip', html`<input name="my_name" maxlength="40" value="${state.user.display_name}">`)}
-      ${field('Other travellers', html`<textarea name="people" data-type="lines" rows="2" placeholder="One name per line"></textarea>`, 'They can claim their name after joining with an invite code')}
-      <div class="form-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Create trip</button></div>
+      ${field('Tên của bạn trong chuyến đi', html`<input name="my_name" maxlength="40" value="${state.user.display_name}">`)}
+      ${field('Người đi khác', html`<textarea name="people" data-type="lines" rows="2" placeholder="Mỗi dòng một tên"></textarea>`, 'Họ có thể nhận tên của mình sau khi tham gia bằng mã mời')}
+      <div class="form-actions"><button class="btn" type="button" data-close>Hủy</button><button class="btn btn-primary" type="submit">Tạo chuyến đi</button></div>
     </form>`,
     onMount: (dlg, close) => {
       const form = dlg.querySelector('form');

@@ -145,7 +145,7 @@ export function createOutbox({ storage = null, send, isOnline = () => true, now 
               emit('sent', { entry: head, data: res.data });
               continue;
             }
-            const message = (res && res.data && res.data.error && res.data.error.message) || (status ? `Request failed (${status})` : 'No connection');
+            const message = (res && res.data && res.data.error && res.data.error.message) || (status ? `Yêu cầu thất bại (${status})` : 'Không có kết nối');
             if (status === 401 || isRetryable(status)) {
               ob.update(head.id, { attempts: (head.attempts || 0) + 1, lastError: message, lastTriedAt: new Date(now()).toISOString() }, u);
               stopped = status === 401 ? 'auth' : status ? 'server' : 'offline';

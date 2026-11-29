@@ -117,21 +117,21 @@ export function tierThresholds(baseCurrency) {
 
 /** Human chip for a state, given a name lookup. */
 export function stateChip(st, nameOf) {
-  const names = (ids) => ids.map(nameOf).join(' and ');
+  const names = (ids) => ids.map(nameOf).join(' và ');
   switch (st.state) {
-    case 'hold': return { text: `On hold · ${names(st.rejected)} rejected${st.waiting.length ? ` · ${names(st.waiting)}'s next` : ''}`, tone: 'warn' };
-    case 'kept': return { text: `Kept by ${names(st.confirmed)} · ${names(st.rejected)} rejected`, tone: 'accent' };
-    case 'removed': return { text: 'Removed by everyone', tone: 'bad' };
-    case 'swapped': return { text: 'Swapped for an alternative', tone: 'soft' };
-    case 'picked': return { text: 'Picked instead of the original', tone: 'ok' };
-    case 'picked-by-one': return { text: `Picked by ${names(st.confirmed)}`, tone: 'accent' };
-    case 'alt-rejected': return { text: 'Alternative · rejected', tone: 'soft' };
-    case 'alt': return { text: 'Alternative', tone: 'soft' };
+    case 'hold': return { text: `Tạm hoãn · ${names(st.rejected)} không đồng ý${st.waiting.length ? ` · Đến lượt ${names(st.waiting)}` : ''}`, tone: 'warn' };
+    case 'kept': return { text: `${names(st.confirmed)} giữ lại · ${names(st.rejected)} không đồng ý`, tone: 'accent' };
+    case 'removed': return { text: 'Mọi người đã bỏ', tone: 'bad' };
+    case 'swapped': return { text: 'Đã thay bằng phương án khác', tone: 'soft' };
+    case 'picked': return { text: 'Được chọn thay cho mục gốc', tone: 'ok' };
+    case 'picked-by-one': return { text: `${names(st.confirmed)} đã chọn`, tone: 'accent' };
+    case 'alt-rejected': return { text: 'Phương án khác · không đồng ý', tone: 'soft' };
+    case 'alt': return { text: 'Phương án khác', tone: 'soft' };
     default:
-      if (st.booked) return { text: 'Booked', tone: 'ok' };
-      if (st.agreed) return { text: '✓ Agreed by everyone', tone: 'ok' };
-      if (st.toDecide) return { text: 'To decide', tone: 'warn' };
-      if (!st.fixed && st.confirmed.length && st.waiting.length) return { text: `→ ${names(st.waiting)}'s next`, tone: 'accent' };
+      if (st.booked) return { text: 'Đã đặt', tone: 'ok' };
+      if (st.agreed) return { text: '✓ Mọi người đã đồng ý', tone: 'ok' };
+      if (st.toDecide) return { text: 'Cần quyết định', tone: 'warn' };
+      if (!st.fixed && st.confirmed.length && st.waiting.length) return { text: `→ Đến lượt ${names(st.waiting)}`, tone: 'accent' };
       return null;
   }
 }

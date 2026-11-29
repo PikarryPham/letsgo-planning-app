@@ -91,12 +91,12 @@ async function scenario(browser, BASE) {
   await a.goto(`${BASE}/`);
   await a.waitForURL(/\/app\/login/);
   check('unauthenticated / redirects to login', true);
-  await a.click('text=Create an account');
+  await a.click('text=Tạo tài khoản');
   await a.fill('input[name=display_name]', 'An');
   await a.fill('input[name=email]', 'an@e2e.test');
   await a.fill('input[name=password]', pw);
   await a.click('button[type=submit]');
-  await a.waitForSelector('text=Your trips');
+  await a.waitForSelector('text=Chuyến đi của bạn');
   check('register → trip list', true);
   await a.click('[data-new] >> nth=0');
   await a.fill('input[name=title]', 'E2E Japan');
@@ -120,13 +120,13 @@ async function scenario(browser, BASE) {
 
   await b.goto(`${BASE}/app/join?code=${encodeURIComponent(code)}`);
   await b.waitForURL(/\/app\/login/);
-  await b.click('text=Create an account');
+  await b.click('text=Tạo tài khoản');
   await b.fill('input[name=display_name]', 'Binh');
   await b.fill('input[name=email]', 'binh@e2e.test');
   await b.fill('input[name=password]', pw);
   await b.click('button[type=submit]');
   await b.waitForURL(/\/app\/join/);
-  await b.waitForSelector('text=Join trip');
+  await b.waitForSelector('text=Tham gia');
   await b.click('button[type=submit]');
   await b.waitForURL(/\/settings\?welcome=1/);
   check('second user joins with the code (next= round-trip)', true);
@@ -145,9 +145,9 @@ async function scenario(browser, BASE) {
   await c.fill('input[name=email]', 'chi@e2e.test');
   await c.fill('input[name=password]', pw);
   await c.click('button[type=submit]');
-  await c.waitForSelector('text=Your trips');
+  await c.waitForSelector('text=Chuyến đi của bạn');
   await c.goto(`${BASE}/app/t/${tripId}/timeline`);
-  await c.waitForSelector('text=Trip not found');
+  await c.waitForSelector('text=Không tìm thấy chuyến đi');
   check('non-member sees "Trip not found"', true);
   await ctxC.close();
 
@@ -175,7 +175,7 @@ async function scenario(browser, BASE) {
     check('deep link #card opens the item modal with review controls', opened);
     if (opened) {
       await b.click('dialog .review-btn[data-status=rejected]');
-      await b.waitForSelector('dialog .review-status:has-text("Saved")');
+      await b.waitForSelector('dialog .review-status:has-text("Đã lưu")');
       check('reviewer rejects an item from the modal', true);
       await b.keyboard.press('Escape');
     }
@@ -199,7 +199,9 @@ async function scenario(browser, BASE) {
       await a.waitForSelector('.frame-main .page, .frame-main .empty', { timeout: 8000 }).catch(() => {});
       await sleep(250);
       const overflow = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      check(`${p} @${w}px renders without horizontal overflow`, overflow <= 1, overflow > 1 ? `overflow ${overflow}px` : '');
+      // on failure, name the widest offending elements so the fix is obvious
+      const culprits = overflow > 1 ? await a.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > W + 1 && !e.closest('[hidden]')).slice(-3).map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${(e.textContent || '').trim().slice(0, 40)}"`).join(' | '); }) : '';
+      check(`${p} @${w}px renders without horizontal overflow`, overflow <= 1, overflow > 1 ? `overflow ${overflow}px: ${culprits}` : '');
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await a.screenshot({ path: path.join(SHOTS, `${p}-${tag}.png`), fullPage: tag !== 'desktop' ? false : true }); }
     }
   }

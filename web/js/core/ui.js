@@ -41,8 +41,8 @@ export function toast(message, { kind = 'info', action, timeout = 4200 } = {}) {
 export function openModal({ title, body, wide = false, className = '', onMount, onClose }) {
   const dlg = document.createElement('dialog');
   dlg.className = `modal ${wide ? 'modal-wide' : ''} ${className}`;
-  dlg.setAttribute('aria-label', title || 'Dialog');
-  render(dlg, html`<div class="modal-head"><h2 class="modal-title">${title}</h2><button type="button" class="icon-btn" data-close aria-label="Close">${icon('x')}</button></div><div class="modal-body">${body}</div>`);
+  dlg.setAttribute('aria-label', title || 'Hộp thoại');
+  render(dlg, html`<div class="modal-head"><h2 class="modal-title">${title}</h2><button type="button" class="icon-btn" data-close aria-label="Đóng">${icon('x')}</button></div><div class="modal-body">${body}</div>`);
   const prev = document.activeElement;
   document.body.append(dlg);
   const close = () => { if (!dlg.open) return; dlg.close(); };
@@ -53,12 +53,12 @@ export function openModal({ title, body, wide = false, className = '', onMount, 
   return { el: dlg, close };
 }
 
-export function confirmDialog(message, { okLabel = 'Confirm', danger = false } = {}) {
+export function confirmDialog(message, { okLabel = 'Xác nhận', danger = false } = {}) {
   return new Promise((resolve) => {
     let result = false;
     openModal({
-      title: 'Please confirm',
-      body: html`<p>${message}</p><div class="form-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-ok>${okLabel}</button></div>`,
+      title: 'Xác nhận',
+      body: html`<p>${message}</p><div class="form-actions"><button type="button" class="btn" data-close>Hủy</button><button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-ok>${okLabel}</button></div>`,
       onMount: (el, close) => { const ok = el.querySelector('[data-ok]'); ok.focus(); ok.onclick = () => { result = true; close(); }; },
       onClose: () => resolve(result),
     });
@@ -118,7 +118,7 @@ export async function submitForm(form, save, { onConflict } = {}) {
     const r = await save(formData(form));
     return r;
   } catch (e) {
-    if (e.status === 409 && e.current && onConflict) { onConflict(e.current); toast('Someone else changed this while you were editing. The form now shows their version — re-apply your change.', { kind: 'warn', timeout: 7000 }); }
+    if (e.status === 409 && e.current && onConflict) { onConflict(e.current); toast('Người khác vừa sửa mục này trong lúc bạn đang sửa. Biểu mẫu đang hiển thị bản của họ, hãy nhập lại thay đổi của bạn.', { kind: 'warn', timeout: 7000 }); }
     else if (e.status === 409) toast(e.message, { kind: 'warn' });
     else showFieldErrors(form, e);
     return undefined;
@@ -130,7 +130,7 @@ export async function submitForm(form, save, { onConflict } = {}) {
 /** Run an async action with error toast (for one-click actions). */
 export async function attempt(fn, okMessage) {
   try { const r = await fn(); if (okMessage) toast(okMessage, { kind: 'ok' }); return r; }
-  catch (e) { toast(e.status === 409 ? 'This was changed by someone else — reloaded the latest version.' : e.message, { kind: e.status === 409 ? 'warn' : 'error' }); return undefined; }
+  catch (e) { toast(e.status === 409 ? 'Người khác vừa sửa mục này, đã tải lại bản mới nhất.' : e.message, { kind: e.status === 409 ? 'warn' : 'error' }); return undefined; }
 }
 
 export const field = (label, control, hint = '') => html`<label class="field"><span class="field-label">${label}</span>${control}${hint ? html`<span class="field-hint">${hint}</span>` : ''}</label>`;

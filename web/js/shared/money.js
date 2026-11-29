@@ -6,9 +6,9 @@
 // Currencies without a minor unit in our app (kept in sync with web/js/core/format.js).
 export const ZERO_DECIMAL = new Set(['VND', 'JPY', 'KRW', 'IDR', 'CLP', 'ISK', 'HUF', 'TWD']);
 export const METHODS = ['equal', 'personal', 'treating', 'ratio', 'exact', 'percentage'];
-export const METHOD_LABEL = { equal: 'Equal', personal: 'Personal', treating: 'Treating', ratio: 'Shares', exact: 'Exact', percentage: 'Percent' };
+export const METHOD_LABEL = { equal: 'Chia đều', personal: 'Cá nhân', treating: 'Khao', ratio: 'Theo phần', exact: 'Số tiền cụ thể', percentage: 'Phần trăm' };
 export const CATEGORIES = ['food', 'transport', 'activities', 'shopping', 'lodging'];
-export const CATEGORY_LABEL = { food: 'Food', transport: 'Transport', activities: 'Activity', shopping: 'Shopping', lodging: 'Hotel', flights: 'Flight', other: 'Other' };
+export const CATEGORY_LABEL = { food: 'Ăn uống', transport: 'Di chuyển', activities: 'Hoạt động', shopping: 'Mua sắm', lodging: 'Khách sạn', flights: 'Chuyến bay', other: 'Khác' };
 
 export const decimals = (cur) => (ZERO_DECIMAL.has(String(cur || '').toUpperCase()) ? 0 : 2);
 
@@ -22,8 +22,8 @@ export function round(n, cur = 'VND') {
   return r === 0 ? 0 : r;
 }
 
-/** Plain number formatting used in validation messages ("1,000,001"). */
-export const fmtNum = (n, cur) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: cur ? Math.max(decimals(cur), 2) : 4 });
+/** Plain number formatting used in validation messages (vi-VN: "1.000.001", decimal comma). */
+export const fmtNum = (n, cur) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: cur ? Math.max(decimals(cur), 2) : 4 });
 
 /** Threshold under which a balance counts as settled: half of the smallest unit (0.5 for VND). */
 export const settleEpsilon = (cur) => 0.5 / 10 ** decimals(cur);
@@ -57,7 +57,7 @@ export function splitExpense(input) {
   const inp = new Map();
   for (const s of input.shares || []) if (s && s.person_id) inp.set(s.person_id, s);
   const fail = (message) => ({ ok: false, field: 'shares', message });
-  if (!METHODS.includes(method)) return fail('Pick how to split');
+  if (!METHODS.includes(method)) return fail('Chọn cách chia');
 
   const fv = Number(input.fee_value);
   let F = input.fee_type === 'percent' && Number.isFinite(fv) ? round((A * fv) / 100, C)
@@ -72,25 +72,25 @@ export function splitExpense(input) {
     return true;
   };
   const inc = people.filter(isIncluded);
-  if (!inc.length) return fail('Pick at least one person');
+  if (!inc.length) return fail('Chọn ít nhất một người');
 
   const value = (pid) => num(inp.get(pid) && inp.get(pid).value);
   const a = new Map(people.map((p) => [p, 0]));
   const stored = new Map(people.map((p) => [p, null]));
   if (['ratio', 'exact', 'percentage'].includes(method)) {
     const vals = inc.map((p) => { const v = value(p); return Number.isFinite(v) ? v : 0; });
-    if (vals.some((v) => v < 0)) return fail('Parts cannot be negative');
+    if (vals.some((v) => v < 0)) return fail('Các phần không được âm');
     const S = vals.reduce((s, v) => s + v, 0);
     inc.forEach((p, i) => stored.set(p, vals[i]));
     if (method === 'ratio') {
-      if (!(S > 0)) return fail('Give at least one person a share');
+      if (!(S > 0)) return fail('Cho ít nhất một người một phần');
       inc.forEach((p, i) => a.set(p, round((A * vals[i]) / S, C)));
     } else if (method === 'exact') {
-      if (Math.round(S * 100) !== Math.round(A * 100)) return fail(`The parts add up to ${fmtNum(round(S, 'USD'), C)}, not ${fmtNum(A, C)}`);
+      if (Math.round(S * 100) !== Math.round(A * 100)) return fail(`Các phần cộng lại là ${fmtNum(round(S, 'USD'), C)}, không phải ${fmtNum(A, C)}`);
       inc.forEach((p, i) => a.set(p, round(vals[i], C)));
     } else {
       const P = Math.round(S * 1e4) / 1e4;
-      if (P !== 100) return fail(`The percentages add up to ${fmtNum(P)}, not 100`);
+      if (P !== 100) return fail(`Các phần trăm cộng lại là ${fmtNum(P)}, không phải 100`);
       inc.forEach((p, i) => a.set(p, round((A * vals[i]) / 100, C)));
     }
   } else {
@@ -142,25 +142,25 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
  */
 export function validateExpense(e) {
   const A = Number(e.amount);
-  if (e.amount === null || e.amount === undefined || e.amount === '' || !Number.isFinite(A) || A <= 0) return { ok: false, field: 'amount', message: 'Type the amount' };
-  if (A >= 1e15) return { ok: false, field: 'amount', message: 'That amount is too large' };
-  if (!String(e.title || '').trim()) return { ok: false, field: 'title', message: 'Give it a title' };
+  if (e.amount === null || e.amount === undefined || e.amount === '' || !Number.isFinite(A) || A <= 0) return { ok: false, field: 'amount', message: 'Nhập số tiền' };
+  if (A >= 1e15) return { ok: false, field: 'amount', message: 'Số tiền quá lớn' };
+  if (!String(e.title || '').trim()) return { ok: false, field: 'title', message: 'Đặt tên cho khoản chi' };
   if (e.currency !== (e.base_currency || e.currency)) {
     const r = Number(e.rate);
-    if (e.rate === null || e.rate === undefined || e.rate === '' || !Number.isFinite(r) || r <= 0) return { ok: false, field: 'fx_rate_to_base', message: 'Type the rate' };
+    if (e.rate === null || e.rate === undefined || e.rate === '' || !Number.isFinite(r) || r <= 0) return { ok: false, field: 'fx_rate_to_base', message: 'Nhập tỷ giá' };
   }
   if (e.fee_type === 'percent') {
     const v = Number(e.fee_value);
-    if (!Number.isFinite(v) || v < 0 || v > 100) return { ok: false, field: 'fee_value', message: 'A percentage fee must be 0 to 100 %' };
+    if (!Number.isFinite(v) || v < 0 || v > 100) return { ok: false, field: 'fee_value', message: 'Phí phần trăm phải từ 0 đến 100 %' };
   }
   if (e.fee_type === 'absolute') {
     const v = Number(e.fee_value);
-    if (!Number.isFinite(v) || v < 0) return { ok: false, field: 'fee_value', message: 'Type the fee' };
+    if (!Number.isFinite(v) || v < 0) return { ok: false, field: 'fee_value', message: 'Nhập phí' };
   }
   if (!e.spent_on || !DATE_RE.test(e.spent_on) || Number.isNaN(Date.parse(e.spent_on + 'T00:00:00Z')) || (e.spent_at && !TIME_RE.test(e.spent_at))) {
-    return { ok: false, field: 'spent_on', message: 'Pick the date and time' };
+    return { ok: false, field: 'spent_on', message: 'Chọn ngày và giờ' };
   }
-  if (!(e.people || []).includes(e.paid_by)) return { ok: false, field: 'paid_by', message: 'Pick who paid' };
+  if (!(e.people || []).includes(e.paid_by)) return { ok: false, field: 'paid_by', message: 'Chọn người trả' };
   return splitExpense(e);
 }
 
@@ -168,16 +168,16 @@ export function validateExpense(e) {
 export function splitStatus(method, amount, values, cur) {
   const S = values.reduce((s, v) => s + (Number.isFinite(Number(v)) ? Number(v) : 0), 0);
   const A = Number(amount) || 0;
-  if (method === 'ratio') return { ok: S > 0, text: S > 0 ? 'Each pays in proportion to their shares' : 'Give at least one person a share' };
+  if (method === 'ratio') return { ok: S > 0, text: S > 0 ? 'Mỗi người trả theo tỷ lệ phần của mình' : 'Cho ít nhất một người một phần' };
   if (method === 'exact') {
     const d = Math.round((A - S) * 100) / 100;
-    if (d === 0) return { ok: true, text: `All ${fmtNum(A, cur)} assigned` };
-    return { ok: false, text: d > 0 ? `${fmtNum(d, cur)} left to assign` : `${fmtNum(-d, cur)} too much` };
+    if (d === 0) return { ok: true, text: `Đã chia hết ${fmtNum(A, cur)}` };
+    return { ok: false, text: d > 0 ? `Còn ${fmtNum(d, cur)} chưa chia` : `Thừa ${fmtNum(-d, cur)}` };
   }
   if (method === 'percentage') {
     const d = Math.round((100 - S) * 1e4) / 1e4;
     if (d === 0) return { ok: true, text: '100 %' };
-    return { ok: false, text: d > 0 ? `${fmtNum(d)} % left` : `${fmtNum(-d)} % too much` };
+    return { ok: false, text: d > 0 ? `Còn ${fmtNum(d)} %` : `Thừa ${fmtNum(-d)} %` };
   }
   return { ok: true, text: '' };
 }
@@ -242,7 +242,7 @@ export function phaseOf(date, start, end) {
   if (end && date > end) return 'after';
   return 'on';
 }
-export const PHASE_LABEL = { before: 'Before the trip', on: 'On the trip', after: 'After the trip' };
+export const PHASE_LABEL = { before: 'Trước chuyến đi', on: 'Trong chuyến đi', after: 'Sau chuyến đi' };
 
 /** Sections (After / On / Before — newest first) → days (newest first) → expenses (latest time first). */
 export function groupExpenses(expenses, { start_date: start, end_date: end } = {}) {
@@ -285,8 +285,8 @@ export function fxChoice(currency, base, fx) {
   return { rate: null, source: 'manual', date: null };
 }
 export function fxWhy(source, date) {
-  if (source === 'plan') return date ? `the plan's rate of ${date}` : "the plan's rate";
-  if (source === 'manual') return 'typed in';
+  if (source === 'plan') return date ? `tỷ giá của kế hoạch ngày ${date}` : 'tỷ giá của kế hoạch';
+  if (source === 'manual') return 'nhập tay';
   return '';
 }
 
@@ -305,45 +305,45 @@ export function describeChange(c, opts) {
   const a = c.after || null;
   const x = a || b || {};
   if (c.entity === 'settlement') {
-    const line = `${name(x.from_person)} paid ${name(x.to_person)} ${fmt(x.amount, x.currency)}`;
+    const line = `${name(x.from_person)} đã trả ${name(x.to_person)} ${fmt(x.amount, x.currency)}`;
     return c.action === 'delete'
-      ? { verb: 'removed', title: `the payment ${name(x.from_person)} → ${name(x.to_person)}`, lines: [`No longer paid: ${line}`], amount: x.base_amount }
-      : { verb: 'recorded', title: line, lines: [`Settlement${x.note ? ` · ${x.note}` : ''}`], amount: x.base_amount };
+      ? { verb: 'đã xóa', title: `khoản thanh toán ${name(x.from_person)} → ${name(x.to_person)}`, lines: [`Không còn tính: ${line}`], amount: x.base_amount }
+      : { verb: 'đã ghi nhận', title: line, lines: [`Khoản thanh toán${x.note ? ` · ${x.note}` : ''}`], amount: x.base_amount };
   }
   if (c.entity === 'receipt') {
     return c.action === 'delete'
-      ? { verb: 'removed the receipt of', title: c.label || '', lines: [], amount: null }
-      : { verb: 'added a receipt to', title: c.label || '', lines: [x.size ? `${x.size < 1024 ? `${x.size} B` : `${Math.round(x.size / 1024)} KB`} photo` : ''].filter(Boolean), amount: null };
+      ? { verb: 'đã xóa hóa đơn của', title: c.label || '', lines: [], amount: null }
+      : { verb: 'đã thêm hóa đơn cho', title: c.label || '', lines: [x.size ? `Ảnh ${x.size < 1024 ? `${x.size} B` : `${Math.round(x.size / 1024)} KB`}` : ''].filter(Boolean), amount: null };
   }
   const title = x.title || c.label || '';
   const amt = (e) => `${fmt(e.amount, e.currency)}${e.currency !== B ? ` (${fmt(e.base_amount, B)})` : ''}`;
-  const feeText = (e) => (!e.fee_type || !e.fee_amount ? 'none' : e.fee_type === 'percent' ? `${fmtNum(e.fee_value)} %${e.fee_shared === false || e.fee_shared === 0 ? ', the payer\'s' : ''}` : `${fmt(e.fee_amount, e.currency)}${e.fee_shared === false || e.fee_shared === 0 ? ', the payer\'s' : ''}`);
+  const feeText = (e) => (!e.fee_type || !e.fee_amount ? 'không có' : e.fee_type === 'percent' ? `${fmtNum(e.fee_value)} %${e.fee_shared === false || e.fee_shared === 0 ? ', người trả chịu' : ''}` : `${fmt(e.fee_amount, e.currency)}${e.fee_shared === false || e.fee_shared === 0 ? ', người trả chịu' : ''}`);
   const when = (e) => `${e.spent_on || ''}${e.spent_at ? ' ' + e.spent_at : ''}`;
-  const link = (e) => (e.link_type ? (opts.linkLabel ? opts.linkLabel(e.link_type, e.link_id) : `${e.link_type}`) : 'none');
+  const link = (e) => (e.link_type ? (opts.linkLabel ? opts.linkLabel(e.link_type, e.link_id) : `${e.link_type}`) : 'không có');
   if (c.action === 'create' || c.action === 'delete' || c.action === 'restore') {
-    const verb = { create: 'added', delete: 'deleted', restore: 'restored' }[c.action];
+    const verb = { create: 'đã thêm', delete: 'đã xóa', restore: 'đã khôi phục' }[c.action];
     const parts = [amt(x), METHOD_LABEL[x.split_method] || x.split_method];
-    if (x.fee_amount) parts.push(`+ ${feeText(x)} fee`);
+    if (x.fee_amount) parts.push(`+ phí ${feeText(x)}`);
     return { verb, title, lines: [parts.join(' · ')], amount: x.base_amount };
   }
   // update: field-level diffs in reference order
   const lines = [];
-  const add = (label, f) => { const o = f(b || {}); const n = f(a || {}); if (o !== n) lines.push(`${label}: ${o || 'none'} → ${n || 'none'}`); };
-  add('Title', (e) => e.title || '');
-  add('Amount', (e) => (e.amount === undefined ? '' : amt(e)));
-  add('Paid by', (e) => (e.paid_by ? name(e.paid_by) : ''));
-  add('Split', (e) => METHOD_LABEL[e.split_method] || e.split_method || '');
-  add('Fee', (e) => feeText(e));
-  add('Date', when);
-  add('Plan row', link);
-  add('Note', (e) => e.note || '');
+  const add = (label, f) => { const o = f(b || {}); const n = f(a || {}); if (o !== n) lines.push(`${label}: ${o || 'không có'} → ${n || 'không có'}`); };
+  add('Tên', (e) => e.title || '');
+  add('Số tiền', (e) => (e.amount === undefined ? '' : amt(e)));
+  add('Người trả', (e) => (e.paid_by ? name(e.paid_by) : ''));
+  add('Chia', (e) => METHOD_LABEL[e.split_method] || e.split_method || '');
+  add('Phí', (e) => feeText(e));
+  add('Ngày', when);
+  add('Mục kế hoạch', link);
+  add('Ghi chú', (e) => e.note || '');
   if (!lines.length) {
     const sb = new Map(((b && b.shares) || []).map((s) => [s.person_id, s.computed_base_amount]));
     for (const s of (a && a.shares) || []) {
       const o = sb.get(s.person_id) || 0;
-      if (o !== s.computed_base_amount) lines.push(`Share ${name(s.person_id)}: ${fmt(o, B)} → ${fmt(s.computed_base_amount, B)}`);
+      if (o !== s.computed_base_amount) lines.push(`Phần của ${name(s.person_id)}: ${fmt(o, B)} → ${fmt(s.computed_base_amount, B)}`);
     }
   }
-  if (!lines.length) lines.push('No visible change');
-  return { verb: 'edited', title, lines, amount: x.base_amount };
+  if (!lines.length) lines.push('Không có thay đổi nào hiển thị');
+  return { verb: 'đã sửa', title, lines, amount: x.base_amount };
 }

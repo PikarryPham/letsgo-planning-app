@@ -34,19 +34,19 @@ function maybePurge(db, now) {
 function begin(db, req, res, path) {
   const key = req.headers['idempotency-key'];
   if (!key || req.method === 'GET' || req.method === 'HEAD' || !req.user) return null;
-  if (typeof key !== 'string' || !KEY_RE.test(key)) throw new HttpError(400, 'bad_request', 'Invalid Idempotency-Key header');
+  if (typeof key !== 'string' || !KEY_RE.test(key)) throw new HttpError(400, 'bad_request', 'Header Idempotency-Key không hợp lệ');
   const now = Date.now();
   maybePurge(db, now);
   const userId = req.user.id;
   const row = db.get('SELECT method, path, status, body, created_at FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
   if (row) {
-    if (row.method !== req.method || row.path !== path) throw new HttpError(400, 'idempotency_mismatch', 'This Idempotency-Key was already used for another request');
+    if (row.method !== req.method || row.path !== path) throw new HttpError(400, 'idempotency_mismatch', 'Idempotency-Key này đã được dùng cho một yêu cầu khác');
     if (row.status >= 200) {
       res.writeHead(row.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Idempotent-Replayed': 'true' });
       res.end(row.body || '');
       return { replayed: true };
     }
-    if (now - Date.parse(row.created_at) < STALE_MS) throw new HttpError(503, 'in_progress', 'This change is still being saved. It will be tried again.');
+    if (now - Date.parse(row.created_at) < STALE_MS) throw new HttpError(503, 'in_progress', 'Thay đổi này vẫn đang được lưu. Hệ thống sẽ thử lại.');
     db.run('DELETE FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
   }
   db.run('INSERT INTO idempotency_keys (user_id, idem_key, method, path, status, body, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)',

@@ -13,11 +13,11 @@ class HttpError extends Error {
 
 const err = {
   badRequest: (msg, extra) => new HttpError(400, 'bad_request', msg, extra),
-  unauthorized: (msg = 'Sign in required') => new HttpError(401, 'unauthorized', msg),
-  forbidden: (msg = 'Not allowed') => new HttpError(403, 'forbidden', msg),
-  notFound: (msg = 'Not found') => new HttpError(404, 'not_found', msg),
+  unauthorized: (msg = 'Bạn cần đăng nhập') => new HttpError(401, 'unauthorized', msg),
+  forbidden: (msg = 'Bạn không có quyền làm việc này') => new HttpError(403, 'forbidden', msg),
+  notFound: (msg = 'Không tìm thấy') => new HttpError(404, 'not_found', msg),
   conflict: (msg, extra) => new HttpError(409, 'conflict', msg, extra),
-  tooMany: (msg = 'Too many requests') => new HttpError(429, 'rate_limited', msg),
+  tooMany: (msg = 'Quá nhiều yêu cầu') => new HttpError(429, 'rate_limited', msg),
 };
 
 class Router {
@@ -75,7 +75,7 @@ function readBody(req, limit) {
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > limit) { reject(new HttpError(413, 'payload_too_large', 'Request body too large')); req.destroy(); return; }
+      if (size > limit) { reject(new HttpError(413, 'payload_too_large', 'Dữ liệu gửi lên quá lớn')); req.destroy(); return; }
       chunks.push(c);
     });
     req.on('end', () => resolve(Buffer.concat(chunks)));
@@ -87,13 +87,13 @@ async function readJson(req, limit = 256 * 1024) {
   const ct = req.headers['content-type'] || '';
   const buf = await readBody(req, limit);
   if (!buf.length) return {};
-  if (!ct.includes('application/json')) throw err.badRequest('Content-Type must be application/json');
+  if (!ct.includes('application/json')) throw err.badRequest('Content-Type phải là application/json');
   try {
     const v = JSON.parse(buf.toString('utf8'));
     if (v === null || typeof v !== 'object') throw new Error('not an object');
     return v;
   } catch {
-    throw err.badRequest('Invalid JSON body');
+    throw err.badRequest('Dữ liệu JSON không hợp lệ');
   }
 }
 

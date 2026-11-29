@@ -86,7 +86,7 @@ function resolveRate(db, trip, currency, body, prev) {
   if (currency === B) return { fx_rate_to_base: 1, fx_source: 'base', fx_rate_date: null };
   const sameAsBefore = prev && prev.currency === currency;
   if (body.fx_source === 'manual' || (body.fx_source === undefined && body.fx_rate_to_base !== undefined && !sameAsBefore)) {
-    if (!(body.fx_rate_to_base > 0)) throw bad('fx_rate_to_base', 'Type the rate');
+    if (!(body.fx_rate_to_base > 0)) throw bad('fx_rate_to_base', 'Nhập tỷ giá');
     return { fx_rate_to_base: body.fx_rate_to_base, fx_source: 'manual', fx_rate_date: body.fx_rate_date || null };
   }
   if (sameAsBefore && body.fx_source === undefined && body.fx_rate_to_base === undefined) {
@@ -98,7 +98,7 @@ function resolveRate(db, trip, currency, body, prev) {
   const plan = db.get('SELECT rate_to_base, as_of FROM fx_rates WHERE trip_id = ? AND currency = ?', trip.id, currency);
   if (!plan) {
     if (body.fx_rate_to_base > 0) return { fx_rate_to_base: body.fx_rate_to_base, fx_source: 'manual', fx_rate_date: body.fx_rate_date || null };
-    throw bad('fx_rate_to_base', 'Type the rate');
+    throw bad('fx_rate_to_base', 'Nhập tỷ giá');
   }
   return { fx_rate_to_base: plan.rate_to_base, fx_source: 'plan', fx_rate_date: plan.as_of || null };
 }
@@ -109,7 +109,7 @@ function buildExpense(db, ctx, body, prev) {
   const b = clean(body, EXPENSE_SPEC, { partial: true });
   const pick = (k, d = null) => (b[k] !== undefined ? b[k] : prev ? prev[k] : d);
   const currency = String(pick('currency', trip.base_currency) || trip.base_currency).toUpperCase();
-  if (!CUR.test(currency)) throw bad('currency', 'Use a 3-letter currency code');
+  if (!CUR.test(currency)) throw bad('currency', 'Dùng mã tiền tệ 3 chữ cái');
   const people = peopleOf(db, trip.id);
   const ids = people.map((p) => p.id);
 
@@ -118,12 +118,12 @@ function buildExpense(db, ctx, body, prev) {
   if (b.shares) {
     shareInputs = b.shares.filter((s) => s && typeof s === 'object').map((s) => ({ person_id: String(s.person_id || ''), included: s.included !== false, value: s.value ?? s.weight_or_value ?? null }));
     const unknown = shareInputs.find((s) => !ids.includes(s.person_id));
-    if (unknown) throw bad('shares', 'Every share must be a person of this trip');
+    if (unknown) throw bad('shares', 'Mỗi phần chia phải thuộc về một người đi của chuyến đi này');
   } else {
     shareInputs = prev ? sharesOf(db, prev.id).map((s) => ({ person_id: s.person_id, included: s.included, value: s.weight_or_value })) : [];
   }
   const paidBy = pick('paid_by', ctx.person ? ctx.person.id : ids[0]);
-  if (paidBy && !ids.includes(paidBy)) throw bad('paid_by', 'Pick who paid (a person of this trip)');
+  if (paidBy && !ids.includes(paidBy)) throw bad('paid_by', 'Chọn người trả (một người đi của chuyến đi này)');
 
   const feeType = b.fee_type !== undefined ? b.fee_type : prev ? prev.fee_type : null;
   const input = {
@@ -155,8 +155,8 @@ function buildExpense(db, ctx, body, prev) {
   const linkType = b.link_type !== undefined ? b.link_type : prev ? prev.link_type : null;
   let linkId = linkType ? (b.link_id !== undefined ? b.link_id : prev ? prev.link_id : null) : null;
   if (linkType) {
-    if (!linkId) throw bad('link_id', 'Pick the plan row');
-    if (!db.get(LINK_SQL[linkType], linkId, trip.id)) throw bad('link_id', 'That plan row is not in this trip');
+    if (!linkId) throw bad('link_id', 'Chọn mục kế hoạch');
+    if (!db.get(LINK_SQL[linkType], linkId, trip.id)) throw bad('link_id', 'Mục kế hoạch đó không thuộc chuyến đi này');
   } else linkId = null;
 
   const row = {
@@ -219,7 +219,7 @@ function loadMoney(db, ctx) {
   }
   const order = new Map(people.map((p, i) => [p.id, i]));
   const users = new Map(db.all('SELECT u.id, u.display_name FROM users u JOIN trip_members m ON m.user_id = u.id WHERE m.trip_id = ?', trip.id).map((u) => [u.id, u.display_name]));
-  const userName = (id) => (id ? users.get(id) || 'A former member' : null);
+  const userName = (id) => (id ? users.get(id) || 'Thành viên cũ' : null);
   const out = expenses.map((e) => ({
     ...e,
     shares: (byExpense.get(e.id) || []).sort((x, y) => (order.get(x.person_id) ?? 99) - (order.get(y.person_id) ?? 99)),
@@ -245,7 +245,7 @@ function loadMoney(db, ctx) {
 
 function getExpense(db, tripId, id) {
   const row = repo.getRow(db, 'expenses', tripId, id);
-  if (!row || row.deleted_at) throw err.notFound('Expense not found');
+  if (!row || row.deleted_at) throw err.notFound('Không tìm thấy khoản chi');
   return row;
 }
 
@@ -265,7 +265,7 @@ module.exports = function register(router, { db }) {
   // ---- expenses -----------------------------------------------------------------------
   router.post('/api/trips/:tripId/expenses', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
+    assertTripOpen(ctx, 'trang Chi tiêu');
     const body = await readJson(req);
     const { row, shares } = buildExpense(db, ctx, body, null);
     const saved = db.tx(() => {
@@ -279,12 +279,12 @@ module.exports = function register(router, { db }) {
 
   router.patch('/api/trips/:tripId/expenses/:expenseId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
+    assertTripOpen(ctx, 'trang Chi tiêu');
     const body = await readJson(req);
     const version = expectVersion(body);
     const saved = db.tx(() => {
       const prev = getExpense(db, ctx.trip.id, req.params.expenseId);
-      if (prev.version !== version) throw err.conflict('This expense was changed by someone else. Review the latest version and try again.', { current: expenseOut(db, ctx.trip.id, prev) });
+      if (prev.version !== version) throw err.conflict('Người khác vừa sửa khoản chi này. Hãy xem bản mới nhất rồi thử lại.', { current: expenseOut(db, ctx.trip.id, prev) });
       const beforeShares = sharesOf(db, prev.id);
       const { row, shares } = buildExpense(db, ctx, body, prev);
       const r = repo.updateRow(ctx, 'expenses', prev.id, version, row);
@@ -297,7 +297,7 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/expenses/:expenseId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
+    assertTripOpen(ctx, 'trang Chi tiêu');
     const version = expectVersion(await readJson(req));
     const removed = db.tx(() => {
       const shares = sharesOf(db, req.params.expenseId);
@@ -310,7 +310,7 @@ module.exports = function register(router, { db }) {
 
   router.post('/api/trips/:tripId/expenses/:expenseId/restore', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
+    assertTripOpen(ctx, 'trang Chi tiêu');
     const restored = db.tx(() => {
       const r = repo.restoreRow(ctx, 'expenses', req.params.expenseId);
       const shares = sharesOf(db, r.id);
@@ -324,7 +324,7 @@ module.exports = function register(router, { db }) {
   router.get('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId);
     const r = db.get('SELECT mime, size, data FROM receipts WHERE expense_id = ? AND trip_id = ?', req.params.expenseId, ctx.trip.id);
-    if (!r) throw err.notFound('No receipt');
+    if (!r) throw err.notFound('Không có hóa đơn');
     const buf = Buffer.from(r.data);
     res.writeHead(200, { 'Content-Type': r.mime, 'Content-Length': buf.length, 'Cache-Control': 'no-store', 'Content-Disposition': 'inline' });
     res.end(buf);
@@ -332,16 +332,16 @@ module.exports = function register(router, { db }) {
 
   router.post('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
-    if (Number(req.headers['content-length']) > RECEIPT_BODY_MAX) throw new HttpError(413, 'payload_too_large', 'This photo is too large: it must be under 450 KB');
+    assertTripOpen(ctx, 'trang Chi tiêu');
+    if (Number(req.headers['content-length']) > RECEIPT_BODY_MAX) throw new HttpError(413, 'payload_too_large', 'Ảnh quá lớn: phải nhỏ hơn 450 KB');
     const body = await readJson(req, RECEIPT_BODY_MAX);
     const e = getExpense(db, ctx.trip.id, req.params.expenseId);
-    if (!MIMES.includes(body.mime)) throw bad('mime', 'A receipt must be a JPEG, PNG or WebP image');
-    if (typeof body.b64 !== 'string' || !/^[A-Za-z0-9+/=\s]+$/.test(body.b64)) throw bad('b64', 'The photo data is not valid');
+    if (!MIMES.includes(body.mime)) throw bad('mime', 'Hóa đơn phải là ảnh JPEG, PNG hoặc WebP');
+    if (typeof body.b64 !== 'string' || !/^[A-Za-z0-9+/=\s]+$/.test(body.b64)) throw bad('b64', 'Dữ liệu ảnh không hợp lệ');
     const buf = Buffer.from(body.b64, 'base64');
-    if (!buf.length) throw bad('b64', 'The photo is empty');
-    if (buf.length > RECEIPT_MAX) throw new HttpError(413, 'payload_too_large', 'This photo is over 450 KB even compressed: crop it closer and try again');
-    if (sniff(buf) !== body.mime) throw bad('b64', 'The file is not the image type it claims to be');
+    if (!buf.length) throw bad('b64', 'Ảnh trống');
+    if (buf.length > RECEIPT_MAX) throw new HttpError(413, 'payload_too_large', 'Ảnh vẫn lớn hơn 450 KB dù đã nén: hãy cắt gọn hơn rồi thử lại');
+    if (sniff(buf) !== body.mime) throw bad('b64', 'Tệp không đúng loại ảnh như đã khai báo');
     db.tx(() => {
       const before = db.get('SELECT mime, size FROM receipts WHERE expense_id = ?', e.id) || null;
       db.run(`INSERT INTO receipts (expense_id, trip_id, mime, size, data, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -355,11 +355,11 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
+    assertTripOpen(ctx, 'trang Chi tiêu');
     const e = getExpense(db, ctx.trip.id, req.params.expenseId);
     db.tx(() => {
       const before = db.get('SELECT mime, size FROM receipts WHERE expense_id = ? AND trip_id = ?', e.id, ctx.trip.id);
-      if (!before) throw err.notFound('No receipt');
+      if (!before) throw err.notFound('Không có hóa đơn');
       db.run('DELETE FROM receipts WHERE expense_id = ? AND trip_id = ?', e.id, ctx.trip.id);
       db.run('UPDATE expenses SET has_receipt = 0 WHERE id = ? AND trip_id = ?', e.id, ctx.trip.id);
       recordChange(ctx, { entity: 'receipt', entityId: e.id, action: 'delete', label: e.title, before, after: null });
@@ -370,16 +370,16 @@ module.exports = function register(router, { db }) {
   // ---- settlements --------------------------------------------------------------------
   router.post('/api/trips/:tripId/settlements', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
+    assertTripOpen(ctx, 'trang Chi tiêu');
     const body = await readJson(req);
     const b = clean(body, SETTLEMENT_SPEC);
     const ids = peopleOf(db, ctx.trip.id).map((p) => p.id);
-    if (!ids.includes(b.from_person)) throw bad('from_person', 'Pick who paid (a person of this trip)');
-    if (!ids.includes(b.to_person)) throw bad('to_person', 'Pick who was paid (a person of this trip)');
-    if (b.from_person === b.to_person) throw bad('to_person', 'Pick two different people');
-    if (!(b.amount > 0) || b.amount >= 1e15) throw bad('amount', 'Type the amount');
+    if (!ids.includes(b.from_person)) throw bad('from_person', 'Chọn người trả (một người đi của chuyến đi này)');
+    if (!ids.includes(b.to_person)) throw bad('to_person', 'Chọn người nhận (một người đi của chuyến đi này)');
+    if (b.from_person === b.to_person) throw bad('to_person', 'Chọn hai người khác nhau');
+    if (!(b.amount > 0) || b.amount >= 1e15) throw bad('amount', 'Nhập số tiền');
     const currency = String(b.currency || ctx.trip.base_currency).toUpperCase();
-    if (!CUR.test(currency)) throw bad('currency', 'Use a 3-letter currency code');
+    if (!CUR.test(currency)) throw bad('currency', 'Dùng mã tiền tệ 3 chữ cái');
     const fx = resolveRate(db, ctx.trip, currency, b, null);
     const amount = money.round(b.amount, currency);
     const row = repo.insertRow(ctx, 'settlements', {
@@ -393,7 +393,7 @@ module.exports = function register(router, { db }) {
 
   router.delete('/api/trips/:tripId/settlements/:settlementId', async (req, res) => {
     const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    assertTripOpen(ctx, 'Money');
+    assertTripOpen(ctx, 'trang Chi tiêu');
     const version = expectVersion(await readJson(req));
     sendJson(res, 200, { settlement: repo.deleteRow(ctx, 'settlements', req.params.settlementId, version) });
   });

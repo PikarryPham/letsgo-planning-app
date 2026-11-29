@@ -28,7 +28,8 @@ legacy static Japan deck it grew from. Read only what your task needs (progressi
 - **Ownership**: a feature module = its route file + view + css + tests (`module-contract.md`). Don't edit another module's files; core changes are orchestrator work.
 - **Schema**: never edit an applied migration; add `server/db/migrations/0NN_*.sql`.
 - **One source of truth**: reference-site findings live in `docs/features/reference/*` (verified [V] / inferred [I] / unverified [U]); decisions in `docs/architecture/decisions/`; status in `docs/agent/progress.md`. Link, don't copy.
-- **Language**: talk/report to the owner in Vietnamese; code, identifiers, UI strings in English. Legacy deck content stays Vietnamese with place names untranslated (see `PROJECT_CONTEXT.md`).
+- **Language**: talk/report to the owner in Vietnamese; code and identifiers in English. Legacy deck content stays Vietnamese with place names untranslated (see `PROJECT_CONTEXT.md`).
+- UI language is Vietnamese — follow docs/features/specifications/vi-glossary.md for every user-visible string.
 
 ## Workflow (feedback loop)
 Implement → `npm run lint && npm test` → fix → `npm run test:e2e` for UI-affecting work → update **only the changed parts** of
