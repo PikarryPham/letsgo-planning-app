@@ -183,3 +183,12 @@ th.is-collapsed .bo-colbtn { flex-direction: column; gap: 2px; padding: 3px 2px;
 .bo-none { color: var(--ink-3); font-weight: 600; }
 .bo-keysbtn { font-weight: 700; }
 .bo-sheet td.c-stay.in-air .tiny, .bo-sheet td.c-stay.in-air .bo-vert { font-style: italic; }
+
+/* ---- Package C: Duration column, Spacing (Comfortable/Compact) and Row detail (One line/Detailed) ---- */
+.bo-sheet td.c-dur { width: 84px; white-space: nowrap; color: var(--ink-2); font-size: var(--fs-small, 13px); }
+.bo-sheet.is-compact td, .bo-sheet.is-compact tbody th { padding-top: 3px; padding-bottom: 3px; }
+.bo-sheet.is-compact { font-size: 13px; }
+.bo-sheet.is-detailed .bo-sub { white-space: normal; }
+.bo-bullets { margin: 4px 0 0; padding-left: 18px; color: var(--ink-2); max-width: 420px; }
+.bo-note.is-full { max-width: 280px; white-space: normal; }
+.bo-note.is-full p { margin: 2px 0 0; }

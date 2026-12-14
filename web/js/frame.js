@@ -14,6 +14,7 @@ import { icon, toast, confirmDialog } from './core/ui.js';
 import { outbox } from './core/api.js';
 import { money, glance, dateLong, dateRange, plural, ago } from './core/format.js';
 import { cycleTheme, getTheme } from './core/theme.js';
+import { pickScene, sceneHtml } from './components/hero-scene.js';
 
 export const PAGES = [
   { id: 'today', label: 'Hôm nay', icon: 'today', load: () => import('./views/today.js') },
@@ -148,6 +149,7 @@ function drawFrame(root, page) {
   const days = s ? s.days : 0;
   const route = (trip.subtitle || '').split(' · ').filter(Boolean);
   render(root.querySelector('.hero'), html`
+    ${sceneHtml(pickScene(trip))}
     <div class="hero-in">
       <div class="hero-main">
         <div class="hero-title-row">

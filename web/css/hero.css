@@ -1,0 +1,54 @@
+/* Generated hero scene (web/js/components/hero-scene.js): sky, sun/moon, two ridges, drifting particles.
+   Sits behind the hero text (.hero-in, nights strip, breakdown) and never takes pointer events. The hero stays dark in
+   both themes; .hs-shade keeps the text side dark enough for the hero ink. prefers-reduced-motion: no animation. */
+.hero { isolation: isolate; } /* no overflow clip here: the version popover may hang below the hero */
+.hero > :not(.hero-scene) { position: relative; z-index: 1; }
+.hero-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict;
+  --sky-1: #1b2840; --sky-2: #33405e; --orb: #ffe7a8; --far: #2d3a55; --near: #1c2638; --bit: #fff; }
+.hero-scene > * { position: absolute; }
+.hs-sky { inset: 0; background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 100%); opacity: .9; }
+.hs-orb { width: 74px; height: 74px; border-radius: 50%; right: 14%; top: 18px; background: radial-gradient(circle at 40% 40%, #fff 0, var(--orb) 45%, transparent 72%); filter: blur(.3px); opacity: .85; animation: hs-glow 7s ease-in-out infinite alternate; }
+.hs-orb.is-moon { width: 52px; height: 52px; background: radial-gradient(circle at 38% 38%, #fbf7ea 0, #e3dcc6 52%, transparent 70%); opacity: .7; }
+.hs-far, .hs-near { left: 0; bottom: 0; width: 100%; height: 58%; }
+.hs-far path { fill: var(--far); }
+.hs-near { height: 38%; }
+.hs-near path { fill: var(--near); }
+.hs-near.is-wave { width: 125%; animation: hs-wave 14s linear infinite; }
+.hs-bits { inset: 0; }
+.hs-bit { position: absolute; top: -12px; left: var(--x); width: var(--z); height: var(--z); border-radius: 60% 0 60% 0; background: var(--bit); opacity: .75; animation: hs-fall var(--t) linear var(--d) infinite; }
+.hs-shade { inset: 0; background: linear-gradient(90deg, rgba(12, 16, 26, .78) 0%, rgba(12, 16, 26, .55) 45%, rgba(12, 16, 26, .15) 100%); }
+
+/* seasons */
+.hs-spring { --sky-1: #2a2f4f; --sky-2: #6a5a7c; --orb: #ffd9e4; --far: #46506e; --near: #2b3550; --bit: #f6b8cc; }
+.hs-summer { --sky-1: #173452; --sky-2: #2f6b80; --orb: #ffe08a; --far: #24506a; --near: #173a4c; --bit: #fff6b0; }
+.hs-summer .hs-bit { border-radius: 50%; box-shadow: 0 0 8px 2px rgba(255, 240, 150, .55); animation-name: hs-float; top: auto; bottom: 18%; }
+.hs-autumn { --sky-1: #22243a; --sky-2: #6a4536; --orb: #f3e6c4; --far: #4a3a3a; --near: #2b2228; --bit: #e98a3c; }
+.hs-winter { --sky-1: #172033; --sky-2: #3c4d68; --orb: #e9eef7; --far: #5b6d88; --near: #33435c; --bit: #f4f8ff; }
+.hs-winter .hs-bit { border-radius: 50%; opacity: .85; }
+.hs-sea { --near: #1d4660; }
+.hs-sea.hs-summer, .hs-sea.hs-spring { --near: #1f5a72; }
+.hs-city .hs-far path { opacity: .9; }
+
+@keyframes hs-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(-24px, 110px, 0) rotate(160deg); }
+  100% { transform: translate3d(12px, 240px, 0) rotate(320deg); opacity: 0; }
+}
+@keyframes hs-float {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: .2; }
+  50% { transform: translate3d(14px, -40px, 0); opacity: .9; }
+}
+@keyframes hs-wave { from { transform: translateX(0); } to { transform: translateX(-20%); } }
+@keyframes hs-glow { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+@media (max-width: 759px) {
+  .hs-orb { width: 48px; height: 48px; top: 10px; right: 10%; }
+  .hs-orb.is-moon { width: 36px; height: 36px; }
+  .hs-bit:nth-child(n + 9) { display: none; }
+  .hs-shade { background: linear-gradient(180deg, rgba(12, 16, 26, .55) 0%, rgba(12, 16, 26, .7) 100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-scene *, .hero-scene { animation: none !important; transition: none !important; }
+  .hs-bit { top: calc(10% + var(--z) * 6); opacity: .5; }
+}
