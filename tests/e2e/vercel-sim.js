@@ -19,11 +19,14 @@ execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-vercel.js')], 
 if (!process.env.DATABASE_URL) execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'db.js'), 'migrate'], { stdio: 'inherit', env: process.env });
 
 const handler = require(path.join(ROOT, 'api', 'index.js'));
-// "/api/:path*" → /^\/api\/(?<path>.*)$/ ; ":name" matches one segment
-const compile = (src) => new RegExp(`^${src.split(/(:\w+\*?)/).map((t) => {
-  const m = /^:(\w+)(\*?)$/.exec(t);
-  if (m) return m[2] ? `(?<${m[1]}>.*)` : `(?<${m[1]}>[^/]+)`;
-  return t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+// Strict matching like Vercel (path-to-regexp, strict): "/app/:path*" matches "/app" and "/app/a/b" but NOT "/app/"
+// (the slash belongs to the optional group), so a trailing-slash URL needs its own rule. ":name" = one segment.
+const compile = (src) => new RegExp(`^${src.split(/(\/?:\w+\*?)/).map((t) => {
+  const m = /^(\/?):(\w+)(\*?)$/.exec(t);
+  if (!m) return t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  const [, slash, name, star] = m;
+  if (star) return slash ? `(?:/(?<${name}>[^/]+(?:/[^/]+)*))?` : `(?<${name}>.*)`;
+  return `${slash}(?<${name}>[^/]+)`;
 }).join('')}$`);
 const fill = (dest, groups) => dest.replace(/:(\w+)\*?/g, (_, k) => (groups && groups[k] !== undefined ? groups[k] : ''));
 const redirects = (cfg.redirects || []).map((r) => ({ ...r, re: compile(r.source) }));
