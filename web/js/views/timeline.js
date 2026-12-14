@@ -87,7 +87,7 @@ export async function mount(el) {
 
     render(el, html`<div class="page tl-page ${S.phone ? 'is-phone' : ''}">
       <div class="tools tl-tools"><div class="toolbar" ${S.phone && !(editor && S.days.length) ? 'hidden' : ''}>
-        ${S.phone ? '' : html`<div class="seg tl-modes" role="group" aria-label="Chế độ xem">${MODES.map(([v, l], i) => html`<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}" title="${l} (phím ${i + 1})">${l}</button>`)}</div>`}
+        ${S.phone ? '' : html`<div class="seg tl-modes" role="group" aria-label="Chế độ xem">${MODES.map(([v, l], i) => html`<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}" title="${l} (phím ${i + 1})">${l}</button>`)}<a class="seg-link" href="/app/t/${trip.id}/map" role="button" aria-pressed="false" title="Xem các mục trên bản đồ">Bản đồ</a></div>`}
         ${m.items.length && !S.phone ? filterBar(S.f, counts) : ''}
         <span class="grow"></span>
         ${editor && S.days.length ? html`<button type="button" class="btn btn-sm" data-add-day>${icon('plus')}Ngày</button>` : ''}

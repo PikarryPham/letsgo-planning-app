@@ -1,0 +1,37 @@
+/* Map page (views/map.js): OSM tiles as <img>, numbered pins, list beside the map. */
+/* 4th Timeline view switch "Bản đồ" (a link to this page inside the .seg group) */
+.seg .seg-link { display: inline-flex; align-items: center; padding: 0 10px; color: inherit; font-size: inherit; text-decoration: none; border-left: 1px solid var(--line); }
+.seg .seg-link:hover { color: var(--accent); }
+.mp-picker { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.mp-picker select { max-width: 220px; }
+.mp-next .ic { transform: scaleX(-1); }
+.mp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.mp-map { position: relative; height: min(70vh, 620px); min-height: 320px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel-2); touch-action: none; cursor: grab; }
+.mp-map.is-drag { cursor: grabbing; }
+.mp-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mp-tiles, .mp-pins { position: absolute; inset: 0; }
+.mp-tile { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+:root[data-theme='dark'] .mp-tile { filter: brightness(.8) contrast(1.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .mp-tile { filter: brightness(.8) contrast(1.1); } }
+.mp-pin { position: absolute; transform: translate(-50%, -100%); min-width: 26px; height: 26px; padding: 0 6px; border: 2px solid #fff; border-radius: 13px 13px 13px 2px; color: #fff; font: 700 12px/22px var(--font); background: var(--pin, var(--accent)); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); cursor: pointer; }
+.mp-pin.is-on { z-index: 2; transform: translate(-50%, -100%) scale(1.25); }
+.mp-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.mp-zoom .icon-btn { background: var(--panel); border: 1px solid var(--line); font-size: 18px; }
+.mp-attr { position: absolute; right: 0; bottom: 0; margin: 0; padding: 1px 6px; background: rgba(255, 255, 255, .85); color: #333; }
+.mp-attr a { color: inherit; }
+.mp-list { display: grid; gap: 10px; min-width: 0; max-height: min(70vh, 620px); overflow: auto; }
+.mp-label { font-size: var(--fs-title); }
+.mp-dayh { display: flex; gap: 6px; align-items: center; font-size: var(--fs-meta); color: var(--ink-2); margin-bottom: 4px; }
+.mp-ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mp-item { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mp-item:hover, .mp-item.is-on { background: var(--panel); border-color: var(--line); }
+.mp-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.mp-num { flex: none; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; color: #fff; font: 700 12px/22px var(--font); text-align: center; background: var(--pin, var(--accent)); }
+.mp-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pin, var(--accent)); }
+.mp-c0 { --pin: var(--p2); } .mp-c1 { --pin: var(--p1); } .mp-c2 { --pin: var(--p4); } .mp-c3 { --pin: var(--p3); } .mp-c4 { --pin: var(--p5); } .mp-c5 { --pin: var(--p6); }
+@media (max-width: 759px) {
+  .mp-layout { grid-template-columns: minmax(0, 1fr); }
+  .mp-map { height: 56vh; min-height: 260px; }
+  .mp-list { max-height: none; }
+  .mp-picker select { max-width: 160px; }
+}
