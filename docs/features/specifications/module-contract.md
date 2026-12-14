@@ -1,5 +1,8 @@
 # Feature module contract (read before touching a feature module)
 
+> DB access is async (ADR-0007): `await tripAccess(…)`, `await repo.*`, `await db.get/all/run`, `await db.tx(async () => …)`.
+> Postgres SQL: INTEGER flags compared with `= 1`, `NULLS FIRST/LAST` where NULL order matters, qualify columns in upserts.
+
 Every page of a trip is one **module** = server routes + client view + CSS + tests. Modules never edit
 shared/core files; if you need a core change, describe it in your hand-off (`docs/agent/session-handoff.md`).
 
@@ -93,7 +96,7 @@ export async function mount(el, ctx) {           // el = page container under th
 - A half-written file of another module can break the whole server, so run your tests with only your module loaded:
   `TP_MODULES=<module> node --test tests/api/<module>.test.js` (PowerShell: `$env:TP_MODULES='<module>'; node --test …`). Core modules always load.
 - Lint your files: `node scripts/lint.js` (reports all files; fix only yours).
-- Do not start long-running servers on port 3000; tests use ephemeral ports. For a manual UI check run `PORT=31xx DB_FILE=var/<module>-dev.db TP_MODULES=<module> node server/index.js` on your own port.
+- Do not start long-running servers on port 3000; tests use ephemeral ports. For a manual UI check run `PORT=31xx PGLITE_DIR=var/<module>-dev TP_MODULES=<module> node server/index.js` on your own port.
 
 ## Read APIs other modules may consume (shapes are binding)
 - Stays: `GET /api/trips/:id/stays` → `{ sections: [{ id, city, flag, check_in, check_out, notes[], position, version, options: [{ …all stay_options columns, JSON parsed, booleans decoded }] }] }` (sections ordered by check_in, options by position). At most one option per section has `status = 'chosen'` (choosing one demotes the previous chosen to `option`).

@@ -92,15 +92,15 @@ test('keys are per user, bound to one method + path, and validated', async () =>
 test('a replay while the first request is still running → 503 (kept queued); an abandoned one runs again', async () => {
   const { a, T } = await setup();
   const k = key();
-  srv.db.run('INSERT INTO idempotency_keys (user_id, idem_key, method, path, status, body, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)',
+  await srv.db.run('INSERT INTO idempotency_keys (user_id, idem_key, method, path, status, body, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)',
     a.user.id, k, 'POST', T('/checklist'), new Date().toISOString());
   const busy = await a.post(T('/checklist'), { title: 'Visa' }, K(k));
   assert.equal(busy.status, 503);
   assert.equal(busy.body.error.code, 'in_progress');
-  srv.db.run('UPDATE idempotency_keys SET created_at = ? WHERE user_id = ? AND idem_key = ?', new Date(Date.now() - 5 * 60e3).toISOString(), a.user.id, k);
+  await srv.db.run('UPDATE idempotency_keys SET created_at = ? WHERE user_id = ? AND idem_key = ?', new Date(Date.now() - 5 * 60e3).toISOString(), a.user.id, k);
   const again = await a.post(T('/checklist'), { title: 'Visa' }, K(k));
   assert.equal(again.status, 201);
-  const row = srv.db.get('SELECT status FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', a.user.id, k);
+  const row = await srv.db.get('SELECT status FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', a.user.id, k);
   assert.equal(row.status, 201);
 });
 
@@ -108,13 +108,13 @@ test('stored keys expire after 7 days', async () => {
   const { a, T } = await setup();
   const old = key();
   const fresh = key();
-  srv.db.run('INSERT INTO idempotency_keys (user_id, idem_key, method, path, status, body, created_at) VALUES (?, ?, ?, ?, 201, ?, ?)',
+  await srv.db.run('INSERT INTO idempotency_keys (user_id, idem_key, method, path, status, body, created_at) VALUES (?, ?, ?, ?, 201, ?, ?)',
     a.user.id, old, 'POST', T('/checklist'), '{}', new Date(Date.now() - 8 * 864e5).toISOString());
   assert.equal((await a.post(T('/checklist'), { title: 'Visa' }, K(fresh))).status, 201);
-  const n = idempotency.purge(srv.db);
+  const n = await idempotency.purge(srv.db);
   assert.ok(n >= 1);
-  assert.equal(srv.db.get('SELECT 1 AS x FROM idempotency_keys WHERE idem_key = ?', old), undefined);
-  assert.ok(srv.db.get('SELECT 1 AS x FROM idempotency_keys WHERE idem_key = ?', fresh));
+  assert.equal(await srv.db.get('SELECT 1 AS x FROM idempotency_keys WHERE idem_key = ?', old), undefined);
+  assert.ok(await srv.db.get('SELECT 1 AS x FROM idempotency_keys WHERE idem_key = ?', fresh));
 });
 
 test('replayed ticks and reviews are absolute (the outbox may re-send them safely)', async () => {
@@ -155,5 +155,5 @@ test('a queued write for a role that lost access is rejected (4xx → dropped by
   const k = key();
   const r = await v.post(T(`/checklist/${task.id}/done`), { done: true }, K(k));
   assert.equal(r.status, 403);
-  assert.equal(srv.db.get('SELECT 1 AS x FROM idempotency_keys WHERE idem_key = ?', k), undefined);
+  assert.equal(await srv.db.get('SELECT 1 AS x FROM idempotency_keys WHERE idem_key = ?', k), undefined);
 });

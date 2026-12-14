@@ -200,7 +200,7 @@ test('past trip: purchases and group writes answer 409 trip_ended; reads still w
   const { a, T, tripId } = await setup();
   const g = (await a.post(T('/purchase-groups'), { label: 'Klook' })).body.group;
   const p = (await a.post(T('/purchases'), { group_id: g.id, title: 'Museum', amount: 300000, pax: 2 })).body.item;
-  srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
+  await srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
   const writes = [
     a.post(T('/purchase-groups'), { label: 'New' }),
     a.patch(T(`/purchase-groups/${g.id}`), { version: g.version, label: 'X' }),

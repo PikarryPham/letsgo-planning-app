@@ -16,29 +16,31 @@ const STALE_MS = 60 * 1000;
 const PURGE_EVERY_MS = 10 * 60 * 1000;
 let lastPurge = 0;
 
-function purge(db, now = Date.now()) {
+async function purge(db, now = Date.now()) {
   const cutoff = new Date(now - TTL_DAYS * 864e5).toISOString();
-  return db.run('DELETE FROM idempotency_keys WHERE created_at < ?', cutoff).changes;
+  return (await db.run('DELETE FROM idempotency_keys WHERE created_at < ?', cutoff)).changes;
 }
 
-function maybePurge(db, now) {
+async function maybePurge(db, now) {
   if (now - lastPurge < PURGE_EVERY_MS) return;
   lastPurge = now;
-  try { purge(db, now); } catch { /* best effort */ }
+  try { await purge(db, now); } catch { /* best effort */ }
 }
 
 /**
  * Call after the route matched and req.user is loaded, before the handlers.
- * Returns { replayed: true } when the stored answer was sent (skip the handlers), else null.
+ * Resolves { replayed: true } when the stored answer was sent (skip the handlers), else null.
+ * The answer is stored BEFORE the response is sent (res.end waits for the write): on serverless hosts the process
+ * may be frozen as soon as the response is finished, so nothing may run after it.
  */
-function begin(db, req, res, path) {
+async function begin(db, req, res, path) {
   const key = req.headers['idempotency-key'];
   if (!key || req.method === 'GET' || req.method === 'HEAD' || !req.user) return null;
   if (typeof key !== 'string' || !KEY_RE.test(key)) throw new HttpError(400, 'bad_request', 'Header Idempotency-Key không hợp lệ');
   const now = Date.now();
-  maybePurge(db, now);
+  await maybePurge(db, now);
   const userId = req.user.id;
-  const row = db.get('SELECT method, path, status, body, created_at FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
+  const row = await db.get('SELECT method, path, status, body, created_at FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
   if (row) {
     if (row.method !== req.method || row.path !== path) throw new HttpError(400, 'idempotency_mismatch', 'Idempotency-Key này đã được dùng cho một yêu cầu khác');
     if (row.status >= 200) {
@@ -47,30 +49,31 @@ function begin(db, req, res, path) {
       return { replayed: true };
     }
     if (now - Date.parse(row.created_at) < STALE_MS) throw new HttpError(503, 'in_progress', 'Thay đổi này vẫn đang được lưu. Hệ thống sẽ thử lại.');
-    db.run('DELETE FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
+    await db.run('DELETE FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
   }
-  db.run('INSERT INTO idempotency_keys (user_id, idem_key, method, path, status, body, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)',
+  await db.run('INSERT INTO idempotency_keys (user_id, idem_key, method, path, status, body, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)',
     userId, key, req.method, path, new Date(now).toISOString());
 
   let settled = false;
-  const settle = (status, chunk) => {
+  const settle = async (status, chunk) => {
     if (settled) return;
     settled = true;
     try {
       if (status >= 200 && status < 300) {
         const body = chunk === undefined || chunk === null ? '' : Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
-        db.run('UPDATE idempotency_keys SET status = ?, body = ? WHERE user_id = ? AND idem_key = ?', status, body, userId, key);
+        await db.run('UPDATE idempotency_keys SET status = ?, body = ? WHERE user_id = ? AND idem_key = ?', status, body, userId, key);
       } else {
-        db.run('DELETE FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
+        await db.run('DELETE FROM idempotency_keys WHERE user_id = ? AND idem_key = ?', userId, key);
       }
     } catch { /* never break the response */ }
   };
   const end = res.end;
   res.end = function patchedEnd(chunk, ...rest) {
-    settle(res.statusCode, typeof chunk === 'function' ? undefined : chunk);
-    return end.call(this, chunk, ...rest);
+    // store first, then finish the response (see begin() doc)
+    settle(res.statusCode, typeof chunk === 'function' ? undefined : chunk).finally(() => end.call(this, chunk, ...rest));
+    return this;
   };
-  res.on('close', () => settle(0));
+  res.on('close', () => { settle(0); });
   return null;
 }
 

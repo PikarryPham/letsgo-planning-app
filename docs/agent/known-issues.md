@@ -17,9 +17,10 @@ Update in place; remove entries when fixed. Module details: `docs/agent/handoffs
 - Past-trip read-only is enforced in the Checklist/Purchases UI only, not on the server.
 - Times: "home time" uses the viewer's browser time zone (trips have no home tz column); Money uses browser-local time for new expenses. Consider `trips.home_tz`.
 - Reviews of fixed kinds (flight/transport/visa/booked) hide Confirm/Reject via CSS; `mountReview` could take a `notesOnly` option.
-- In-memory login rate limiter and single SQLite file → single-process deployment (ADR-0001 consequences).
-- Receipts are BLOBs in SQLite (≤ 450 KB each); move to object storage if volume grows.
-- `node:sqlite` may print an ExperimentalWarning on Node 22/24 — harmless.
+- Login rate limiter is in memory: on Vercel it counts per function instance (ADR-0007).
+- Receipts are BYTEA rows in Postgres (≤ 450 KB each); move to object storage (Vercel Blob) if volume grows.
+- PGlite (local/tests) allows one process per data directory; first start takes ~2–3 s. Neon free tier wakes up slowly after idle.
+- Packing list sorts by `lower(label)` with the database collation (was SQLite NOCASE, ASCII-only).
 - Real-time sync is polling (12 s); SSE on the same `revision` counter is the upgrade path.
 
 ## Remaining parity gaps (final reference pass, 2026-11-26)

@@ -1,6 +1,6 @@
 # Data model
 
-DDL is the source of truth: `server/db/migrations/001_core.sql` (accounts, trips, sharing, log), `002_features.sql` (content),
+DDL (Postgres, ADR-0007) is the source of truth: `server/db/migrations/001_core.sql` (accounts, trips, sharing, log), `002_features.sql` (content),
 `003_idempotency.sql` (offline replay), `004_stays.sql` (stay picks), `005_board.sql` (`items.done_set`).
 This page explains relationships and invariants only.
 
@@ -23,7 +23,7 @@ trips 1─* expenses 1─* expense_shares (person_id) ; expenses 1─0..1 receip
 ```
 
 ## Invariants
-- Every content row has `trip_id` (FK, `ON DELETE CASCADE`). Cross-row references (day_id, section_id, group_id, person ids, link_id) must point into the **same trip** — enforced in routes (SQLite can't express it).
+- Every content row has `trip_id` (FK, `ON DELETE CASCADE`). Cross-row references (day_id, section_id, group_id, person ids, link_id) must point into the **same trip** — enforced in routes (a plain FK can't express it).
 - `version` starts at 1, +1 on every update (optimistic concurrency, ADR-0003). `trips.revision` +1 on any change inside the trip.
 - Money: Σ`expense_shares.computed_amount` = `amount + fee_amount`; Σ`computed_base_amount` = `base_amount` = round((amount+fee) × fx_rate_to_base). Rate frozen on the expense. Expenses/settlements soft-delete (`deleted_at`).
 - Prices: `items.price_pp` is per person in base currency (NULL = unpriced, 0 = free). `stay_options.price_total` and `purchases.amount` are whole-party totals (÷ pax for per-person).

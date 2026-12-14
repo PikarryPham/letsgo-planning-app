@@ -4,12 +4,12 @@
 'use strict';
 
 const costProviders = new Set(); // Set: registering twice (several apps in one test process) is harmless
-/** Feature modules register a function (db, tripId) → planned cost per person (base currency) contribution. */
+/** Feature modules register an async function (db, tripId) → planned cost per person (base currency) contribution. */
 function registerCostProvider(fn) { costProviders.add(fn); }
 
-function costPerPerson(db, tripId) {
+async function costPerPerson(db, tripId) {
   let total = 0;
-  for (const fn of costProviders) total += Number(fn(db, tripId)) || 0;
+  for (const fn of costProviders) total += Number(await fn(db, tripId)) || 0;
   return Math.round(total);
 }
 
@@ -30,22 +30,22 @@ function diff(before, after) {
 
 // Called AFTER the row was written, inside the same transaction: "before" cost = the
 // after-cost of the previous logged change; "after" cost = recomputed now.
-function recordChange(ctx, { entity, entityId, action, label, before, after }) {
+async function recordChange(ctx, { entity, entityId, action, label, before, after }) {
   const { db, trip, user, person } = ctx;
   const at = new Date().toISOString();
-  const costBefore = lastCost(db, trip.id);
-  const costAfter = costPerPerson(db, trip.id);
-  db.run(
+  const costBefore = await lastCost(db, trip.id);
+  const costAfter = await costPerPerson(db, trip.id);
+  await db.run(
     `INSERT INTO changes (trip_id, at, user_id, person_id, entity, entity_id, action, label, before_json, after_json, cost_pp_before, cost_pp_after)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     trip.id, at, user?.id ?? null, person?.id ?? null, entity, String(entityId), action, label ?? null,
     before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null, costBefore, costAfter,
   );
-  db.run('UPDATE trips SET revision = revision + 1, updated_at = ? WHERE id = ?', at, trip.id);
+  await db.run('UPDATE trips SET revision = revision + 1, updated_at = ? WHERE id = ?', at, trip.id);
 }
 
-function lastCost(db, tripId) {
-  const r = db.get('SELECT cost_pp_after FROM changes WHERE trip_id = ? ORDER BY id DESC LIMIT 1', tripId);
+async function lastCost(db, tripId) {
+  const r = await db.get('SELECT cost_pp_after FROM changes WHERE trip_id = ? ORDER BY id DESC LIMIT 1', tripId);
   return r ? r.cost_pp_after : costPerPerson(db, tripId);
 }
 

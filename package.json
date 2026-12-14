@@ -2,8 +2,10 @@
   "name": "travel-plan",
   "version": "2.0.0",
   "private": true,
-  "description": "Multi-user travel planning web app (timeline, stays, money, board, checklist, purchases, changes) + the legacy Japan deck.",
-  "engines": { "node": ">=22.13" },
+  "description": "Multi-user travel planning web app (timeline, stays, money, board, checklist, purchases, changes) + the legacy Japan deck. Postgres (Neon) on Vercel, PGlite locally.",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
@@ -17,9 +19,16 @@
     "test:api": "node --test \"tests/api/**/*.test.js\"",
     "test:e2e": "node tests/e2e/run.js",
     "check": "npm run lint && npm test",
-    "verify": "npm run check && npm run test:e2e"
+    "verify": "npm run check && npm run test:e2e",
+    "vercel-build": "node scripts/build-vercel.js",
+    "db:import-sqlite": "node scripts/import-sqlite.js",
+    "test:e2e:vercel": "node -e \"process.env.E2E_SERVER='tests/e2e/vercel-sim.js';require('./tests/e2e/run.js')\""
   },
   "devDependencies": {
     "playwright-core": "1.49.1"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.17",
+    "postgres": "^3.4.11"
   }
 }

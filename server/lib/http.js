@@ -70,6 +70,10 @@ function serializeCookie(name, value, opts = {}) {
 }
 
 function readBody(req, limit) {
+  // api/index.js (Vercel) has already read the body into req.rawBody
+  if (Buffer.isBuffer(req.rawBody)) {
+    return req.rawBody.length > limit ? Promise.reject(new HttpError(413, 'payload_too_large', 'Dữ liệu gửi lên quá lớn')) : Promise.resolve(req.rawBody);
+  }
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];

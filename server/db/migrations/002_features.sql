@@ -34,11 +34,11 @@ CREATE TABLE items (
   is_action     INTEGER NOT NULL DEFAULT 0,    -- needs an action (book, call…)
   to_decide     INTEGER NOT NULL DEFAULT 0,    -- flagged for a decision
   core          INTEGER NOT NULL DEFAULT 0,    -- core step even if free
-  price_pp      REAL,                          -- base currency per person; NULL = not priced, 0 = free
-  est_amount    REAL,                          -- price in local currency
+  price_pp      DOUBLE PRECISION,                          -- base currency per person; NULL = not priced, 0 = free
+  est_amount    DOUBLE PRECISION,                          -- price in local currency
   est_currency  TEXT,
   est_placeholder INTEGER NOT NULL DEFAULT 0,  -- budget guess, not a real price
-  paid_amount   REAL,                          -- actually paid (base, per person) — "booked/held"
+  paid_amount   DOUBLE PRECISION,                          -- actually paid (base, per person) — "booked/held"
   booked        INTEGER NOT NULL DEFAULT 0,
   done          INTEGER NOT NULL DEFAULT 0,    -- board tick
   done_by       TEXT, done_at TEXT,
@@ -48,13 +48,13 @@ CREATE TABLE items (
   link          TEXT,
   image_url     TEXT,
   image_credit  TEXT,
-  lat           REAL, lng REAL,
+  lat           DOUBLE PRECISION, lng DOUBLE PRECISION,
   detail        TEXT,                          -- long text; " · " separated bullets
   note          TEXT,
   brief         TEXT,
   tradeoff      TEXT,                          -- for alternatives: why choose it
   extra         TEXT,                          -- JSON: flight {code, airline, dep, arr, ticket, bags} etc.
-  position      REAL NOT NULL DEFAULT 0,
+  position      DOUBLE PRECISION NOT NULL DEFAULT 0,
   version       INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT NOT NULL, updated_by TEXT
 );
@@ -69,7 +69,7 @@ CREATE TABLE stay_sections (
   check_in    TEXT,                            -- first night (YYYY-MM-DD)
   check_out   TEXT,                            -- morning of departure
   notes       TEXT,                            -- JSON array of strings
-  position    REAL NOT NULL DEFAULT 0,
+  position    DOUBLE PRECISION NOT NULL DEFAULT 0,
   version     INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT NOT NULL, updated_by TEXT
 );
@@ -80,8 +80,8 @@ CREATE TABLE stay_options (
   section_id    TEXT NOT NULL REFERENCES stay_sections(id) ON DELETE CASCADE,
   name          TEXT NOT NULL,
   status        TEXT NOT NULL DEFAULT 'option' CHECK (status IN ('chosen','option','rejected')),
-  price_total   REAL,                          -- whole stay, whole party, base currency
-  price_local   REAL, price_currency TEXT,
+  price_total   DOUBLE PRECISION,                          -- whole stay, whole party, base currency
+  price_local   DOUBLE PRECISION, price_currency TEXT,
   nights        INTEGER,
   room          TEXT,
   booked        INTEGER NOT NULL DEFAULT 0,
@@ -101,7 +101,7 @@ CREATE TABLE stay_options (
   walk          TEXT,                          -- JSON [{to, min}]
   amenities     TEXT,                          -- JSON {kitchen, lift, bed, bath, ac, quiet, …}
   note          TEXT,
-  position      REAL NOT NULL DEFAULT 0,
+  position      DOUBLE PRECISION NOT NULL DEFAULT 0,
   version       INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT NOT NULL, updated_by TEXT
 );
@@ -118,12 +118,12 @@ CREATE TABLE checklist_items (
   due_date    TEXT,                            -- NULL → the day before departure
   status      TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo','waiting')),
   to_decide   INTEGER NOT NULL DEFAULT 0,
-  price       REAL,                            -- base; NULL = not priced, 0 = no cost
-  est_amount  REAL, est_currency TEXT, est_placeholder INTEGER NOT NULL DEFAULT 0,
+  price       DOUBLE PRECISION,                            -- base; NULL = not priced, 0 = no cost
+  est_amount  DOUBLE PRECISION, est_currency TEXT, est_placeholder INTEGER NOT NULL DEFAULT 0,
   in_total    INTEGER NOT NULL DEFAULT 1,      -- counts in the trip total per person
   detail      TEXT, note TEXT, brief TEXT, map_url TEXT,
   done        INTEGER NOT NULL DEFAULT 0, done_by TEXT, done_at TEXT,
-  position    REAL NOT NULL DEFAULT 0,
+  position    DOUBLE PRECISION NOT NULL DEFAULT 0,
   version     INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT NOT NULL, updated_by TEXT
 );
@@ -137,7 +137,7 @@ CREATE TABLE packing_items (
   owner_person_id TEXT REFERENCES trip_people(id) ON DELETE SET NULL,  -- NULL = shared
   packed_by   TEXT REFERENCES trip_people(id) ON DELETE SET NULL,
   packed_at   TEXT,
-  position    REAL NOT NULL DEFAULT 0,
+  position    DOUBLE PRECISION NOT NULL DEFAULT 0,
   version     INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT NOT NULL, updated_by TEXT
 );
@@ -150,7 +150,7 @@ CREATE TABLE purchase_groups (
   via         TEXT,                            -- app | tours | official | online | shop | cash
   buyer_person_id TEXT REFERENCES trip_people(id) ON DELETE SET NULL,
   note        TEXT,
-  position    REAL NOT NULL DEFAULT 0,
+  position    DOUBLE PRECISION NOT NULL DEFAULT 0,
   version     INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT NOT NULL, updated_by TEXT
 );
@@ -164,16 +164,16 @@ CREATE TABLE purchases (
   kind        TEXT NOT NULL DEFAULT 'other' CHECK (kind IN ('hotel','flight','train','tour','ticket','insurance','esim','cash','gear','other')),
   country     TEXT,
   link        TEXT,
-  amount      REAL,                            -- planned price for the whole party (base)
+  amount      DOUBLE PRECISION,                            -- planned price for the whole party (base)
   pax         INTEGER NOT NULL DEFAULT 1 CHECK (pax >= 1),
   who         TEXT,                            -- JSON array of person ids it is for (empty = group buyer)
   buy_by      TEXT, cancel_by TEXT,
-  charged     REAL, charged_by TEXT, charged_at TEXT,   -- actual amount charged (base)
+  charged     DOUBLE PRECISION, charged_by TEXT, charged_at TEXT,   -- actual amount charged (base)
   detail      TEXT, message TEXT,
   optional    INTEGER NOT NULL DEFAULT 0,
   in_total    INTEGER NOT NULL DEFAULT 0,      -- also counted in the trip plan total
   done        INTEGER NOT NULL DEFAULT 0, done_by TEXT, done_at TEXT,
-  position    REAL NOT NULL DEFAULT 0,
+  position    DOUBLE PRECISION NOT NULL DEFAULT 0,
   version     INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL, created_by TEXT, updated_at TEXT NOT NULL, updated_by TEXT
 );
@@ -185,16 +185,16 @@ CREATE TABLE expenses (
   title           TEXT NOT NULL,
   note            TEXT,
   category        TEXT CHECK (category IN ('food','transport','activities','shopping','lodging','flights','other')),
-  amount          REAL NOT NULL,                -- in `currency`, before fee
+  amount          DOUBLE PRECISION NOT NULL,                -- in `currency`, before fee
   currency        TEXT NOT NULL,
-  fx_rate_to_base REAL NOT NULL DEFAULT 1,      -- frozen on the record
+  fx_rate_to_base DOUBLE PRECISION NOT NULL DEFAULT 1,      -- frozen on the record
   fx_source       TEXT NOT NULL DEFAULT 'base' CHECK (fx_source IN ('base','plan','manual')),
   fx_rate_date    TEXT,
   fee_type        TEXT CHECK (fee_type IN ('percent','absolute')),
-  fee_value       REAL,
-  fee_amount      REAL NOT NULL DEFAULT 0,
+  fee_value       DOUBLE PRECISION,
+  fee_amount      DOUBLE PRECISION NOT NULL DEFAULT 0,
   fee_shared      INTEGER NOT NULL DEFAULT 1,
-  base_amount     REAL NOT NULL,                -- round((amount + fee) * rate)
+  base_amount     DOUBLE PRECISION NOT NULL,                -- round((amount + fee) * rate)
   paid_by         TEXT NOT NULL REFERENCES trip_people(id),
   split_method    TEXT NOT NULL CHECK (split_method IN ('equal','personal','treating','ratio','exact','percentage')),
   spent_on        TEXT NOT NULL,                -- local date
@@ -212,9 +212,9 @@ CREATE TABLE expense_shares (
   expense_id      TEXT NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
   person_id       TEXT NOT NULL REFERENCES trip_people(id),
   included        INTEGER NOT NULL DEFAULT 1,   -- personal ticks
-  weight_or_value REAL,                         -- ratio weight | exact amount | percent
-  computed_amount REAL NOT NULL,                -- in expense currency, fee-inclusive
-  computed_base_amount REAL NOT NULL,
+  weight_or_value DOUBLE PRECISION,                         -- ratio weight | exact amount | percent
+  computed_amount DOUBLE PRECISION NOT NULL,                -- in expense currency, fee-inclusive
+  computed_base_amount DOUBLE PRECISION NOT NULL,
   PRIMARY KEY (expense_id, person_id)
 );
 
@@ -223,7 +223,7 @@ CREATE TABLE receipts (
   trip_id     TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   mime        TEXT NOT NULL CHECK (mime IN ('image/jpeg','image/png','image/webp')),
   size        INTEGER NOT NULL,
-  data        BLOB NOT NULL,
+  data        BYTEA NOT NULL,
   uploaded_by TEXT, uploaded_at TEXT NOT NULL
 );
 
@@ -232,11 +232,11 @@ CREATE TABLE settlements (
   trip_id         TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
   from_person     TEXT NOT NULL REFERENCES trip_people(id),
   to_person       TEXT NOT NULL REFERENCES trip_people(id),
-  amount          REAL NOT NULL CHECK (amount > 0),
+  amount          DOUBLE PRECISION NOT NULL CHECK (amount > 0),
   currency        TEXT NOT NULL,
-  fx_rate_to_base REAL NOT NULL DEFAULT 1,
+  fx_rate_to_base DOUBLE PRECISION NOT NULL DEFAULT 1,
   fx_source       TEXT NOT NULL DEFAULT 'base',
-  base_amount     REAL NOT NULL,
+  base_amount     DOUBLE PRECISION NOT NULL,
   note            TEXT,
   settled_on      TEXT NOT NULL,
   version         INTEGER NOT NULL DEFAULT 1,

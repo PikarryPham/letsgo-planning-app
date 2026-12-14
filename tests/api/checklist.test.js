@@ -213,7 +213,7 @@ test('past trip: every checklist and packing write answers 409 trip_ended; reads
   const { a, T, tripId } = await setup();
   const task = (await a.post(T('/checklist'), { title: 'Visa' })).body.item;
   const pack = (await a.post(T('/packing'), { label: 'Socks' })).body.item;
-  srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
+  await srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
   const writes = [
     a.post(T('/checklist'), { title: 'New' }),
     a.patch(T(`/checklist/${task.id}`), { version: task.version, title: 'X' }),
@@ -232,7 +232,7 @@ test('past trip: every checklist and packing write answers 409 trip_ended; reads
   const list = await a.get(T('/checklist'));
   assert.equal(list.status, 200);
   assert.equal(list.body.items[0].done, false, 'nothing changed');
-  srv.db.run("UPDATE trips SET end_date = '2099-01-05' WHERE id = ?", tripId);
+  await srv.db.run("UPDATE trips SET end_date = '2099-01-05' WHERE id = ?", tripId);
   assert.equal((await a.post(T(`/checklist/${task.id}/done`), { done: true })).status, 200);
 });
 

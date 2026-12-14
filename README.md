@@ -4,29 +4,59 @@ Repo gồm **hai phần**:
 1. **Multi-user Travel Planning app** (mới) — `server/` + `web/`, chạy tại `/app/`: tài khoản, nhiều trip, mời thành viên bằng invite code, phân quyền owner/editor/viewer, Timeline · Stays · Money · Board · Checklist · Purchases · Changes · Settings. Agent: đọc `AGENTS.md` trước.
 2. **Japan Travel Planning deck** (baseline, giữ nguyên) — mô tả bên dưới.
 
-## Multi-user app — setup
-Yêu cầu: **Node.js ≥ 22.13** (dùng `node:sqlite` có sẵn, không có runtime dependency). E2E cần Edge hoặc Chrome đã cài.
+## Multi-user app — chạy local
+Yêu cầu: **Node.js ≥ 22.13**. Database là **Postgres**: trên Vercel dùng Neon (`DATABASE_URL`); khi chạy local không có
+`DATABASE_URL` thì app dùng **PGlite** (Postgres nhúng, không cần cài gì) lưu ở `var/pglite`. E2E cần Edge hoặc Chrome.
 ```
-npm install                 # chỉ cài playwright-core (dev, cho E2E)
-npm run db:migrate          # tạo var/travel.db
-npm run db:seed             # (tuỳ chọn) 2 user demo + trip "Japan in autumn" dựng từ data/locations.js; in mật khẩu 1 lần
+npm install
+npm run db:migrate          # tạo/ cập nhật schema (PGlite: var/pglite, hoặc DATABASE_URL nếu có)
+npm run db:seed             # (tuỳ chọn) 2 user demo + trip mẫu; in mật khẩu 1 lần
 npm start                   # http://127.0.0.1:3000/app/
 ```
-Kiểm tra: `npm run lint` · `npm test` (unit + API) · `npm run test:e2e` (2 user, 8 trang × 3 kích thước, dark mode) · `npm run verify` (tất cả).
+Kiểm tra: `npm run lint` · `npm test` (unit + API, PGlite in-memory) · `npm run test:e2e` · `npm run verify` (tất cả).
+PGlite chỉ cho **một process** mở cùng lúc: dừng `npm start` trước khi chạy `db:*` trên cùng thư mục dữ liệu.
+
+**Dữ liệu cũ (SQLite `var/travel.db`, trước khi chuyển sang Postgres):** `npm run db:import-sqlite` chép toàn bộ sang
+database đích (`DATABASE_URL` nếu có, không thì PGlite local). Chỉ chạy khi đích chưa có user; mọi người đăng nhập lại.
 
 ### Cấu hình (biến môi trường)
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `PORT` / `HOST` | `3000` / `127.0.0.1` | địa chỉ lắng nghe (`HOST=0.0.0.0` trong container) |
-| `DB_FILE` | `var/travel.db` | file SQLite — phải nằm trên ổ lưu trữ bền |
+| `DATABASE_URL` | – | Postgres (Neon: chuỗi **pooled**). Trống → PGlite local |
+| `PGLITE_DIR` | `var/pglite` | thư mục dữ liệu PGlite khi không có `DATABASE_URL` |
+| `PORT` / `HOST` | `3000` / `127.0.0.1` | địa chỉ lắng nghe (server chạy lâu dài) |
 | `SESSION_DAYS` | `30` | hạn phiên đăng nhập (trượt) |
-| `SECURE_COOKIES` | – | `1` khi chạy sau HTTPS |
-| `TRUST_PROXY` | – | `1` khi sau reverse proxy (lấy IP từ X-Forwarded-For cho rate limit) |
-| `AUTH_RATE_LIMIT` | `30` | số lần đăng nhập/đăng ký mỗi IP mỗi 15 phút |
+| `SECURE_COOKIES` / `TRUST_PROXY` | bật trên Vercel | `1` khi tự host sau HTTPS / reverse proxy |
+| `AUTH_RATE_LIMIT` | `30` | số lần đăng nhập/đăng ký mỗi IP mỗi 15 phút (đếm theo từng instance) |
+| `PG_POOL_MAX` | `5` | số kết nối Postgres tối đa mỗi instance |
 | `SEED_PASSWORD` | ngẫu nhiên | mật khẩu cho user demo khi seed |
 
-### Deploy
-Một tiến trình Node + ổ đĩa bền (Render / Fly.io / Railway / VPS / Docker): `npm run db:migrate && npm start`, đặt TLS phía trước, bật `SECURE_COOKIES=1`, `TRUST_PROXY=1`, `HOST=0.0.0.0`, sao lưu định kỳ file `DB_FILE`. Vercel serverless **không** chạy được app (FS tạm thời) — bản deploy Vercel hiện tại vẫn chỉ phục vụ deck tĩnh (`.vercelignore` đã loại thư mục app). Chi tiết: `docs/architecture/decisions/0005-legacy-deck-and-deployment.md`.
+## Deploy public (Vercel + Neon, miễn phí)
+Cùng cách với repo pokemon-gacha. Cấu hình nằm sẵn trong repo: `vercel.json` (function `api/index.js` phục vụ `/api` và
+`/app`, region `sin1`), `scripts/build-vercel.js` (chạy migration lên Neon rồi dựng `public/` chứa deck Nhật),
+`.vercelignore` (loại file nội bộ). Chi tiết kiến trúc: `docs/architecture/decisions/0007-postgres-neon-vercel.md`.
+
+1. **Tạo database:** [neon.tech](https://neon.tech) → tạo project, region **AWS Asia Pacific (Singapore)** (cùng region với
+   function `sin1`; chọn region khác thì sửa `regions` trong `vercel.json` cho khớp). Copy connection string **pooled**.
+2. **(Tuỳ chọn) chuyển dữ liệu cũ lên Neon:** trên máy local, đặt `DATABASE_URL` = chuỗi Neon rồi chạy
+   `npm run db:import-sqlite` (PowerShell: `$env:DATABASE_URL="postgres://…"; npm run db:import-sqlite`).
+3. **Vercel:** [vercel.com](https://vercel.com) → *Add New → Project* → import repo `letsgo-planning-app`.
+   - Framework Preset: **Other**. Build/Output: để mặc định (đã khai báo trong `vercel.json`).
+   - Environment Variables: `DATABASE_URL` = chuỗi Neon (tick **Production** và **Preview**).
+   - Production Branch: nhánh chứa code này (merge `feature/multi-user` vào `main`, hoặc chọn `feature/multi-user`).
+4. **Deploy.** Build chạy migration lên Neon trước. Xong có link `https://<tên-project>.vercel.app` → tự chuyển tới `/app/`;
+   deck Nhật vẫn ở `/index.html`, `/budget/`.
+
+Mỗi lần push lên nhánh production, Vercel tự deploy lại. Đổi schema = thêm file `server/db/migrations/NNN_*.sql` (Postgres).
+
+Lưu ý khi deploy:
+- **Build báo `DATABASE_URL chưa được cấu hình`**: biến chưa thêm hoặc chưa tick môi trường; biến mới chỉ áp dụng cho lần deploy sau.
+- **Push mà Vercel không deploy** (gói Hobby, repo private): email tác giả commit phải gắn với tài khoản GitHub. Kiểm tra
+  `git config user.email` của repo này; nếu không phải email của tài khoản GitHub thì đặt
+  `git config user.email "<id>+<username>@users.noreply.github.com"` cho các commit sau.
+- **Nút "Redeploy"** build lại đúng commit cũ; muốn commit mới nhất thì push commit mới hoặc *Create Deployment* với tên nhánh.
+- **Chậm bất thường**: kiểm tra region Neon và `regions` trong `vercel.json` có cùng nơi không (mỗi thao tác chạy nhiều câu SQL).
+- Lần đầu sau thời gian rảnh, Neon (gói free) "thức dậy" mất vài giây; request đầu có thể chậm.
 
 Tài liệu: kiến trúc `docs/architecture/`, tính năng & parity `docs/features/`, trạng thái & handoff `docs/agent/`.
 
@@ -38,7 +68,7 @@ Mở trực tiếp bằng trình duyệt (không cần server, không cần buil
 
 | File | Dùng cho | Nội dung |
 |---|---|---|
-| **`index.html`** | **Public** — bản deploy lên Vercel, gửi link cho người khác | Toàn bộ deck, **không có** chương "Hệ thống" |
+| **`index.html`** | **Public** — deck phục vụ tĩnh trên Vercel (`/index.html`), gửi link cho người khác | Toàn bộ deck, **không có** chương "Hệ thống" |
 | **`index-internal.html`** | **Nội bộ** — chỉ mở trên máy, **không public, không gửi link** | Đầy đủ, thêm chương "Hệ thống" (địa điểm thiếu / chưa xác minh, cách mở rộng, trạng thái dự án) |
 
 | **`home.html`** | **Trang chủ** (public) | Câu trả lời nhanh về ngân sách (tính trực tiếp bằng mô hình) + lối vào hai module |

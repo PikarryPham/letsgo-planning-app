@@ -18,7 +18,7 @@
 // /choose (demote, log, revision bump) — unless the section's chosen stay is booked. Travellers without an account
 // are ignored; with nobody linked consensus never triggers. An ordinary review through PUT /feedback that turns a
 // picked option into anything but Confirm cancels the pick (the new review stays). Consensus is re-checked after a
-// pick, after any stay_option review (feedback hook) and lazily on GET /stays (people may have been unlinked).
+// pick, after any stay_option review (feedback hook) and when travellers are linked/unlinked/deleted (onPeopleChanged).
 'use strict';
 const { err, readJson, sendJson } = require('../lib/http');
 const { clean, expectVersion, ID_RE } = require('../lib/validate');
@@ -166,37 +166,37 @@ const decodeSection = (s) => {
   return s;
 };
 
-function getSection(db, tripId, id) {
-  const s = repo.getRow(db, 'stay_sections', tripId, id);
+async function getSection(db, tripId, id) {
+  const s = await repo.getRow(db, 'stay_sections', tripId, id);
   if (!s) throw err.notFound('Không tìm thấy thành phố này');
   return decodeSection(s);
 }
-function getOption(db, tripId, id) {
-  const o = repo.getRow(db, 'stay_options', tripId, id);
+async function getOption(db, tripId, id) {
+  const o = await repo.getRow(db, 'stay_options', tripId, id);
   if (!o) throw err.notFound('Không tìm thấy phương án chỗ ở này');
   return decodeOption(o);
 }
 
 /** Demote every other chosen option of the section to 'option' (logged, version bumped). Call inside db.tx. */
-function demoteOthers(ctx, sectionId, keepId) {
+async function demoteOthers(ctx, sectionId, keepId) {
   const { db, trip, user } = ctx;
-  const others = db.all("SELECT id FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' AND id <> ?", trip.id, sectionId, keepId || '');
+  const others = await db.all("SELECT id FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' AND id <> ?", trip.id, sectionId, keepId || '');
   for (const { id } of others) {
-    const before = getOption(db, trip.id, id);
-    db.run("UPDATE stay_options SET status = 'option', version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?", repo.now(), user.id, id, trip.id);
-    const after = getOption(db, trip.id, id);
-    recordChange(ctx, { entity: 'stay_option', entityId: id, action: 'update', label: after.name, before, after });
+    const before = await getOption(db, trip.id, id);
+    await db.run("UPDATE stay_options SET status = 'option', version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?", repo.now(), user.id, id, trip.id);
+    const after = await getOption(db, trip.id, id);
+    await recordChange(ctx, { entity: 'stay_option', entityId: id, action: 'update', label: after.name, before, after });
   }
   return others.map((o) => o.id);
 }
 
-function listStays(db, tripId) {
-  const sections = repo.listRows(db, 'stay_sections', tripId, { order: "COALESCE(check_in, '9999'), position, created_at" }).map(decodeSection);
-  const options = repo.listRows(db, 'stay_options', tripId, { order: 'position, created_at' }).map(decodeOption);
+async function listStays(db, tripId) {
+  const sections = (await repo.listRows(db, 'stay_sections', tripId, { order: "COALESCE(check_in, '9999'), position, created_at" })).map(decodeSection);
+  const options = (await repo.listRows(db, 'stay_options', tripId, { order: 'position, created_at' })).map(decodeOption);
   // Paid = expenses linked to the option (Money module, AC-MO-17), same source as the header's Paid figure.
-  const paid = new Map(db.all("SELECT link_id, SUM(base_amount) AS paid FROM expenses WHERE trip_id = ? AND deleted_at IS NULL AND link_type = 'stay_option' GROUP BY link_id", tripId)
+  const paid = new Map((await db.all("SELECT link_id, SUM(base_amount) AS paid FROM expenses WHERE trip_id = ? AND deleted_at IS NULL AND link_type = 'stay_option' GROUP BY link_id", tripId))
     .map((r) => [r.link_id, r.paid]));
-  const picks = db.all('SELECT section_id, option_id, person_id, instead_of, created_at FROM stay_picks WHERE trip_id = ? ORDER BY created_at', tripId);
+  const picks = await db.all('SELECT section_id, option_id, person_id, instead_of, created_at FROM stay_picks WHERE trip_id = ? ORDER BY created_at, id', tripId);
   const bySection = new Map(sections.map((s) => [s.id, (s.options = [])]));
   const picksBySection = new Map(sections.map((s) => [s.id, (s.picks = [])]));
   for (const o of options) {
@@ -213,178 +213,183 @@ function listStays(db, tripId) {
 
 // ---- picks (AC-ST-11) -----------------------------------------------------
 const PICK_LABEL = 'Chọn phương án này';
-const linkedPeople = (db, tripId) => db.all('SELECT id, name FROM trip_people WHERE trip_id = ? AND user_id IS NOT NULL ORDER BY position, created_at', tripId);
-const reviewOf = (db, tripId, optionId, personId) => db.get("SELECT * FROM feedback WHERE trip_id = ? AND target_type = 'stay_option' AND target_id = ? AND person_id = ?", tripId, optionId, personId) || null;
-const personNameOf = (db, tripId, personId) => (db.get('SELECT name FROM trip_people WHERE id = ? AND trip_id = ?', personId, tripId) || {}).name || 'Ai đó';
+const linkedPeople = async (db, tripId) => await db.all('SELECT id, name FROM trip_people WHERE trip_id = ? AND user_id IS NOT NULL ORDER BY position, created_at', tripId);
+const reviewOf = async (db, tripId, optionId, personId) => await db.get("SELECT * FROM feedback WHERE trip_id = ? AND target_type = 'stay_option' AND target_id = ? AND person_id = ?", tripId, optionId, personId) || null;
+const personNameOf = async (db, tripId, personId) => (await db.get('SELECT name FROM trip_people WHERE id = ? AND trip_id = ?', personId, tripId) || {}).name || 'Ai đó';
 
 /** Write (insert/update/delete) one person's review of a stay option, logged like PUT /feedback. Call inside db.tx. */
-function setReview(ctx, option, personId, status, note) {
+async function setReview(ctx, option, personId, status, note) {
   const { db, trip } = ctx;
-  const before = reviewOf(db, trip.id, option.id, personId);
-  const label = `${personNameOf(db, trip.id, personId)} · ${option.name}`;
+  const before = await reviewOf(db, trip.id, option.id, personId);
+  const label = `${await personNameOf(db, trip.id, personId)} · ${option.name}`;
   const t = repo.now();
   if (status === undefined) { // delete: there was no review before the pick
     if (!before) return null;
-    db.run('DELETE FROM feedback WHERE id = ? AND trip_id = ?', before.id, trip.id);
-    recordChange(ctx, { entity: 'feedback', entityId: before.id, action: 'delete', label, before, after: null });
+    await db.run('DELETE FROM feedback WHERE id = ? AND trip_id = ?', before.id, trip.id);
+    await recordChange(ctx, { entity: 'feedback', entityId: before.id, action: 'delete', label, before, after: null });
     return null;
   }
   if (before && before.status === status && (before.note || null) === (note || null)) return before;
   if (before) {
-    db.run('UPDATE feedback SET status = ?, note = ?, addressed_at = NULL, addressed_by = NULL, version = version + 1, updated_at = ? WHERE id = ? AND trip_id = ?', status, note, t, before.id, trip.id);
+    await db.run('UPDATE feedback SET status = ?, note = ?, addressed_at = NULL, addressed_by = NULL, version = version + 1, updated_at = ? WHERE id = ? AND trip_id = ?', status, note, t, before.id, trip.id);
   } else {
-    db.run("INSERT INTO feedback (id, trip_id, target_type, target_id, person_id, status, note, updated_at) VALUES (?, ?, 'stay_option', ?, ?, ?, ?, ?)", newId(), trip.id, option.id, personId, status, note, t);
+    await db.run("INSERT INTO feedback (id, trip_id, target_type, target_id, person_id, status, note, updated_at) VALUES (?, ?, 'stay_option', ?, ?, ?, ?, ?)", newId(), trip.id, option.id, personId, status, note, t);
   }
-  const after = reviewOf(db, trip.id, option.id, personId);
-  recordChange(ctx, { entity: 'feedback', entityId: after.id, action: before ? 'update' : 'create', label, before, after: { ...after, target_label: option.name } });
+  const after = await reviewOf(db, trip.id, option.id, personId);
+  await recordChange(ctx, { entity: 'feedback', entityId: after.id, action: before ? 'update' : 'create', label, before, after: { ...after, target_label: option.name } });
   return after;
 }
 
 /** Undo one pick: restore the review as it was before the pick and drop the pick row. Call inside db.tx. */
-function undoPick(ctx, pick) {
+async function undoPick(ctx, pick) {
   const { db, trip } = ctx;
-  const option = repo.getRow(db, 'stay_options', trip.id, pick.option_id);
-  db.run('DELETE FROM stay_picks WHERE id = ? AND trip_id = ?', pick.id, trip.id);
+  const option = await repo.getRow(db, 'stay_options', trip.id, pick.option_id);
+  await db.run('DELETE FROM stay_picks WHERE id = ? AND trip_id = ?', pick.id, trip.id);
   if (!option) return null;
-  return pick.had_review ? setReview(ctx, option, pick.person_id, pick.prev_status || null, pick.prev_note || null) : setReview(ctx, option, pick.person_id, undefined);
+  return pick.had_review ? await setReview(ctx, option, pick.person_id, pick.prev_status || null, pick.prev_note || null) : await setReview(ctx, option, pick.person_id, undefined);
 }
 
-const clearPicksOn = (db, tripId, optionId) => db.run('DELETE FROM stay_picks WHERE trip_id = ? AND option_id = ?', tripId, optionId);
+const clearPicksOn = async (db, tripId, optionId) => await db.run('DELETE FROM stay_picks WHERE trip_id = ? AND option_id = ?', tripId, optionId);
 
 /**
  * Consensus for one section: every linked traveller has an active pick on the same option → it becomes the chosen
  * stay (demote others, log, bump revision). Never replaces a booked chosen stay. Returns { option, demoted, replaced } or null.
  */
-function settleSection(ctx, sectionId) {
+async function settleSection(ctx, sectionId) {
   const { db, trip, user } = ctx;
-  const linked = linkedPeople(db, trip.id);
+  const linked = await linkedPeople(db, trip.id);
   if (!linked.length) return null;
-  const picks = new Map(db.all('SELECT person_id, option_id FROM stay_picks WHERE trip_id = ? AND section_id = ?', trip.id, sectionId).map((p) => [p.person_id, p.option_id]));
+  const picks = new Map((await db.all('SELECT person_id, option_id FROM stay_picks WHERE trip_id = ? AND section_id = ?', trip.id, sectionId)).map((p) => [p.person_id, p.option_id]));
   const target = picks.get(linked[0].id);
   if (!target || !linked.every((p) => picks.get(p.id) === target)) return null;
-  const before = getOption(db, trip.id, target);
-  if (before.status === 'chosen') { clearPicksOn(db, trip.id, target); return null; }
-  const current = db.get("SELECT id, name, booked FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' ORDER BY position LIMIT 1", trip.id, sectionId);
+  const before = await getOption(db, trip.id, target);
+  if (before.status === 'chosen') { await clearPicksOn(db, trip.id, target); return null; }
+  const current = await db.get("SELECT id, name, booked FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' ORDER BY position LIMIT 1", trip.id, sectionId);
   if (current && current.booked) return null;
-  const demoted = demoteOthers(ctx, sectionId, target);
-  db.run("UPDATE stay_options SET status = 'chosen', version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?", repo.now(), user.id, target, trip.id);
-  const after = getOption(db, trip.id, target);
-  recordChange(ctx, { entity: 'stay_option', entityId: target, action: 'update', label: `${after.name} · mọi người đã chọn`, before, after });
-  clearPicksOn(db, trip.id, target);
+  const demoted = await demoteOthers(ctx, sectionId, target);
+  await db.run("UPDATE stay_options SET status = 'chosen', version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?", repo.now(), user.id, target, trip.id);
+  const after = await getOption(db, trip.id, target);
+  await recordChange(ctx, { entity: 'stay_option', entityId: target, action: 'update', label: `${after.name} · mọi người đã chọn`, before, after });
+  await clearPicksOn(db, trip.id, target);
   return { option: after, demoted, replaced: current ? { id: current.id, name: current.name } : null };
 }
 
 /** Re-check every section that has picks (people may have been unlinked since). Call inside db.tx. */
-function settleTrip(ctx) {
-  const ids = ctx.db.all('SELECT DISTINCT section_id FROM stay_picks WHERE trip_id = ?', ctx.trip.id).map((r) => r.section_id);
-  return ids.map((id) => settleSection(ctx, id)).filter(Boolean);
+async function settleTrip(ctx) {
+  const ids = (await ctx.db.all('SELECT DISTINCT section_id FROM stay_picks WHERE trip_id = ?', ctx.trip.id)).map((r) => r.section_id);
+  const settled = [];
+  for (const id of ids) { // sequential: runs inside the caller's transaction
+    const s = await settleSection(ctx, id);
+    if (s) settled.push(s);
+  }
+  return settled;
 }
 
 // A review saved through PUT /feedback: anything but Confirm on a picked option cancels the pick (the new review
 // stays as written); then consensus is re-checked. Registered once per process (Set), uses the request's ctx.db.
-function onStayReview(ctx, { type, targetId, after }) {
+async function onStayReview(ctx, { type, targetId, after }) {
   if (type !== 'stay_option' || !after) return;
   const { db, trip } = ctx;
-  if (after.status !== 'confirmed') db.run('DELETE FROM stay_picks WHERE trip_id = ? AND option_id = ? AND person_id = ?', trip.id, targetId, after.person_id);
-  settleTrip(ctx);
+  if (after.status !== 'confirmed') await db.run('DELETE FROM stay_picks WHERE trip_id = ? AND option_id = ? AND person_id = ?', trip.id, targetId, after.person_id);
+  await settleTrip(ctx);
 }
 onFeedbackSaved(onStayReview);
-onPeopleChanged((ctx) => { settleTrip(ctx); });
+onPeopleChanged(async (ctx) => { await settleTrip(ctx); });
 
 module.exports = function register(router, { db }) {
   router.get('/api/trips/:tripId/stays', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId);
-    sendJson(res, 200, { sections: listStays(db, ctx.trip.id) });
+    const ctx = await tripAccess(db, req, req.params.tripId);
+    sendJson(res, 200, { sections: await listStays(db, ctx.trip.id) });
   });
 
   // ---- sections ---------------------------------------------------------
   router.post('/api/trips/:tripId/stays/sections', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const b = checkNotes(clean(await readJson(req), SECTION_FIELDS));
     checkSectionDates(b);
-    if (b.position === null || b.position === undefined) b.position = repo.nextPosition(db, 'stay_sections', ctx.trip.id);
-    const row = decodeSection(repo.insertRow(ctx, 'stay_sections', b));
+    if (b.position === null || b.position === undefined) b.position = await repo.nextPosition(db, 'stay_sections', ctx.trip.id);
+    const row = decodeSection(await repo.insertRow(ctx, 'stay_sections', b));
     row.options = [];
     sendJson(res, 201, { section: row });
   });
 
   router.patch('/api/trips/:tripId/stays/sections/:sectionId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = checkNotes(clean(body, SECTION_FIELDS, { partial: true }));
-    const before = getSection(db, ctx.trip.id, req.params.sectionId);
+    const before = await getSection(db, ctx.trip.id, req.params.sectionId);
     checkSectionDates(b, before);
-    sendJson(res, 200, { section: decodeSection(repo.updateRow(ctx, 'stay_sections', before.id, version, b)) });
+    sendJson(res, 200, { section: decodeSection(await repo.updateRow(ctx, 'stay_sections', before.id, version, b)) });
   });
 
   router.delete('/api/trips/:tripId/stays/sections/:sectionId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const version = expectVersion(await readJson(req));
-    sendJson(res, 200, { section: decodeSection(repo.deleteRow(ctx, 'stay_sections', req.params.sectionId, version)) });
+    sendJson(res, 200, { section: decodeSection(await repo.deleteRow(ctx, 'stay_sections', req.params.sectionId, version)) });
   });
 
   router.post('/api/trips/:tripId/stays/sections/:sectionId/reorder', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    const section = getSection(db, ctx.trip.id, req.params.sectionId);
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
+    const section = await getSection(db, ctx.trip.id, req.params.sectionId);
     const { ids } = clean(await readJson(req), { ids: { type: 'json', array: true, required: true, maxItems: 200 } });
-    const own = new Set(db.all('SELECT id FROM stay_options WHERE trip_id = ? AND section_id = ?', ctx.trip.id, section.id).map((r) => r.id));
+    const own = new Set((await db.all('SELECT id FROM stay_options WHERE trip_id = ? AND section_id = ?', ctx.trip.id, section.id)).map((r) => r.id));
     if (!ids.every((id) => typeof id === 'string' && ID_RE.test(id) && own.has(id)) || new Set(ids).size !== ids.length) {
       throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { ids: 'Mỗi id phải là một phương án của thành phố này và chỉ xuất hiện một lần' } });
     }
-    repo.reorder(ctx, 'stay_options', ids, 'section_id = ?', [section.id]);
-    sendJson(res, 200, { options: repo.listRows(db, 'stay_options', ctx.trip.id, { where: 'section_id = ?', params: [section.id] }).map(decodeOption) });
+    await repo.reorder(ctx, 'stay_options', ids, 'section_id = ?', [section.id]);
+    sendJson(res, 200, { options: (await repo.listRows(db, 'stay_options', ctx.trip.id, { where: 'section_id = ?', params: [section.id] })).map(decodeOption) });
   });
 
   // ---- options ----------------------------------------------------------
   router.post('/api/trips/:tripId/stays/sections/:sectionId/options', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    const section = getSection(db, ctx.trip.id, req.params.sectionId);
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
+    const section = await getSection(db, ctx.trip.id, req.params.sectionId);
     const b = shapeOption(clean(await readJson(req), OPTION_FIELDS));
     b.section_id = section.id;
     if (!b.status) b.status = 'option';
     if (b.booked === null || b.booked === undefined) b.booked = false;
-    if (b.position === null || b.position === undefined) b.position = repo.nextPosition(db, 'stay_options', ctx.trip.id, 'section_id = ?', [section.id]);
-    const row = db.tx(() => {
-      const inserted = repo.insertRow(ctx, 'stay_options', b);
-      if (inserted.status === 'chosen') demoteOthers(ctx, section.id, inserted.id);
+    if (b.position === null || b.position === undefined) b.position = await repo.nextPosition(db, 'stay_options', ctx.trip.id, 'section_id = ?', [section.id]);
+    const row = await db.tx(async () => {
+      const inserted = await repo.insertRow(ctx, 'stay_options', b);
+      if (inserted.status === 'chosen') await demoteOthers(ctx, section.id, inserted.id);
       return inserted;
     });
     sendJson(res, 201, { option: decodeOption(row) });
   });
 
   router.patch('/api/trips/:tripId/stays/options/:optionId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = shapeOption(clean(body, OPTION_FIELDS, { partial: true }));
     if (b.name === null) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { name: 'Cần nhập tên' } });
     if (b.status === null) delete b.status;
     if (b.booked === null) b.booked = false;
-    const before = getOption(db, ctx.trip.id, req.params.optionId);
-    const row = db.tx(() => {
-      const after = repo.updateRow(ctx, 'stay_options', before.id, version, b);
-      if (after.status === 'chosen' && before.status !== 'chosen') { demoteOthers(ctx, after.section_id, after.id); clearPicksOn(db, ctx.trip.id, after.id); }
+    const before = await getOption(db, ctx.trip.id, req.params.optionId);
+    const row = await db.tx(async () => {
+      const after = await repo.updateRow(ctx, 'stay_options', before.id, version, b);
+      if (after.status === 'chosen' && before.status !== 'chosen') { await demoteOthers(ctx, after.section_id, after.id); await clearPicksOn(db, ctx.trip.id, after.id); }
       return after;
     });
     sendJson(res, 200, { option: decodeOption(row) });
   });
 
   router.delete('/api/trips/:tripId/stays/options/:optionId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const version = expectVersion(await readJson(req));
-    sendJson(res, 200, { option: decodeOption(repo.deleteRow(ctx, 'stay_options', req.params.optionId, version)) });
+    sendJson(res, 200, { option: decodeOption(await repo.deleteRow(ctx, 'stay_options', req.params.optionId, version)) });
   });
 
   router.post('/api/trips/:tripId/stays/options/:optionId/choose', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const version = expectVersion(await readJson(req));
-    const result = db.tx(() => {
-      const before = getOption(db, ctx.trip.id, req.params.optionId);
+    const result = await db.tx(async () => {
+      const before = await getOption(db, ctx.trip.id, req.params.optionId);
       if (before.version !== version) throw err.conflict('Người khác vừa sửa chỗ ở này. Hãy xem bản mới nhất rồi thử lại.', { current: before });
-      const demoted = demoteOthers(ctx, before.section_id, before.id);
-      const option = before.status === 'chosen' ? before : repo.updateRow(ctx, 'stay_options', before.id, version, { status: 'chosen' });
-      clearPicksOn(db, ctx.trip.id, before.id);
+      const demoted = await demoteOthers(ctx, before.section_id, before.id);
+      const option = before.status === 'chosen' ? before : await repo.updateRow(ctx, 'stay_options', before.id, version, { status: 'chosen' });
+      await clearPicksOn(db, ctx.trip.id, before.id);
       return { option: decodeOption(option), demoted };
     });
     sendJson(res, 200, result);
@@ -396,31 +401,31 @@ module.exports = function register(router, { db }) {
   };
 
   router.post('/api/trips/:tripId/stays/options/:optionId/pick', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'viewer');
     needPerson(ctx);
     const b = clean(await readJson(req), { note: { type: 'string', max: 4000, nullable: true } });
-    const result = db.tx(() => {
-      const option = getOption(db, ctx.trip.id, req.params.optionId);
-      const chosen = db.get("SELECT id, name, booked FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' ORDER BY position LIMIT 1", ctx.trip.id, option.section_id);
+    const result = await db.tx(async () => {
+      const option = await getOption(db, ctx.trip.id, req.params.optionId);
+      const chosen = await db.get("SELECT id, name, booked FROM stay_options WHERE trip_id = ? AND section_id = ? AND status = 'chosen' ORDER BY position LIMIT 1", ctx.trip.id, option.section_id);
       if (option.status === 'chosen') throw err.conflict('Đây đã là chỗ ở được chọn.');
       if (option.booked || (chosen && chosen.booked)) throw err.conflict('Thành phố này đã đặt chỗ nên các phương án khác đã đóng.');
-      let pick = db.get('SELECT * FROM stay_picks WHERE trip_id = ? AND section_id = ? AND person_id = ?', ctx.trip.id, option.section_id, ctx.person.id);
+      let pick = await db.get('SELECT * FROM stay_picks WHERE trip_id = ? AND section_id = ? AND person_id = ?', ctx.trip.id, option.section_id, ctx.person.id);
       let undone = null;
-      if (pick && pick.option_id !== option.id) { undone = pick.option_id; undoPick(ctx, pick); pick = null; }
+      if (pick && pick.option_id !== option.id) { undone = pick.option_id; await undoPick(ctx, pick); pick = null; }
       if (!pick) {
-        const prev = reviewOf(db, ctx.trip.id, option.id, ctx.person.id);
-        db.run(`INSERT INTO stay_picks (id, trip_id, section_id, option_id, person_id, instead_of, had_review, prev_status, prev_note, created_at)
+        const prev = await reviewOf(db, ctx.trip.id, option.id, ctx.person.id);
+        await db.run(`INSERT INTO stay_picks (id, trip_id, section_id, option_id, person_id, instead_of, had_review, prev_status, prev_note, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, newId(), ctx.trip.id, option.section_id, option.id, ctx.person.id,
         chosen ? chosen.id : null, prev ? 1 : 0, prev ? prev.status : null, prev ? prev.note : null, repo.now());
       }
       const note = b.note || (chosen ? `${PICK_LABEL} thay cho ${chosen.name}` : `${PICK_LABEL}`);
-      const feedback = setReview(ctx, option, ctx.person.id, 'confirmed', note);
-      const settled = settleSection(ctx, option.section_id);
-      const linked = linkedPeople(db, ctx.trip.id);
-      const pickedBy = db.all('SELECT person_id FROM stay_picks WHERE trip_id = ? AND option_id = ?', ctx.trip.id, option.id).map((r) => r.person_id);
+      const feedback = await setReview(ctx, option, ctx.person.id, 'confirmed', note);
+      const settled = await settleSection(ctx, option.section_id);
+      const linked = await linkedPeople(db, ctx.trip.id);
+      const pickedBy = (await db.all('SELECT person_id FROM stay_picks WHERE trip_id = ? AND option_id = ?', ctx.trip.id, option.id)).map((r) => r.person_id);
       return {
         feedback,
-        option: settled ? decodeOption(settled.option) : getOption(db, ctx.trip.id, option.id),
+        option: settled ? decodeOption(settled.option) : await getOption(db, ctx.trip.id, option.id),
         chosen: !!settled,
         replaced: settled ? settled.replaced : null,
         demoted: settled ? settled.demoted : [],
@@ -433,13 +438,13 @@ module.exports = function register(router, { db }) {
   });
 
   router.delete('/api/trips/:tripId/stays/options/:optionId/pick', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'viewer');
     needPerson(ctx);
-    const result = db.tx(() => {
-      const option = getOption(db, ctx.trip.id, req.params.optionId);
-      const pick = db.get('SELECT * FROM stay_picks WHERE trip_id = ? AND option_id = ? AND person_id = ?', ctx.trip.id, option.id, ctx.person.id);
+    const result = await db.tx(async () => {
+      const option = await getOption(db, ctx.trip.id, req.params.optionId);
+      const pick = await db.get('SELECT * FROM stay_picks WHERE trip_id = ? AND option_id = ? AND person_id = ?', ctx.trip.id, option.id, ctx.person.id);
       if (!pick) throw err.notFound('Bạn chưa chọn chỗ ở này.');
-      return { feedback: undoPick(ctx, pick), option };
+      return { feedback: await undoPick(ctx, pick), option };
     });
     sendJson(res, 200, result);
   });
