@@ -6,6 +6,13 @@
   "functions": {
     "api/index.js": { "includeFiles": "{server,web}/**", "maxDuration": 30 }
   },
+  "headers": [
+    { "source": "/app/:path*", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "same-origin" },
+      { "key": "X-Frame-Options", "value": "DENY" }
+    ] }
+  ],
   "redirects": [
     { "source": "/", "destination": "/app/", "permanent": false }
   ],
