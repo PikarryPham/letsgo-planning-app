@@ -58,6 +58,9 @@ async function main() {
     await browser.close().catch(() => {});
   } finally {
     cleanup();
+    // the temp DB + browser profile are ~100 MB a run: wait for both processes to exit, then remove them
+    await Promise.all([server, browserProc].map((c) => (c.exitCode !== null || c.signalCode ? null : new Promise((r) => { c.once('exit', r); setTimeout(r, 5000); }))));
+    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { console.log(`[e2e] could not remove ${tmp}: ${e.message}`); }
     if (serverErr.trim()) console.log('[server stderr]\n' + serverErr.split('\n').filter((l) => !/ExperimentalWarning|--trace-warnings/.test(l)).join('\n'));
   }
   const failed = results.filter((r) => !r.ok);

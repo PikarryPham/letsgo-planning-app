@@ -6,7 +6,7 @@
 //     onChanged async () → { days, feedback } | void  (called after every write; return fresh data to redraw)
 //     getOrder  () → [itemId…] page order for ← / → (defaults to every item in day order)
 //   openItemEditor({ item?, dayId?, parent?, days, onSaved })
-import { html, render, md, safeUrl, raw } from '../core/html.js';
+import { html, render, md, safeUrl, safeImageUrl, raw } from '../core/html.js';
 import { api, isQueued } from '../core/api.js';
 import { state, canEdit, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt } from '../core/ui.js';
@@ -459,7 +459,7 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
     dlg.setAttribute('aria-label', `${KIND_LABEL[it.kind]}: ${itemTitle(it)}`);
     dlg.querySelector('.modal-title').textContent = `Ngày ${day.index + 1}/${model.days.length} · ${dayName(day.date)} ${dateShort(day.date)}${day.city ? ` · ${day.city}` : ''}`;
     live.textContent = `Thẻ ${pos + 1}/${seq.length}: ${itemTitle(it)}, ${dateLong(day.date)}`;
-    const img = safeUrl(it.image_url);
+    const img = safeImageUrl(it.image_url);
     const parent = it.parent_id ? model.byId.get(it.parent_id) : null;
     const alts = model.altsOf.get(it.id) || [];
     const editor = canEdit();
@@ -710,7 +710,7 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
             ${field('Dán link Google Maps', html`<input data-geo-paste type="text" inputmode="url" placeholder="https://www.google.com/maps/…/@35.01,135.76" aria-describedby="geo-paste-hint">`, html`<span id="geo-paste-hint" data-geo-hint>Tự điền vĩ độ, kinh độ để mục hiện trên Bản đồ</span>`)}
           </div>
           <div class="grid2">
-            ${field('URL ảnh', html`<input name="image_url" type="url" maxlength="2000" value="${val('image_url')}" placeholder="https://…">`)}
+            ${field('URL ảnh', html`<input name="image_url" type="text" inputmode="url" maxlength="2000" value="${val('image_url')}" placeholder="https://… hoặc /assets/photos/…">`)}
             ${field('Nguồn ảnh', html`<input name="image_credit" maxlength="300" value="${val('image_credit')}">`)}
           </div>
         </div>
