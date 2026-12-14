@@ -8,7 +8,7 @@ async function visual({ a, BASE, tripId, api, check }) {
   const url = (p) => `${BASE}/app/t/${tripId}/${p}`;
   const days = (await api('GET', `${T}/timeline`)).body.days;
   const d = days[days.length - 1];
-  const photo = (await api('POST', `${T}/items`, { day_id: d.id, kind: 'sight', title: 'Photo sight', duration: '1.5 h', detail: 'First point · Second point', image_url: '/assets/photos/KYO-02.jpg', image_credit: 'Wikimedia Commons' })).body.item;
+  const photo = (await api('POST', `${T}/items`, { day_id: d.id, kind: 'sight', title: 'Photo sight', core: true, duration: '1.5 h', detail: 'First point · Second point', image_url: '/assets/photos/KYO-02.jpg', image_credit: 'Wikimedia Commons' })).body.item;
   const hotel = (await api('POST', `${T}/items`, { day_id: d.id, kind: 'hotel', title: 'Hotel row VISUAL' })).body.item;
   check('Package C data created through the API', !!(photo && photo.image_url === '/assets/photos/KYO-02.jpg' && hotel));
 
