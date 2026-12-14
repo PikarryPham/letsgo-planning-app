@@ -48,12 +48,18 @@ async function visual({ a, BASE, tripId, api, check }) {
   await a.click('[data-density="comfortable"]');
   await a.click('[data-detail="one"]');
 
-  // Purchases tile 2 (PU-7)
+  // Purchases tile 2 (PU-7): a 2-person room Binh books for 6,000,000 → the viewer's (An's) half is 3,000,000.
+  // The tiles only render once the trip has purchases (iteration 2 deletes its own), so this creates one.
+  const view = (await api('GET', T)).body;
+  const binh = (view.people || []).find((p) => p.name === 'Binh');
+  const room = binh && (await api('POST', `${T}/purchases`, { title: 'Room VISUAL', kind: 'hotel', amount: 6000000, pax: 2, who: [binh.id] })).body.item;
+  check('Purchases: hotel booked by another person created through the API', !!(view.me && room), JSON.stringify({ me: view.me, room: !!room }));
   await a.goto(url('purchases'));
   await a.waitForSelector('.pu-tiles');
   const tile = await a.evaluate(() => (document.querySelectorAll('.pu-tiles .pu-tile')[1] || {}).textContent || '');
-  check('Purchases: tile 2 is the viewer\'s share of rooms booked by others (PU-7)', /tiền phòng/.test(tile), tile.trim().slice(0, 80));
+  check('Purchases: tile 2 is the viewer\'s half of the rooms booked by others (PU-7)', /Nửa tiền phòng của\s*An/.test(tile) && /3[.,\s]000[.,\s]000/.test(tile) && /1 phòng người khác đặt/.test(tile), tile.trim().replace(/\s+/g, ' ').slice(0, 120));
 
+  if (room) await api('DELETE', `${T}/purchases/${room.id}`, { version: room.version });
   await api('DELETE', `${T}/items/${photo.id}`, { version: photo.version });
   await api('DELETE', `${T}/items/${hotel.id}`, { version: hotel.version });
 }
