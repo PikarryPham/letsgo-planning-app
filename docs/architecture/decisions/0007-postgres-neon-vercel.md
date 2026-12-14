@@ -21,7 +21,9 @@ vanish between invocations and differ between instances). The data must live in 
    applied by `scripts/db.js migrate`; on Vercel by the build (`scripts/build-vercel.js`), never at request time.
 4. **Vercel layout** (`vercel.json`): one Node function `api/index.js` serves `/api/*`, `/app`, `/app/*`, `/healthz`
    (rewrites carry the original path in `?__path=`); `/` redirects to `/app/`; the legacy deck is static in `public/`
-   (allowlist copied at build). Function region `sin1` — keep it in the same region as the Neon project.
+   (allowlist copied at build). The app's browser assets `web/{js,css,img}` are also static (`public/app/`): files
+   bundled into the function are compiled ESM → CommonJS by Vercel, which broke the browser on the first deploy
+   ("exports is not defined", stuck on "Đang tải…"). The function serves only `web/index.html` and `/api`. Function region `sin1` — keep it in the same region as the Neon project.
 5. **Serverless rules**: nothing may run after the response is sent (idempotency answers are stored before `res.end`);
    the DB handle is created once per function instance; `SECURE_COOKIES` / `TRUST_PROXY` default on when `VERCEL` is set.
 6. **Data move**: `scripts/import-sqlite.js` copies an old `var/travel.db` into the target database (one transaction).
