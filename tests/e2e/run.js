@@ -60,6 +60,7 @@ async function main() {
     if (serverErr.trim()) console.log('[server stderr]\n' + serverErr.split('\n').filter((l) => !/ExperimentalWarning|--trace-warnings/.test(l)).join('\n'));
   }
   const failed = results.filter((r) => !r.ok);
+  if (failed.length) console.log(`\nFailed:\n${failed.map((r) => `✖ ${r.name}${r.detail ? ` — ${r.detail}` : ''}`).join('\n')}`);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
   process.exit(failed.length ? 1 : 0);
 }
@@ -193,8 +194,20 @@ async function scenario(browser, BASE) {
   }, [method, p, body]);
   try { await iteration2({ a, b, ctxA, ctxB, BASE, tripId, api, apiB, check }); } catch (e) { check('iteration 2 scenario ran to the end', false, e.message.split(String.fromCharCode(10))[0]); }
 
+  // --- Package B data: a pinned item for the Map (OSM tiles served locally: no network in CI), a shopping item
+  const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  await a.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG1 }));
+  const tl2 = await api('GET', `${T}/timeline`);
+  const mapDay = tl2.body && tl2.body.days && tl2.body.days[0];
+  if (mapDay) {
+    const pinned = await api('POST', `${T}/items`, { day_id: mapDay.id, kind: 'sight', title: 'Kiyomizu-dera', time_start: '09:00', lat: 34.9949, lng: 135.785 });
+    check('API: item with lat/lng for the Map', pinned.status === 201 && pinned.body.item.lat === 34.9949, String(pinned.status));
+  }
+  const shop = await api('POST', `${T}/shopping`, { label: 'Matcha', shop: 'Uji Market', qty: 2, price: 1200, currency: 'JPY' });
+  check('API: shopping item created', shop.status === 201, String(shop.status));
+
   // --- every page, 3 widths: renders, no errors, no horizontal overflow
-  const pages = ['timeline', 'stays', 'money', 'board', 'checklist', 'purchases', 'changes', 'settings'];
+  const pages = ['today', 'timeline', 'map', 'stays', 'money', 'board', 'checklist', 'purchases', 'shopping', 'changes', 'settings'];
   for (const [w, h, tag] of [[1440, 900, 'desktop'], [768, 1024, 'tablet'], [390, 844, 'mobile']]) {
     await a.setViewportSize({ width: w, height: h });
     for (const p of pages) {
@@ -208,6 +221,31 @@ async function scenario(browser, BASE) {
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await a.screenshot({ path: path.join(SHOTS, `${p}-${tag}.png`), fullPage: tag !== 'desktop' ? false : true }); }
     }
   }
+  // Package B pages: Today, Map (pins + tiles + attribution, whole trip), Shopping (grouped by shop, tick), phone Today
+  await a.setViewportSize({ width: 1440, height: 900 });
+  await a.goto(`${BASE}/app/t/${tripId}/map`);
+  await a.waitForSelector('.mp-pin', { timeout: 8000 }).catch(() => {});
+  check('Map shows a numbered pin over OSM tiles with attribution', (await a.$$('.mp-pin')).length >= 1 && (await a.$$('.mp-tile')).length >= 1
+    && /OpenStreetMap/.test(await a.textContent('.mp-attr').catch(() => '')));
+  await a.click('button[data-all]').catch(() => {});
+  check('Map whole-trip view keeps the pin', (await a.$$('.mp-pin')).length >= 1);
+  await a.goto(`${BASE}/app/t/${tripId}/timeline`);
+  await a.waitForSelector('.tl-modes a[href$="/map"]', { timeout: 8000 }).catch(() => {});
+  check('Timeline has the 4th view switch "Bản đồ"', !!(await a.$('.tl-modes a[href$="/map"]')));
+  await a.goto(`${BASE}/app/t/${tripId}/shopping`);
+  await a.waitForSelector('.sh-group', { timeout: 8000 }).catch(() => {});
+  check('Shopping groups by shop with a subtotal', /Uji Market/.test(await a.textContent('.sh-group-h').catch(() => '')) && /2\.400/.test(await a.textContent('.sh-group-h').catch(() => '')));
+  await a.click('[data-tick]').catch(() => {});
+  await a.waitForSelector('.sh-tick.is-on', { timeout: 5000 }).catch(() => {});
+  check('Shopping bought tick shows the person', !!(await a.$('.sh-tick.is-on .sh-ini')));
+  await a.goto(`${BASE}/app/t/${tripId}/today`);
+  await a.waitForSelector('.td-page', { timeout: 8000 }).catch(() => {});
+  check('Today renders the countdown / day and the local clock', !!(await a.$('.td-count')) && /\d\d:\d\d/.test(await a.textContent('[data-clock]').catch(() => '')));
+  await a.setViewportSize({ width: 390, height: 844 });
+  await a.goto(`${BASE}/app/t/${tripId}/shopping`);
+  const todayLink = `.bottom-nav a[href="/app/t/${tripId}/today"]`;
+  await a.waitForSelector(todayLink, { timeout: 8000 }).catch(() => {});
+  check('phone bottom bar Today opens /today', !!(await a.$(todayLink)));
   // dark mode smoke
   await a.setViewportSize({ width: 1440, height: 900 });
   await a.goto(`${BASE}/app/t/${tripId}/timeline`);
