@@ -157,6 +157,10 @@ async function run(base, password) {
   await optional(async () => {
     const { group } = await an.post(`${T}/purchase-groups`, { label: 'Klook · vé', via: 'online' });
     await an.post(`${T}/purchases`, { group_id: group.id, title: 'ICOCA + Haruka', kind: 'train', amount: 1100000, pax: 2, country: 'Japan', buy_by: '2027-10-25', in_total: true });
+    // Bình books the Kyoto room for two (Purchases tile 2: Vinh's half). Not in the total: Stays already counts it.
+    const binhId = people.find((p) => p.name === 'Bình').id;
+    const { group: bg } = await an.post(`${T}/purchase-groups`, { label: 'Booking.com · Bình', via: 'online', buyer_person_id: binhId });
+    await an.post(`${T}/purchases`, { group_id: bg.id, title: 'Machiya guesthouse Kyoto (2 đêm)', kind: 'hotel', amount: 6150000, pax: 2, who: [binhId], country: 'Japan', buy_by: '2027-09-30', in_total: false });
   }, 'purchases');
   await optional(async () => {
     const pA = people.find((p) => p.name === 'Vinh').id;
