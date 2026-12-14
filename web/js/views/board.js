@@ -377,8 +377,15 @@ export async function mount(el) {
   function hideHover() { clearTimeout(hoverT); hoverT = null; hoverEl.hidden = true; }
   function scheduleHover(row, x) {
     clearTimeout(hoverT);
-    if (S.phone || !window.matchMedia(HOVER).matches || document.querySelector('dialog[open]')) return;
-    hoverT = setTimeout(() => showHover(row, x), 380);
+    if (S.phone || !window.matchMedia(HOVER).matches) return;
+    // A dialog that is still closing (Escape just pressed) must not cancel the card for good: the pointer may not
+    // move again, so check for an open dialog when the card is due instead.
+    const due = () => {
+      hoverT = null; // fired: a later mousemove may schedule again
+      if (!document.querySelector('dialog[open]')) { showHover(row, x); return; }
+      if (row.isConnected && row.matches(':hover')) hoverT = setTimeout(due, 200); // still on the row: try again
+    };
+    hoverT = setTimeout(due, 380);
   }
   function showHover(row, x) {
     const m = S.model;
@@ -598,6 +605,9 @@ export async function mount(el) {
       row.addEventListener('keydown', (e) => { hideHover(); rowKeys(e, row); });
       if (row.tagName === 'TR') {
         row.addEventListener('mouseenter', (e) => scheduleHover(row, e.clientX));
+        // the pointer may already be inside the row (a dialog opened from it just closed, or the board redrew under
+        // it): moving it brings the card back
+        row.addEventListener('mousemove', (e) => { if (hoverEl.hidden && !hoverT) scheduleHover(row, e.clientX); });
         row.addEventListener('mouseleave', hideHover);
       }
     });
