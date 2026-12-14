@@ -291,7 +291,17 @@ function openSheet(v, changes, cur, showAll) {
       <div class="eyebrow">${groups.length} mục thay đổi</div>
       ${days.map((d) => html`<details class="ch-day" ${days.length === 1 ? 'open' : ''}><summary><b>${d.title}</b> · ${d.rows.length} thay đổi</summary>
         <ul class="ch-list">${d.rows.map((g) => html`<li><details class="ch-item"><summary>${KIND[g.kind]} · ${rowLine(g.after || g.before, cur) || g.label}</summary>
-          <div class="ch-body">${rowDetail(g, cur, showAll)}<div class="small">Chênh lệch giá: <b>${rowDelta(g.delta, cur)}</b></div></div></details></li>`)}</ul></details>`)}`,
+          <div class="ch-body"><div data-g="${groups.indexOf(g)}">${rowDetail(g, cur, showAll)}</div><div class="small">Chênh lệch giá: <b>${rowDelta(g.delta, cur)}</b></div></div></details></li>`)}</ul></details>`)}`,
+    // The sheet lives on <body>, outside the page's listeners: Show all / Show less re-renders just that row (AC-CH-7).
+    onMount: (dlg) => dlg.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-showall]');
+      const box = b && b.closest('[data-g]');
+      if (!box) return;
+      const k = b.dataset.showall;
+      if (showAll.has(k)) showAll.delete(k); else showAll.add(k);
+      render(box, rowDetail(groups[+box.dataset.g], cur, showAll));
+      box.querySelector(`[data-showall="${CSS.escape(k)}"]`)?.focus();
+    }),
     onClose: () => { if (v && location.hash) history.replaceState(null, '', location.pathname + location.search); },
   });
 }
