@@ -1,6 +1,6 @@
 # ADR-0001 — Runtime & stack: Node built-ins + SQLite + vanilla ES modules
 
-- Status: Accepted · 2026-11-25
+- Status: Accepted · 2026-11-25 · database part superseded by ADR-0007 (Postgres/Neon + PGlite, 2026-12-14)
 - Context: baseline (`index.html`, `budget/`, `home.html`) is a static, no-build vanilla-JS deck with Python/Node tooling and no backend. Multi-user requires auth, persistence and authorization → a server is unavoidable.
 
 ## Decision

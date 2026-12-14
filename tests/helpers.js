@@ -1,4 +1,4 @@
-// Shared test harness: boots the real app on an ephemeral port with an in-memory DB,
+// Shared test harness: boots the real app on an ephemeral port with an in-memory PGlite (Postgres) DB,
 // and gives you cookie-aware API clients (one per simulated user).
 'use strict';
 const http = require('node:http');
@@ -6,13 +6,19 @@ const { open, migrate } = require('../server/db');
 const { createApp, defaultConfig } = require('../server/app');
 
 async function startServer(overrides = {}) {
-  const db = open(':memory:');
-  migrate(db);
+  // Default: in-memory PGlite — never the developer's DATABASE_URL. TEST_DATABASE_URL runs the suite against a real
+  // Postgres through the production driver; its schema is wiped first, so use a throw-away database and
+  // `node --test --test-concurrency=1` (files share it).
+  const testUrl = process.env.TEST_DATABASE_URL;
+  const db = await open(testUrl ? { url: testUrl, max: 2 } : { url: '', dir: ':memory:' });
+  if (testUrl) await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  await migrate(db);
   const config = defaultConfig({ authRateLimit: 1000, ...overrides });
   const server = http.createServer(createApp({ db, config }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { db, base, close: () => new Promise((r) => server.close(() => { db.close(); r(); })) };
+  // srv.db is the async wrapper: `await srv.db.run(…)` / `await srv.db.get(…)`.
+  return { db, base, close: () => new Promise((r) => server.close(() => { db.close().finally(r); })) };
 }
 
 /** Minimal client: client.post('/api/…', body) → { status, body }. Keeps the session cookie. */

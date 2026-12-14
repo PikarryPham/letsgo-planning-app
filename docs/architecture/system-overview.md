@@ -1,7 +1,7 @@
 # System overview
 
 ```
-Browser (vanilla ES modules, /app/*)                     Node process (server/index.js)
+Browser (vanilla ES modules, /app/*)                     Node (server/index.js | Vercel api/index.js)
 ┌───────────────────────────────────────┐   fetch /api   ┌──────────────────────────────────────────────┐
 │ main.js  router (history API)         │ ─────────────▶ │ app.js: security headers · CSRF header check │
 │ frame.js header: total pp, nights,    │  JSON + cookie │   loadUser (session cookie → user)           │
@@ -10,7 +10,7 @@ Browser (vanilla ES modules, /app/*)                     Node process (server/in
 │ core/: html (escape) api store ui fmt │  poll 12 s     │     validate.clean() → repo.* (version check)│
 │ shared/plan.js  shared/money.js  ◀────┼── same code ──▶│     changes.recordChange (log + revision)    │
 └───────────────────────────────────────┘ /revision      │ domain/summary.js (ONE total-per-person rule)│
-                                                          │ db/index.js → node:sqlite (WAL) var/*.db     │
+                                                          │ db/index.js → Postgres: Neon | PGlite (async)│
 Legacy deck (/index.html, /home.html, /budget/) ◀ static │ static allowlist (legacy) · /app SPA fallback │
                                                           └──────────────────────────────────────────────┘
 ```
@@ -39,4 +39,9 @@ Legacy deck (/index.html, /home.html, /budget/) ◀ static │ static allowlist 
 - **Agreed state** (`web/js/shared/plan.js`): reviews (confirm/reject per claimed person) → item state in/hold/kept/removed/swapped (+ alternatives). Pure; runs in browser and server.
 - **Totals**: `server/domain/summary.js` is the only implementation of "planned total per person"; the change log calls it for cost deltas.
 - **Escaping**: all markup via `html\`\`` (auto-escape) → `render()`; mini-markup via `md()` (escape first).
-- **Config (env)**: `PORT`, `HOST`, `DB_FILE`, `SESSION_DAYS`, `SECURE_COOKIES=1`, `TRUST_PROXY=1`, `AUTH_RATE_LIMIT`, `TP_MODULES` (tests only).
+- **Config (env)**: `DATABASE_URL` (Neon) or `PGLITE_DIR`, `PORT`, `HOST`, `SESSION_DAYS`, `SECURE_COOKIES=1`, `TRUST_PROXY=1`, `AUTH_RATE_LIMIT`, `TP_MODULES` (tests only).
+
+## Deployment (ADR-0007)
+Vercel: `vercel.json` routes `/api/*`, `/app`, `/app/*`, `/healthz` to the function `api/index.js` (createApp + the same
+router), `/` → `/app/`, legacy deck static from `public/` (built by `scripts/build-vercel.js`, which also migrates Neon).
+Local / self-hosted: `server/index.js` (long-running, migrates on start). Same code below the entry point.

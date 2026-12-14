@@ -95,26 +95,26 @@ function checkItem(b, { partial }) {
   return b;
 }
 
-const nextDayPos = (db, tripId, dayId) => repo.nextPosition(db, 'items', tripId, 'day_id = ?', [dayId]);
+const nextDayPos = async (db, tripId, dayId) => await repo.nextPosition(db, 'items', tripId, 'day_id = ?', [dayId]);
 
 module.exports = function register(router, { db }) {
-  const getDay = (ctx, id, status = 404) => {
-    const d = typeof id === 'string' && ID_RE.test(id) ? repo.getRow(db, 'days', ctx.trip.id, id) : null;
+  const getDay = async (ctx, id, status = 404) => {
+    const d = typeof id === 'string' && ID_RE.test(id) ? await repo.getRow(db, 'days', ctx.trip.id, id) : null;
     if (!d) throw status === 400 ? err.badRequest('Dữ liệu chưa hợp lệ', { fields: { day_id: 'Không có ngày này trong chuyến đi' } }) : err.notFound('Không tìm thấy ngày');
     return d;
   };
-  const getItem = (ctx, id) => {
-    const it = ID_RE.test(id) ? item(repo.getRow(db, 'items', ctx.trip.id, id)) : null;
+  const getItem = async (ctx, id) => {
+    const it = ID_RE.test(id) ? item(await repo.getRow(db, 'items', ctx.trip.id, id)) : null;
     if (!it) throw err.notFound('Không tìm thấy mục');
     return it;
   };
-  const dateTaken = (ctx, date, exceptId = '') => db.get('SELECT id FROM days WHERE trip_id = ? AND date = ? AND id <> ?', ctx.trip.id, date, exceptId);
+  const dateTaken = async (ctx, date, exceptId = '') => await db.get('SELECT id FROM days WHERE trip_id = ? AND date = ? AND id <> ?', ctx.trip.id, date, exceptId);
 
   // ---- read ----------------------------------------------------------------
   router.get('/api/trips/:tripId/timeline', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId);
-    const days = repo.listRows(db, 'days', ctx.trip.id, { order: 'date' });
-    const items = repo.listRows(db, 'items', ctx.trip.id, { order: 'position, created_at' }).map(item);
+    const ctx = await tripAccess(db, req, req.params.tripId);
+    const days = await repo.listRows(db, 'days', ctx.trip.id, { order: 'date' });
+    const items = (await repo.listRows(db, 'items', ctx.trip.id, { order: 'position, created_at' })).map(item);
     const byDay = new Map(days.map((d) => [d.id, (d.items = [])]));
     for (const it of items) byDay.get(it.day_id)?.push(it);
     sendJson(res, 200, { days });
@@ -122,24 +122,24 @@ module.exports = function register(router, { db }) {
 
   // ---- days ----------------------------------------------------------------
   router.post('/api/trips/:tripId/days', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const b = clean(await readJson(req), DAY_FIELDS);
-    if (dateTaken(ctx, b.date)) throw err.conflict('Đã có một ngày trùng ngày này', { fields: { date: 'Đã có trong lịch trình' } });
-    sendJson(res, 201, { day: repo.insertRow(ctx, 'days', b) });
+    if (await dateTaken(ctx, b.date)) throw err.conflict('Đã có một ngày trùng ngày này', { fields: { date: 'Đã có trong lịch trình' } });
+    sendJson(res, 201, { day: await repo.insertRow(ctx, 'days', b) });
   });
 
   router.post('/api/trips/:tripId/days/generate', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const { start_date: start, end_date: end } = ctx.trip;
     if (!start || !end) throw err.badRequest('Hãy đặt ngày bắt đầu và ngày kết thúc của chuyến đi trước', { fields: { start_date: 'Bắt buộc' } });
     const total = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
     if (total < 1 || total > MAX_DAYS) throw err.badRequest(`Một chuyến đi có tối đa ${MAX_DAYS} ngày`);
-    const have = new Set(db.all('SELECT date FROM days WHERE trip_id = ?', ctx.trip.id).map((r) => r.date));
-    const created = db.tx(() => {
+    const have = new Set((await db.all('SELECT date FROM days WHERE trip_id = ?', ctx.trip.id)).map((r) => r.date));
+    const created = await db.tx(async () => {
       const out = [];
       for (let i = 0; i < total; i += 1) {
         const date = new Date(Date.parse(start + 'T00:00:00Z') + i * 864e5).toISOString().slice(0, 10);
-        if (!have.has(date)) out.push(repo.insertRow(ctx, 'days', { date }));
+        if (!have.has(date)) out.push(await repo.insertRow(ctx, 'days', { date }));
       }
       return out;
     });
@@ -147,101 +147,101 @@ module.exports = function register(router, { db }) {
   });
 
   router.patch('/api/trips/:tripId/days/:dayId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = clean(body, DAY_FIELDS, { partial: true });
-    getDay(ctx, req.params.dayId);
-    if (b.date && dateTaken(ctx, b.date, req.params.dayId)) throw err.conflict('Đã có một ngày trùng ngày này', { fields: { date: 'Đã có trong lịch trình' } });
-    sendJson(res, 200, { day: repo.updateRow(ctx, 'days', req.params.dayId, version, b) });
+    await getDay(ctx, req.params.dayId);
+    if (b.date && await dateTaken(ctx, b.date, req.params.dayId)) throw err.conflict('Đã có một ngày trùng ngày này', { fields: { date: 'Đã có trong lịch trình' } });
+    sendJson(res, 200, { day: await repo.updateRow(ctx, 'days', req.params.dayId, version, b) });
   });
 
   router.delete('/api/trips/:tripId/days/:dayId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const version = expectVersion(await readJson(req));
-    getDay(ctx, req.params.dayId);
-    const removed = db.get('SELECT COUNT(*) AS n FROM items WHERE trip_id = ? AND day_id = ?', ctx.trip.id, req.params.dayId).n;
+    await getDay(ctx, req.params.dayId);
+    const removed = (await db.get('SELECT COUNT(*) AS n FROM items WHERE trip_id = ? AND day_id = ?', ctx.trip.id, req.params.dayId)).n;
     // items go with the day (FK ON DELETE CASCADE); the change log keeps the day snapshot
-    sendJson(res, 200, { day: repo.deleteRow(ctx, 'days', req.params.dayId, version), items_removed: removed });
+    sendJson(res, 200, { day: await repo.deleteRow(ctx, 'days', req.params.dayId, version), items_removed: removed });
   });
 
   router.post('/api/trips/:tripId/days/:dayId/reorder', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
-    const day = getDay(ctx, req.params.dayId);
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
+    const day = await getDay(ctx, req.params.dayId);
     const { ids } = clean(await readJson(req), { ids: { type: 'json', array: true, required: true, maxItems: 500, max: 40000 } });
-    const inDay = new Set(db.all('SELECT id FROM items WHERE trip_id = ? AND day_id = ?', ctx.trip.id, day.id).map((r) => r.id));
+    const inDay = new Set((await db.all('SELECT id FROM items WHERE trip_id = ? AND day_id = ?', ctx.trip.id, day.id)).map((r) => r.id));
     if (ids.some((id) => typeof id !== 'string' || !inDay.has(id)) || new Set(ids).size !== ids.length) {
       throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { ids: 'Mỗi id phải là một mục riêng biệt của ngày này' } });
     }
-    repo.reorder(ctx, 'items', ids, 'day_id = ?', [day.id]);
-    sendJson(res, 200, { items: repo.listRows(db, 'items', ctx.trip.id, { where: 'day_id = ?', params: [day.id] }).map(item) });
+    await repo.reorder(ctx, 'items', ids, 'day_id = ?', [day.id]);
+    sendJson(res, 200, { items: (await repo.listRows(db, 'items', ctx.trip.id, { where: 'day_id = ?', params: [day.id] })).map(item) });
   });
 
   // ---- items ---------------------------------------------------------------
   router.post('/api/trips/:tripId/items', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const body = await readJson(req);
     const ref = clean(body, { day_id: { type: 'id' }, parent_id: { type: 'id', nullable: true } });
     const b = checkItem(clean(body, ITEM_FIELDS), { partial: false });
     let dayId = ref.day_id;
     if (ref.parent_id) {
-      const parent = repo.getRow(db, 'items', ctx.trip.id, ref.parent_id);
+      const parent = await repo.getRow(db, 'items', ctx.trip.id, ref.parent_id);
       if (!parent) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { parent_id: 'Không có mục này trong chuyến đi' } });
       if (parent.parent_id) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { parent_id: 'Phương án khác không thể có phương án khác' } });
       if (dayId && dayId !== parent.day_id) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { parent_id: 'Phương án khác phải cùng ngày với mục gốc' } });
       dayId = parent.day_id;
     }
     if (!dayId) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { day_id: 'Cần có day_id' } });
-    getDay(ctx, dayId, 400);
-    const row = repo.insertRow(ctx, 'items', { ...b, day_id: dayId, parent_id: ref.parent_id || null, position: nextDayPos(db, ctx.trip.id, dayId) });
+    await getDay(ctx, dayId, 400);
+    const row = await repo.insertRow(ctx, 'items', { ...b, day_id: dayId, parent_id: ref.parent_id || null, position: await nextDayPos(db, ctx.trip.id, dayId) });
     sendJson(res, 201, { item: item(row) });
   });
 
   router.patch('/api/trips/:tripId/items/:itemId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = checkItem(clean(body, ITEM_FIELDS, { partial: true }), { partial: true });
-    getItem(ctx, req.params.itemId);
-    sendJson(res, 200, { item: item(repo.updateRow(ctx, 'items', req.params.itemId, version, b)) });
+    await getItem(ctx, req.params.itemId);
+    sendJson(res, 200, { item: item(await repo.updateRow(ctx, 'items', req.params.itemId, version, b)) });
   });
 
   router.delete('/api/trips/:tripId/items/:itemId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const version = expectVersion(await readJson(req));
-    getItem(ctx, req.params.itemId);
+    await getItem(ctx, req.params.itemId);
     // alternatives go with their item (FK ON DELETE CASCADE)
-    sendJson(res, 200, { item: item(repo.deleteRow(ctx, 'items', req.params.itemId, version)) });
+    sendJson(res, 200, { item: item(await repo.deleteRow(ctx, 'items', req.params.itemId, version)) });
   });
 
   router.post('/api/trips/:tripId/items/:itemId/done', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const { done } = clean(await readJson(req), { done: { type: 'bool', required: true } });
-    const row = db.tx(() => {
-      const before = getItem(ctx, req.params.itemId);
+    const row = await db.tx(async () => {
+      const before = await getItem(ctx, req.params.itemId);
       if (before.done === done) return before; // already in that state (incl. a booked row that counts as done)
       // last-writer-wins tick (ADR-0003): no version check and no version bump, so open edit forms do not conflict.
       // done_set = 1 records that someone decided, so an unticked booked row stays unticked.
-      db.run('UPDATE items SET done = ?, done_set = 1, done_by = ?, done_at = ? WHERE id = ? AND trip_id = ?',
+      await db.run('UPDATE items SET done = ?, done_set = 1, done_by = ?, done_at = ? WHERE id = ? AND trip_id = ?',
         done ? 1 : 0, done ? ctx.user.id : null, done ? repo.now() : null, before.id, ctx.trip.id);
-      const after = getItem(ctx, before.id);
-      recordChange(ctx, { entity: 'item', entityId: before.id, action: 'update', label: `${done ? 'Xong' : 'Chưa xong'}: ${before.title}`.slice(0, 200), before, after });
+      const after = await getItem(ctx, before.id);
+      await recordChange(ctx, { entity: 'item', entityId: before.id, action: 'update', label: `${done ? 'Xong' : 'Chưa xong'}: ${before.title}`.slice(0, 200), before, after });
       return after;
     });
     sendJson(res, 200, { item: row });
   });
 
   router.post('/api/trips/:tripId/items/:itemId/move', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     const body = await readJson(req);
     const version = expectVersion(body);
     const { day_id: dayId } = clean(body, { day_id: { type: 'id', required: true } });
-    const it = getItem(ctx, req.params.itemId);
+    const it = await getItem(ctx, req.params.itemId);
     if (it.parent_id) throw err.badRequest('Hãy chuyển mục chính; các phương án khác sẽ đi theo', { fields: { day_id: 'Phương án khác luôn đi cùng mục gốc' } });
-    const day = getDay(ctx, dayId, 400);
-    const moved = db.tx(() => {
-      const after = repo.updateRow(ctx, 'items', it.id, version, { day_id: day.id, position: nextDayPos(db, ctx.trip.id, day.id) });
-      db.run('UPDATE items SET day_id = ? WHERE trip_id = ? AND parent_id = ?', day.id, ctx.trip.id, it.id);
+    const day = await getDay(ctx, dayId, 400);
+    const moved = await db.tx(async () => {
+      const after = await repo.updateRow(ctx, 'items', it.id, version, { day_id: day.id, position: await nextDayPos(db, ctx.trip.id, day.id) });
+      await db.run('UPDATE items SET day_id = ? WHERE trip_id = ? AND parent_id = ?', day.id, ctx.trip.id, it.id);
       return after;
     });
     sendJson(res, 200, { item: item(moved) });

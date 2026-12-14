@@ -1,7 +1,11 @@
 # AGENTS.md — entry point for AI agents
 
-Multi-user travel planning app (Node ≥ 22.13, zero runtime deps, SQLite, vanilla ES modules) **plus** the
+Multi-user travel planning app (Node ≥ 22.13, Postgres — Neon on Vercel, PGlite locally/tests — vanilla ES modules) **plus** the
 legacy static Japan deck it grew from. Read only what your task needs (progressive disclosure).
+
+## Database rule (ADR-0007)
+All DB access is async: `await db.get/all/run`, `await db.tx(async () => …)`; never call the DB without `await`
+(inside a transaction an un-awaited call escapes it). SQL is Postgres; migrations go in `server/db/migrations/NNN_*.sql`.
 
 ## Start of every session (≈5 files, in order)
 1. `docs/agent/session-handoff.md` — where the last session stopped, what to do next.
@@ -13,12 +17,13 @@ legacy static Japan deck it grew from. Read only what your task needs (progressi
 ## Commands
 | Task | Command |
 |---|---|
-| Install dev deps (Playwright core, uses local Edge/Chrome) | `npm install` |
+| Install deps (postgres, PGlite; Playwright core for E2E uses local Edge/Chrome) | `npm install` |
 | Run app (http://127.0.0.1:3000/app/) | `npm start` · `npm run dev` (watch) |
 | Migrate / seed demo / reset | `npm run db:migrate` · `npm run db:seed` · `node scripts/db.js reset --yes` |
 | Lint + syntax ("typecheck") | `npm run lint` · `npm run typecheck` |
 | Unit + API tests | `npm test` (one module: `TP_MODULES=money node --test tests/api/money.test.js`) |
-| Browser E2E (2 users, 8 pages × 3 widths, dark mode) | `npm run test:e2e` (add `-- --shots` to refresh `docs/screenshots/app/`) |
+| Browser E2E (2 users, 8 pages × 3 widths, dark mode) | `npm run test:e2e` (add `-- --shots` to refresh `docs/screenshots/app/`); Vercel shape: `npm run test:e2e:vercel` |
+| Import old SQLite data / deploy | `npm run db:import-sqlite` · Vercel + Neon: README → "Deploy public", ADR-0007 |
 | Everything (Definition of Done gate) | `npm run verify` |
 | Legacy deck checks | see `README.md` → "Kiểm tra deck" / budget validation |
 

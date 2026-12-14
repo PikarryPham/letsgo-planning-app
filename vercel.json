@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run vercel-build",
+  "outputDirectory": "public",
+  "regions": ["sin1"],
+  "functions": {
+    "api/index.js": { "includeFiles": "{server,web}/**", "maxDuration": 30 }
+  },
+  "redirects": [
+    { "source": "/", "destination": "/app/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index?__path=/api/:path*" },
+    { "source": "/app", "destination": "/api/index?__path=/app" },
+    { "source": "/app/:path*", "destination": "/api/index?__path=/app/:path*" },
+    { "source": "/healthz", "destination": "/api/index?__path=/healthz" }
+  ]
+}

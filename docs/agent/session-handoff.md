@@ -1,4 +1,12 @@
-# Session handoff — 2026-11-26 (end of iteration 2)
+# Session handoff — 2026-12-14 (Postgres/Neon + Vercel)
+
+Latest: the app runs on Postgres (ADR-0007) and is ready for Vercel + Neon (README → "Deploy public"). Local data lives in
+PGlite `var/pglite`; the old SQLite file `var/travel.db` is kept as a backup and can be re-imported with
+`npm run db:import-sqlite`. Next: owner creates the Neon project + Vercel project, imports data, first deploy.
+
+---
+
+## Earlier state (end of iteration 2, 2026-11-26)
 
 ## State
 Iteration 2 is implemented, verified against the reference (read-only, 2 passes) and green: lint ✓ (73 files),
@@ -27,7 +35,7 @@ history. Never commit `*.local.md` (reference credentials) or `var/`.
    column + "Also changed", cost badge / "No change" / ceil-5000, context-cut word diff, "feedback that started it"
    quotes, phone list + bottom sheet, error state. Details: final verification report summary in `feature-inventory.md`.
 2. Small: BO-1 hide hotel-kind rows on the Board; MO-1 trip-local default time (`trips.home_tz`); FR-12 automated contrast check.
-3. Deployment: Dockerfile + persistent volume (ADR-0005); `SECURE_COOKIES=1`, `TRUST_PROXY=1`.
+3. Deployment: done in code (ADR-0007); first real deploy on Vercel + Neon pending the owner's accounts.
 
 ## How to resume
 `npm install` → `npm run verify` (must stay green) → read `docs/agent/context-index.md` for the area you touch.

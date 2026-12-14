@@ -18,19 +18,19 @@ const KIND_COL = { flight: 'flight', transport: 'transport', hotel: 'hotel', res
 const PURCHASE_COL = { hotel: 'hotel', flight: 'flight', train: 'transport', tour: 'tour', ticket: 'activity', insurance: 'prep', esim: 'prep', cash: 'other', gear: 'other', other: 'other' };
 const TYPE_COLUMNS = ['flight', 'hotel', 'transport', 'tour', 'activity', 'resto', 'other', 'visa', 'prep'];
 
-function loadAll(db, tripId) {
-  const trip = db.get('SELECT * FROM trips WHERE id = ?', tripId);
-  const days = db.all('SELECT * FROM days WHERE trip_id = ? ORDER BY date', tripId);
-  const items = db.all('SELECT * FROM items WHERE trip_id = ? ORDER BY position', tripId);
-  const sections = db.all('SELECT * FROM stay_sections WHERE trip_id = ? ORDER BY COALESCE(check_in, \'9999\'), position', tripId);
-  const options = db.all("SELECT * FROM stay_options WHERE trip_id = ? AND status = 'chosen' ORDER BY position", tripId);
-  const checklist = db.all('SELECT * FROM checklist_items WHERE trip_id = ?', tripId);
-  const purchases = db.all('SELECT * FROM purchases WHERE trip_id = ?', tripId);
-  const feedback = db.all('SELECT target_type, target_id, person_id, status, note, addressed_at FROM feedback WHERE trip_id = ?', tripId);
-  const reviewers = db.all('SELECT id FROM trip_people WHERE trip_id = ? AND user_id IS NOT NULL', tripId).map((r) => r.id);
-  const fx = db.all('SELECT currency, rate_to_base FROM fx_rates WHERE trip_id = ?', tripId);
+async function loadAll(db, tripId) {
+  const trip = await db.get('SELECT * FROM trips WHERE id = ?', tripId);
+  const days = await db.all('SELECT * FROM days WHERE trip_id = ? ORDER BY date', tripId);
+  const items = await db.all('SELECT * FROM items WHERE trip_id = ? ORDER BY position', tripId);
+  const sections = await db.all('SELECT * FROM stay_sections WHERE trip_id = ? ORDER BY COALESCE(check_in, \'9999\'), position', tripId);
+  const options = await db.all("SELECT * FROM stay_options WHERE trip_id = ? AND status = 'chosen' ORDER BY position", tripId);
+  const checklist = await db.all('SELECT * FROM checklist_items WHERE trip_id = ?', tripId);
+  const purchases = await db.all('SELECT * FROM purchases WHERE trip_id = ?', tripId);
+  const feedback = await db.all('SELECT target_type, target_id, person_id, status, note, addressed_at FROM feedback WHERE trip_id = ?', tripId);
+  const reviewers = (await db.all('SELECT id FROM trip_people WHERE trip_id = ? AND user_id IS NOT NULL', tripId)).map((r) => r.id);
+  const fx = await db.all('SELECT currency, rate_to_base FROM fx_rates WHERE trip_id = ?', tripId);
   // Expenses linked to a plan row pay for it: they replace that row's "paid" figure (AC-MO-17).
-  const linked = db.all('SELECT link_type, link_id, SUM(base_amount) AS paid FROM expenses WHERE trip_id = ? AND deleted_at IS NULL AND link_id IS NOT NULL GROUP BY link_type, link_id', tripId);
+  const linked = await db.all('SELECT link_type, link_id, SUM(base_amount) AS paid FROM expenses WHERE trip_id = ? AND deleted_at IS NULL AND link_id IS NOT NULL GROUP BY link_type, link_id', tripId);
   return { trip, days, items, sections, options, checklist, purchases, feedback, reviewers, fx, linked };
 }
 
@@ -147,9 +147,9 @@ function nights({ trip, days, items, sections, options, plan }) {
   return { total: list.reduce((a, e) => a + e.nights, 0) + air.length + none.length, places: list.length, entries: list, air, none };
 }
 
-function summarize(db, tripId) { return compute(loadAll(db, tripId)); }
-function totalPerPerson(db, tripId) {
-  try { return compute(loadAll(db, tripId)).total_pp; } catch { return 0; }
+async function summarize(db, tripId) { return await compute(await loadAll(db, tripId)); }
+async function totalPerPerson(db, tripId) {
+  try { return (await compute(await loadAll(db, tripId))).total_pp; } catch { return 0; }
 }
 
 module.exports = { summarize, compute, totalPerPerson, ceil5k, TYPE_COLUMNS };

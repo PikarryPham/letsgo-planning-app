@@ -37,7 +37,10 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tp-e2e-'));
   const appPort = await freePort();
   const cdpPort = await freePort();
-  const server = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js')], { env: { ...process.env, PORT: String(appPort), DB_FILE: path.join(tmp, 'e2e.db'), AUTH_RATE_LIMIT: '1000' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  // E2E_SERVER=tests/e2e/vercel-sim.js runs the Vercel shape (vercel.json + api/index.js); E2E_DATABASE_URL uses a real
+  // Postgres instead of a throw-away PGlite (its data is NOT wiped — use a scratch database).
+  const serverEntry = process.env.E2E_SERVER ? path.resolve(ROOT, process.env.E2E_SERVER) : path.join(ROOT, 'server', 'index.js');
+  const server = spawn(process.execPath, [serverEntry], { env: { ...process.env, PORT: String(appPort), DATABASE_URL: process.env.E2E_DATABASE_URL || '', PGLITE_DIR: path.join(tmp, 'pg'), AUTH_RATE_LIMIT: '1000' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let serverErr = '';
   server.stderr.on('data', (d) => { serverErr += d; });
   const exe = BROWSERS.find((b) => fs.existsSync(b));

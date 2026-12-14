@@ -29,10 +29,10 @@ function defaultConfig(overrides = {}) {
   return {
     port: Number(process.env.PORT) || 3000,
     host: process.env.HOST || '127.0.0.1',
-    dbFile: process.env.DB_FILE || path.join(ROOT, 'var', 'travel.db'),
     sessionDays: Number(process.env.SESSION_DAYS) || 30,
-    secureCookies: process.env.SECURE_COOKIES === '1',
-    trustProxy: process.env.TRUST_PROXY === '1',
+    // On Vercel (HTTPS behind a proxy) both default to on; elsewhere opt in with SECURE_COOKIES=1 / TRUST_PROXY=1.
+    secureCookies: process.env.SECURE_COOKIES ? process.env.SECURE_COOKIES === '1' : !!process.env.VERCEL,
+    trustProxy: process.env.TRUST_PROXY ? process.env.TRUST_PROXY === '1' : !!process.env.VERCEL,
     authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 30,
     modules: process.env.TP_MODULES ? process.env.TP_MODULES.split(',').map((m) => m.trim()).filter(Boolean) : null,
     ...overrides,
@@ -62,13 +62,13 @@ function createApp({ db, config }) {
         if (!['GET', 'HEAD'].includes(req.method) && req.headers['x-requested-with'] !== 'travelplan') {
           throw new HttpError(403, 'csrf', 'Thiếu header X-Requested-With');
         }
-        req.user = loadUser(db, config, req);
+        req.user = await loadUser(db, config, req);
         const m = router.match(req.method, p);
         if (!m) throw new HttpError(404, 'not_found', 'Không có endpoint này');
         if (m.methodNotAllowed) throw new HttpError(405, 'method_not_allowed', 'Phương thức không được hỗ trợ');
         req.params = m.params;
         // Offline-queue replays (Idempotency-Key): answer a write already done from the stored response.
-        if (idempotency.begin(db, req, res, p)) return;
+        if (await idempotency.begin(db, req, res, p)) return;
         for (const h of m.handlers) await h(req, res);
         return;
       }

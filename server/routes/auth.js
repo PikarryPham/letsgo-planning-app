@@ -21,12 +21,12 @@ module.exports = function register(router, { db, config }) {
     const email = b.email.toLowerCase();
     if (!EMAIL_RE.test(email)) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { email: 'Hãy nhập email hợp lệ' } });
     if (b.password.length < 8) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { password: 'Dùng ít nhất 8 ký tự' } });
-    if (db.get('SELECT 1 FROM users WHERE email = ?', email)) throw err.conflict('Email này đã có tài khoản', { fields: { email: 'Đã được đăng ký' } });
+    if (await db.get('SELECT 1 FROM users WHERE email = ?', email)) throw err.conflict('Email này đã có tài khoản', { fields: { email: 'Đã được đăng ký' } });
     const t = new Date().toISOString();
     const user = { id: newId(), email, display_name: b.display_name };
-    db.run('INSERT INTO users (id, email, display_name, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    await db.run('INSERT INTO users (id, email, display_name, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
       user.id, email, b.display_name, hashPassword(b.password), t, t);
-    createSession(db, config, res, user, req.headers['user-agent']);
+    await createSession(db, config, res, user, req.headers['user-agent']);
     sendJson(res, 201, { user });
   });
 
@@ -36,16 +36,16 @@ module.exports = function register(router, { db, config }) {
       email: { type: 'string', required: true, max: 254 },
       password: { type: 'string', required: true, max: 200, trim: false },
     });
-    const row = db.get('SELECT * FROM users WHERE email = ?', b.email.toLowerCase());
+    const row = await db.get('SELECT * FROM users WHERE email = ?', b.email.toLowerCase());
     const ok = verifyPassword(b.password, row ? row.password_hash : DUMMY_HASH) && !!row;
     if (!ok) throw new HttpError(401, 'invalid_credentials', 'Email hoặc mật khẩu không đúng');
     const user = { id: row.id, email: row.email, display_name: row.display_name };
-    createSession(db, config, res, user, req.headers['user-agent']);
+    await createSession(db, config, res, user, req.headers['user-agent']);
     sendJson(res, 200, { user });
   });
 
   router.post('/api/auth/logout', async (req, res) => {
-    destroySession(db, config, req, res);
+    await destroySession(db, config, req, res);
     sendJson(res, 200, { ok: true });
   });
 
@@ -62,12 +62,12 @@ module.exports = function register(router, { db, config }) {
     }, { partial: true });
     const t = new Date().toISOString();
     if (b.new_password) {
-      const row = db.get('SELECT password_hash FROM users WHERE id = ?', user.id);
+      const row = await db.get('SELECT password_hash FROM users WHERE id = ?', user.id);
       if (!b.current_password || !verifyPassword(b.current_password, row.password_hash)) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { current_password: 'Mật khẩu không đúng' } });
       if (b.new_password.length < 8) throw err.badRequest('Dữ liệu chưa hợp lệ', { fields: { new_password: 'Dùng ít nhất 8 ký tự' } });
-      db.run('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', hashPassword(b.new_password), t, user.id);
+      await db.run('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', hashPassword(b.new_password), t, user.id);
     }
-    if (b.display_name) db.run('UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?', b.display_name, t, user.id);
-    sendJson(res, 200, { user: db.get('SELECT id, email, display_name FROM users WHERE id = ?', user.id) });
+    if (b.display_name) await db.run('UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?', b.display_name, t, user.id);
+    sendJson(res, 200, { user: await db.get('SELECT id, email, display_name FROM users WHERE id = ?', user.id) });
   });
 };

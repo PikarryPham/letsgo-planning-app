@@ -83,7 +83,7 @@ test('every linked traveller picks the same alternative → it becomes chosen; n
   assert.equal(sum.total_pp, 3000000);
 
   // logged + revision bumped
-  const log = srv.db.all("SELECT entity_id, label FROM changes WHERE entity = 'stay_option' AND action = 'update' ORDER BY id");
+  const log = await srv.db.all("SELECT entity_id, label FROM changes WHERE entity = 'stay_option' AND action = 'update' ORDER BY id");
   assert.ok(log.some((c) => c.entity_id === B.id && /mọi người đã chọn/.test(c.label)));
   assert.ok(log.some((c) => c.entity_id === A.id));
   assert.ok((await a.get(`${T}`)).body.trip.revision > rev0);

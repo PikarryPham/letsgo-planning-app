@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-14 — Postgres (Neon) + Vercel deployment (ADR-0007)
+- DB layer async Postgres: Neon via `DATABASE_URL`, PGlite locally/in tests; migrations ported; all routes ported (orchestrator
+  core + 3 parallel agents, codemod-assisted). Vercel: `vercel.json`, `api/index.js`, `scripts/build-vercel.js`, `.vercelignore`;
+  `scripts/import-sqlite.js` moves old SQLite data.
+- Validation: lint ✓ · `npm test` 161/161 (PGlite) · API suite 90/90 through the `postgres` driver over TCP with a 1-connection
+  pool (no query escapes a transaction) · E2E 72/72 on `server/index.js`, 72/72 through the Vercel simulator (PGlite), 72/72
+  through the simulator + `postgres` driver. Not yet run against a real Neon project (needs the owner's account).
+
 ## 2026-11-29 — Vietnamese UI + local data clean-up
 - UI, server messages, dates (Thứ Năm, 31 tháng 12, 2026) and numbers (22.735.000 ₫) are Vietnamese; glossary + rules:
   `docs/features/specifications/vi-glossary.md` (AGENTS.md rule). Demo seed content translated (place/brand names kept).

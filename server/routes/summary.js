@@ -9,7 +9,7 @@ const { summarize, totalPerPerson } = require('../domain/summary');
 module.exports = function register(router, { db }) {
   registerCostProvider(totalPerPerson);
   router.get('/api/trips/:tripId/summary', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId);
-    sendJson(res, 200, summarize(db, ctx.trip.id));
+    const ctx = await tripAccess(db, req, req.params.tripId);
+    sendJson(res, 200, await summarize(db, ctx.trip.id));
   });
 };

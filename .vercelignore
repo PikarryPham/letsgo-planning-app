@@ -1,30 +1,29 @@
-# Chỉ deploy bản public của deck (index.html, app.js, styles.css, data/).
-# Các file dưới đây vẫn nằm trên GitHub nhưng không được phục vụ trên domain public.
+# What Vercel uploads/builds (ADR-0007). The app (api/, server/, web/, scripts/, package*.json) IS deployed;
+# the legacy deck is copied into public/ by scripts/build-vercel.js with an allowlist.
+# Never deployed: internal deck + its data, tools, docs, prompts, personal spreadsheets, local data, tests.
 
 # Bản nội bộ (đủ chương "Hệ thống") + dữ liệu chỉ bản nội bộ dùng
 index-internal.html
 data/project_state.js
 
-# Công cụ, tài liệu kỹ thuật, dữ liệu thô
+# Công cụ, tài liệu kỹ thuật, dữ liệu thô, prompt
 tools/
 docs/
 prompt.md
-PROJECT_CONTEXT.md
-README.md
-
-# Bảng kế hoạch Excel cũ — chứa thông tin cá nhân (tên, giấy tờ), chỉ dùng nội bộ
-*.xlsx
 prompt-budget.md
-
-# Multi-user app (Node service — not deployable on Vercel static, see ADR-0005)
-server/
-web/
-tests/
-scripts/
-var/
+*.local.md
+PROJECT_CONTEXT.md
 AGENTS.md
 CLAUDE.md
-package.json
-package-lock.json
+
+# Bảng kế hoạch Excel cũ — chứa thông tin cá nhân (tên, giấy tờ)
+*.xlsx
+
+# Local runtime data, secrets, build output, tests
+var/
+.env
+.env.local
+public/
+tests/
+test-results/
 node_modules/
-*.local.md

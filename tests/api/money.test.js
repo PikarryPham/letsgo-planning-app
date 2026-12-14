@@ -102,8 +102,8 @@ test('isolation: other trip people / link ids → 400; other trip expense → 40
   assert.equal((await post({ split_method: 'personal', shares: [{ person_id: b.p1, included: true }] })).status, 400);
   // a checklist row of trip B cannot be linked from trip A
   const tb = new Date().toISOString();
-  srv.db.run('INSERT INTO checklist_items (id, trip_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', 'chkB', b.tripId, 'Visa B', tb, tb);
-  srv.db.run('INSERT INTO checklist_items (id, trip_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', 'chkA', a.tripId, 'Visa A', tb, tb);
+  await srv.db.run('INSERT INTO checklist_items (id, trip_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', 'chkB', b.tripId, 'Visa B', tb, tb);
+  await srv.db.run('INSERT INTO checklist_items (id, trip_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', 'chkA', a.tripId, 'Visa A', tb, tb);
   const badLink = await post({ link_type: 'checklist', link_id: 'chkB' });
   assert.equal(badLink.status, 400);
   assert.ok(badLink.body.error.fields.link_id);
@@ -281,7 +281,7 @@ test('past trip: expense, receipt and settlement writes answer 409 trip_ended; t
   const e = (await owner.post(`${T}/expenses`, expenseBody(p1, p2))).body.expense;
   const s = await owner.post(`${T}/settlements`, { from_person: p1, to_person: p2, amount: 1000 });
   assert.equal(s.status, 201, JSON.stringify(s.body));
-  srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
+  await srv.db.run("UPDATE trips SET start_date = '2020-01-01', end_date = '2020-01-05' WHERE id = ?", tripId);
   const writes = [
     owner.post(`${T}/expenses`, expenseBody(p1, p2)),
     owner.patch(`${T}/expenses/${e.id}`, { version: e.version, title: 'X' }),

@@ -10,15 +10,15 @@ before(async () => { srv = await startServer({ modules: [] }); });
 after(async () => { await srv.close(); });
 
 const now = () => new Date().toISOString();
-function addDay(tripId, date) {
+async function addDay(tripId, date) {
   const id = 'd' + Math.random().toString(36).slice(2, 10);
-  srv.db.run('INSERT INTO days (id, trip_id, date, city, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', id, tripId, date, 'Kyoto', now(), now());
+  await srv.db.run('INSERT INTO days (id, trip_id, date, city, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', id, tripId, date, 'Kyoto', now(), now());
   return id;
 }
-function addItem(tripId, dayId, extra = {}) {
+async function addItem(tripId, dayId, extra = {}) {
   const id = 'i' + Math.random().toString(36).slice(2, 10);
   const row = { kind: 'activity', title: 'Temple', price_pp: 100000, ...extra };
-  srv.db.run('INSERT INTO items (id, trip_id, day_id, kind, title, price_pp, parent_id, booked, time_start, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  await srv.db.run('INSERT INTO items (id, trip_id, day_id, kind, title, price_pp, parent_id, booked, time_start, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     id, tripId, dayId, row.kind, row.title, row.price_pp, row.parent_id || null, row.booked ? 1 : 0, row.time_start || null, now(), now());
   return id;
 }
@@ -34,7 +34,7 @@ async function twoPeopleTrip() {
 
 test('review requires a claimed person; viewer can review; identical save is a no-op', async () => {
   const { a, b, tripId } = await twoPeopleTrip();
-  const item = addItem(tripId, addDay(tripId, '2027-01-01'));
+  const item = await addItem(tripId, await addDay(tripId, '2027-01-01'));
   const c = await user(srv.base, 'Chi');
   await join(a, c, tripId, 'viewer');
   assert.equal((await c.put(`/api/trips/${tripId}/feedback/item/${item}`, { status: 'confirmed' })).status, 409, 'no person claimed');
@@ -57,9 +57,9 @@ test('review requires a claimed person; viewer can review; identical save is a n
 
 test('summary: total per person follows the agreed state; nights; days; cost delta in change log', async () => {
   const { a, b, tripId } = await twoPeopleTrip();
-  const d1 = addDay(tripId, '2027-01-01');
-  const temple = addItem(tripId, d1, { price_pp: 100000 });
-  addItem(tripId, d1, { kind: 'flight', title: 'Flight', price_pp: 2000000, time_start: '23:00' });
+  const d1 = await addDay(tripId, '2027-01-01');
+  const temple = await addItem(tripId, d1, { price_pp: 100000 });
+  await addItem(tripId, d1, { kind: 'flight', title: 'Flight', price_pp: 2000000, time_start: '23:00' });
   await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 170 }); // a logged change → cost snapshot (rows above bypassed the log)
   let s = (await a.get(`/api/trips/${tripId}/summary`)).body;
   assert.equal(s.total_pp, 2100000);
@@ -95,8 +95,8 @@ test('changes: diff fields, pagination, isolation', async () => {
 
 test('versions: publish groups changes, cost delta, label rules, roles', async () => {
   const { a, b, tripId } = await twoPeopleTrip();
-  const d1 = addDay(tripId, '2027-01-02');
-  addItem(tripId, d1, { price_pp: 500000 });
+  const d1 = await addDay(tripId, '2027-01-02');
+  await addItem(tripId, d1, { price_pp: 500000 });
   await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 170 }); // logged change so cost snapshot is taken
   const v1 = await a.post(`/api/trips/${tripId}/versions`, { summary: 'First plan' });
   assert.equal(v1.status, 201);
@@ -104,7 +104,7 @@ test('versions: publish groups changes, cost delta, label rules, roles', async (
   assert.equal(v1.body.versions[0].cost_pp, 500000);
   assert.equal((await a.post(`/api/trips/${tripId}/versions`, { summary: 'Again' })).status, 409, 'nothing changed');
   assert.equal((await b.post(`/api/trips/${tripId}/versions`, { summary: 'Viewer' })).status, 403);
-  addItem(tripId, d1, { price_pp: 250000 });
+  await addItem(tripId, d1, { price_pp: 250000 });
   await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 171 });
   const v2 = await a.post(`/api/trips/${tripId}/versions`, { summary: 'Add dinner', label: 'v1.1' });
   assert.equal(v2.body.versions[0].label, 'v1.1');
@@ -116,29 +116,29 @@ test('versions: publish groups changes, cost delta, label rules, roles', async (
 
 test('summary: an expense linked to a plan row replaces that row\'s paid figure (AC-MO-17)', async () => {
   const { a, tripId, view } = await twoPeopleTrip();
-  const d1 = addDay(tripId, '2027-01-01');
-  const it = addItem(tripId, d1, { price_pp: 300000 });
+  const d1 = await addDay(tripId, '2027-01-01');
+  const it = await addItem(tripId, d1, { price_pp: 300000 });
   let s = (await a.get(`/api/trips/${tripId}/summary`)).body;
   assert.equal(s.paid_pp, 0);
-  srv.db.run(`INSERT INTO expenses (id, trip_id, title, amount, currency, base_amount, paid_by, split_method, spent_on, link_type, link_id, created_at, updated_at)
+  await srv.db.run(`INSERT INTO expenses (id, trip_id, title, amount, currency, base_amount, paid_by, split_method, spent_on, link_type, link_id, created_at, updated_at)
               VALUES ('e1', ?, 'Tickets', 500000, 'VND', 500000, ?, 'equal', '2027-01-01', 'item', ?, ?, ?)`, tripId, view.people[0].id, it, now(), now());
   s = (await a.get(`/api/trips/${tripId}/summary`)).body;
   assert.equal(s.paid_pp, 250000, 'expense 500k / 2 travellers');
   assert.equal(s.total_pp, 300000, 'planned unchanged');
-  srv.db.run("UPDATE expenses SET deleted_at = 'x' WHERE id = 'e1'");
+  await srv.db.run("UPDATE expenses SET deleted_at = 'x' WHERE id = 'e1'");
   assert.equal((await a.get(`/api/trips/${tripId}/summary`)).body.paid_pp, 0, 'deleted expense no longer counts');
 });
 
 test('summary: header total = Σ per-row ceil 5,000 (AC-FR-5); cost deltas use the same rule', async () => {
   const { a, tripId } = await twoPeopleTrip();
-  const d1 = addDay(tripId, '2027-01-01');
-  addItem(tripId, d1, { price_pp: 101000 });
-  addItem(tripId, d1, { price_pp: 1000 });
+  const d1 = await addDay(tripId, '2027-01-01');
+  await addItem(tripId, d1, { price_pp: 101000 });
+  await addItem(tripId, d1, { price_pp: 1000 });
   await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 170 }); // logged change → cost snapshot
   const s = (await a.get(`/api/trips/${tripId}/summary`)).body;
   assert.equal(s.total_pp, 110000, '105,000 + 5,000 (not ceil(102,000) = 105,000)');
   assert.equal(s.breakdown.type.reduce((x, c) => x + c.planned, 0), s.total_pp);
-  addItem(tripId, d1, { price_pp: 1 });
+  await addItem(tripId, d1, { price_pp: 1 });
   await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 171 });
   assert.equal((await a.get(`/api/trips/${tripId}/summary`)).body.total_pp, 115000);
   const ch = (await a.get(`/api/trips/${tripId}/changes?limit=1`)).body.changes[0];

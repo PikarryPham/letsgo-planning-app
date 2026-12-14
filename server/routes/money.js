@@ -70,18 +70,18 @@ const SETTLEMENT_SPEC = {
 const bad = (field, message) => err.badRequest(message, { fields: { [field]: message } });
 const today = () => new Date().toISOString().slice(0, 10);
 
-function peopleOf(db, tripId) {
-  return db.all('SELECT id, name FROM trip_people WHERE trip_id = ? ORDER BY position, created_at', tripId);
+async function peopleOf(db, tripId) {
+  return await db.all('SELECT id, name FROM trip_people WHERE trip_id = ? ORDER BY position, created_at', tripId);
 }
 
-function sharesOf(db, expenseId) {
-  return db.all(`SELECT s.person_id, s.included, s.weight_or_value, s.computed_amount, s.computed_base_amount
-                 FROM expense_shares s LEFT JOIN trip_people p ON p.id = s.person_id WHERE s.expense_id = ? ORDER BY p.position, p.created_at, s.person_id`, expenseId)
+async function sharesOf(db, expenseId) {
+  return (await db.all(`SELECT s.person_id, s.included, s.weight_or_value, s.computed_amount, s.computed_base_amount
+                 FROM expense_shares s LEFT JOIN trip_people p ON p.id = s.person_id WHERE s.expense_id = ? ORDER BY p.position NULLS FIRST, p.created_at NULLS FIRST, s.person_id`, expenseId))
     .map((s) => ({ ...s, included: !!s.included }));
 }
 
 /** Resolve the frozen FX rate for a record. `prev` = stored record when editing (its rate is kept). */
-function resolveRate(db, trip, currency, body, prev) {
+async function resolveRate(db, trip, currency, body, prev) {
   const B = trip.base_currency;
   if (currency === B) return { fx_rate_to_base: 1, fx_source: 'base', fx_rate_date: null };
   const sameAsBefore = prev && prev.currency === currency;
@@ -95,7 +95,7 @@ function resolveRate(db, trip, currency, body, prev) {
   if (sameAsBefore && body.fx_source === 'plan' && prev.fx_source === 'plan') {
     return { fx_rate_to_base: prev.fx_rate_to_base, fx_source: 'plan', fx_rate_date: prev.fx_rate_date }; // frozen: edits keep it
   }
-  const plan = db.get('SELECT rate_to_base, as_of FROM fx_rates WHERE trip_id = ? AND currency = ?', trip.id, currency);
+  const plan = await db.get('SELECT rate_to_base, as_of FROM fx_rates WHERE trip_id = ? AND currency = ?', trip.id, currency);
   if (!plan) {
     if (body.fx_rate_to_base > 0) return { fx_rate_to_base: body.fx_rate_to_base, fx_source: 'manual', fx_rate_date: body.fx_rate_date || null };
     throw bad('fx_rate_to_base', 'Nhập tỷ giá');
@@ -104,13 +104,13 @@ function resolveRate(db, trip, currency, body, prev) {
 }
 
 /** Merge (for PATCH), validate in the reference order, recompute every share. Returns { row, shares }. */
-function buildExpense(db, ctx, body, prev) {
+async function buildExpense(db, ctx, body, prev) {
   const { trip } = ctx;
   const b = clean(body, EXPENSE_SPEC, { partial: true });
   const pick = (k, d = null) => (b[k] !== undefined ? b[k] : prev ? prev[k] : d);
   const currency = String(pick('currency', trip.base_currency) || trip.base_currency).toUpperCase();
   if (!CUR.test(currency)) throw bad('currency', 'Dùng mã tiền tệ 3 chữ cái');
-  const people = peopleOf(db, trip.id);
+  const people = await peopleOf(db, trip.id);
   const ids = people.map((p) => p.id);
 
   // Split inputs: from the body, else the stored shares (personal ticks + weights survive edits).
@@ -120,7 +120,7 @@ function buildExpense(db, ctx, body, prev) {
     const unknown = shareInputs.find((s) => !ids.includes(s.person_id));
     if (unknown) throw bad('shares', 'Mỗi phần chia phải thuộc về một người đi của chuyến đi này');
   } else {
-    shareInputs = prev ? sharesOf(db, prev.id).map((s) => ({ person_id: s.person_id, included: s.included, value: s.weight_or_value })) : [];
+    shareInputs = prev ? (await sharesOf(db, prev.id)).map((s) => ({ person_id: s.person_id, included: s.included, value: s.weight_or_value })) : [];
   }
   const paidBy = pick('paid_by', ctx.person ? ctx.person.id : ids[0]);
   if (paidBy && !ids.includes(paidBy)) throw bad('paid_by', 'Chọn người trả (một người đi của chuyến đi này)');
@@ -146,7 +146,7 @@ function buildExpense(db, ctx, body, prev) {
   // so validate amount/title first, then resolve the rate, then run the full check.
   const pre = money.validateExpense({ ...input, currency: trip.base_currency });
   if (!pre.ok && (pre.field === 'amount' || pre.field === 'title')) throw bad(pre.field, pre.message);
-  const fx = resolveRate(db, trip, currency, b, prev);
+  const fx = await resolveRate(db, trip, currency, b, prev);
   input.rate = fx.fx_rate_to_base;
   const r = money.validateExpense(input);
   if (!r.ok) throw bad(r.field, r.message);
@@ -156,7 +156,7 @@ function buildExpense(db, ctx, body, prev) {
   let linkId = linkType ? (b.link_id !== undefined ? b.link_id : prev ? prev.link_id : null) : null;
   if (linkType) {
     if (!linkId) throw bad('link_id', 'Chọn mục kế hoạch');
-    if (!db.get(LINK_SQL[linkType], linkId, trip.id)) throw bad('link_id', 'Mục kế hoạch đó không thuộc chuyến đi này');
+    if (!await db.get(LINK_SQL[linkType], linkId, trip.id)) throw bad('link_id', 'Mục kế hoạch đó không thuộc chuyến đi này');
   } else linkId = null;
 
   const row = {
@@ -181,36 +181,36 @@ function buildExpense(db, ctx, body, prev) {
   return { row, shares: r.shares };
 }
 
-function writeShares(db, expenseId, shares) {
-  db.run('DELETE FROM expense_shares WHERE expense_id = ?', expenseId);
+async function writeShares(db, expenseId, shares) {
+  await db.run('DELETE FROM expense_shares WHERE expense_id = ?', expenseId);
   for (const s of shares) {
-    db.run('INSERT INTO expense_shares (expense_id, person_id, included, weight_or_value, computed_amount, computed_base_amount) VALUES (?, ?, ?, ?, ?, ?)',
+    await db.run('INSERT INTO expense_shares (expense_id, person_id, included, weight_or_value, computed_amount, computed_base_amount) VALUES (?, ?, ?, ?, ?, ?)',
       expenseId, s.person_id, s.included ? 1 : 0, s.weight_or_value, s.computed_amount, s.computed_base_amount);
   }
 }
 
 /** repo helpers log the bare row; add the shares to the latest log entry of this expense (same transaction). */
-function attachSharesToLog(db, tripId, expenseId, before, after) {
-  const c = db.get("SELECT id, before_json, after_json FROM changes WHERE trip_id = ? AND entity = 'expense' AND entity_id = ? ORDER BY id DESC LIMIT 1", tripId, expenseId);
+async function attachSharesToLog(db, tripId, expenseId, before, after) {
+  const c = await db.get("SELECT id, before_json, after_json FROM changes WHERE trip_id = ? AND entity = 'expense' AND entity_id = ? ORDER BY id DESC LIMIT 1", tripId, expenseId);
   if (!c) return;
   const add = (json, shares) => { if (!json || !shares) return json; const o = JSON.parse(json); o.shares = shares; return JSON.stringify(o); };
-  db.run('UPDATE changes SET before_json = ?, after_json = ? WHERE id = ?', add(c.before_json, before), add(c.after_json, after), c.id);
+  await db.run('UPDATE changes SET before_json = ?, after_json = ? WHERE id = ?', add(c.before_json, before), add(c.after_json, after), c.id);
 }
 
-function expenseOut(db, tripId, row) {
-  return { ...row, shares: sharesOf(db, row.id), link_label: linkLabel(db, tripId, row) };
+async function expenseOut(db, tripId, row) {
+  return { ...row, shares: await sharesOf(db, row.id), link_label: await linkLabel(db, tripId, row) };
 }
-function linkLabel(db, tripId, row) {
+async function linkLabel(db, tripId, row) {
   if (!row.link_type || !LINK_SQL[row.link_type]) return null;
-  const r = db.get(LINK_SQL[row.link_type], row.link_id, tripId);
+  const r = await db.get(LINK_SQL[row.link_type], row.link_id, tripId);
   return r ? r.label : null;
 }
 
-function loadMoney(db, ctx) {
+async function loadMoney(db, ctx) {
   const { trip } = ctx;
-  const people = peopleOf(db, trip.id);
-  const expenses = repo.listRows(db, 'expenses', trip.id, { order: 'spent_on DESC, spent_at DESC, created_at DESC' });
-  const allShares = db.all(`SELECT s.expense_id, s.person_id, s.included, s.weight_or_value, s.computed_amount, s.computed_base_amount
+  const people = await peopleOf(db, trip.id);
+  const expenses = await repo.listRows(db, 'expenses', trip.id, { order: 'spent_on DESC, spent_at DESC NULLS LAST, created_at DESC' });
+  const allShares = await db.all(`SELECT s.expense_id, s.person_id, s.included, s.weight_or_value, s.computed_amount, s.computed_base_amount
                             FROM expense_shares s JOIN expenses e ON e.id = s.expense_id WHERE e.trip_id = ? AND e.deleted_at IS NULL`, trip.id);
   const byExpense = new Map();
   for (const s of allShares) {
@@ -218,33 +218,36 @@ function loadMoney(db, ctx) {
     byExpense.get(s.expense_id).push({ person_id: s.person_id, included: !!s.included, weight_or_value: s.weight_or_value, computed_amount: s.computed_amount, computed_base_amount: s.computed_base_amount });
   }
   const order = new Map(people.map((p, i) => [p.id, i]));
-  const users = new Map(db.all('SELECT u.id, u.display_name FROM users u JOIN trip_members m ON m.user_id = u.id WHERE m.trip_id = ?', trip.id).map((u) => [u.id, u.display_name]));
+  const users = new Map((await db.all('SELECT u.id, u.display_name FROM users u JOIN trip_members m ON m.user_id = u.id WHERE m.trip_id = ?', trip.id)).map((u) => [u.id, u.display_name]));
   const userName = (id) => (id ? users.get(id) || 'Thành viên cũ' : null);
-  const out = expenses.map((e) => ({
-    ...e,
-    shares: (byExpense.get(e.id) || []).sort((x, y) => (order.get(x.person_id) ?? 99) - (order.get(y.person_id) ?? 99)),
-    link_label: linkLabel(db, trip.id, e),
-    created_by_name: userName(e.created_by),
-    updated_by_name: userName(e.updated_by),
-  }));
-  const settlements = repo.listRows(db, 'settlements', trip.id, { order: 'settled_on DESC, created_at DESC' })
+  const out = [];
+  for (const e of expenses) {
+    out.push({
+      ...e,
+      shares: (byExpense.get(e.id) || []).sort((x, y) => (order.get(x.person_id) ?? 99) - (order.get(y.person_id) ?? 99)),
+      link_label: await linkLabel(db, trip.id, e),
+      created_by_name: userName(e.created_by),
+      updated_by_name: userName(e.updated_by),
+    });
+  }
+  const settlements = (await repo.listRows(db, 'settlements', trip.id, { order: 'settled_on DESC, created_at DESC' }))
     .map((s) => ({ ...s, created_by_name: userName(s.created_by) }));
   const balances = money.computeBalances({ people, expenses: out, settlements, base_currency: trip.base_currency });
   const personNames = new Map(people.map((p) => [p.id, p.name]));
-  const log = db.all(`SELECT id, at, user_id, person_id, entity, entity_id, action, label, before_json, after_json FROM changes
-                      WHERE trip_id = ? AND entity IN ('expense', 'settlement', 'receipt') ORDER BY id DESC LIMIT 1000`, trip.id)
+  const log = (await db.all(`SELECT id, at, user_id, person_id, entity, entity_id, action, label, before_json, after_json FROM changes
+                      WHERE trip_id = ? AND entity IN ('expense', 'settlement', 'receipt') ORDER BY id DESC LIMIT 1000`, trip.id))
     .map((c) => ({
       id: c.id, at: c.at, entity: c.entity, entity_id: c.entity_id, action: c.action, label: c.label,
       by: (c.person_id && personNames.get(c.person_id)) || userName(c.user_id),
       before: c.before_json ? JSON.parse(c.before_json) : null,
       after: c.after_json ? JSON.parse(c.after_json) : null,
     }));
-  const deleted = db.all('SELECT id, title, version, deleted_at FROM expenses WHERE trip_id = ? AND deleted_at IS NOT NULL', trip.id);
+  const deleted = await db.all('SELECT id, title, version, deleted_at FROM expenses WHERE trip_id = ? AND deleted_at IS NOT NULL', trip.id);
   return { base_currency: trip.base_currency, expenses: out, settlements, balances, log, deleted };
 }
 
-function getExpense(db, tripId, id) {
-  const row = repo.getRow(db, 'expenses', tripId, id);
+async function getExpense(db, tripId, id) {
+  const row = await repo.getRow(db, 'expenses', tripId, id);
   if (!row || row.deleted_at) throw err.notFound('Không tìm thấy khoản chi');
   return row;
 }
@@ -258,72 +261,72 @@ function sniff(buf) {
 
 module.exports = function register(router, { db }) {
   router.get('/api/trips/:tripId/money', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId);
-    sendJson(res, 200, loadMoney(db, ctx));
+    const ctx = await tripAccess(db, req, req.params.tripId);
+    sendJson(res, 200, await loadMoney(db, ctx));
   });
 
   // ---- expenses -----------------------------------------------------------------------
   router.post('/api/trips/:tripId/expenses', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
     const body = await readJson(req);
-    const { row, shares } = buildExpense(db, ctx, body, null);
-    const saved = db.tx(() => {
-      const r = repo.insertRow(ctx, 'expenses', row);
-      writeShares(db, r.id, shares);
-      attachSharesToLog(db, ctx.trip.id, r.id, null, sharesOf(db, r.id));
+    const { row, shares } = await buildExpense(db, ctx, body, null);
+    const saved = await db.tx(async () => {
+      const r = await repo.insertRow(ctx, 'expenses', row);
+      await writeShares(db, r.id, shares);
+      await attachSharesToLog(db, ctx.trip.id, r.id, null, await sharesOf(db, r.id));
       return r;
     });
-    sendJson(res, 201, { expense: expenseOut(db, ctx.trip.id, saved) });
+    sendJson(res, 201, { expense: await expenseOut(db, ctx.trip.id, saved) });
   });
 
   router.patch('/api/trips/:tripId/expenses/:expenseId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
     const body = await readJson(req);
     const version = expectVersion(body);
-    const saved = db.tx(() => {
-      const prev = getExpense(db, ctx.trip.id, req.params.expenseId);
-      if (prev.version !== version) throw err.conflict('Người khác vừa sửa khoản chi này. Hãy xem bản mới nhất rồi thử lại.', { current: expenseOut(db, ctx.trip.id, prev) });
-      const beforeShares = sharesOf(db, prev.id);
-      const { row, shares } = buildExpense(db, ctx, body, prev);
-      const r = repo.updateRow(ctx, 'expenses', prev.id, version, row);
-      writeShares(db, r.id, shares);
-      attachSharesToLog(db, ctx.trip.id, r.id, beforeShares, sharesOf(db, r.id));
+    const saved = await db.tx(async () => {
+      const prev = await getExpense(db, ctx.trip.id, req.params.expenseId);
+      if (prev.version !== version) throw err.conflict('Người khác vừa sửa khoản chi này. Hãy xem bản mới nhất rồi thử lại.', { current: await expenseOut(db, ctx.trip.id, prev) });
+      const beforeShares = await sharesOf(db, prev.id);
+      const { row, shares } = await buildExpense(db, ctx, body, prev);
+      const r = await repo.updateRow(ctx, 'expenses', prev.id, version, row);
+      await writeShares(db, r.id, shares);
+      await attachSharesToLog(db, ctx.trip.id, r.id, beforeShares, await sharesOf(db, r.id));
       return r;
     });
-    sendJson(res, 200, { expense: expenseOut(db, ctx.trip.id, saved) });
+    sendJson(res, 200, { expense: await expenseOut(db, ctx.trip.id, saved) });
   });
 
   router.delete('/api/trips/:tripId/expenses/:expenseId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
     const version = expectVersion(await readJson(req));
-    const removed = db.tx(() => {
-      const shares = sharesOf(db, req.params.expenseId);
-      const r = repo.deleteRow(ctx, 'expenses', req.params.expenseId, version);
-      attachSharesToLog(db, ctx.trip.id, r.id, shares, null);
+    const removed = await db.tx(async () => {
+      const shares = await sharesOf(db, req.params.expenseId);
+      const r = await repo.deleteRow(ctx, 'expenses', req.params.expenseId, version);
+      await attachSharesToLog(db, ctx.trip.id, r.id, shares, null);
       return r;
     });
     sendJson(res, 200, { expense: removed });
   });
 
   router.post('/api/trips/:tripId/expenses/:expenseId/restore', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
-    const restored = db.tx(() => {
-      const r = repo.restoreRow(ctx, 'expenses', req.params.expenseId);
-      const shares = sharesOf(db, r.id);
-      attachSharesToLog(db, ctx.trip.id, r.id, shares, shares);
+    const restored = await db.tx(async () => {
+      const r = await repo.restoreRow(ctx, 'expenses', req.params.expenseId);
+      const shares = await sharesOf(db, r.id);
+      await attachSharesToLog(db, ctx.trip.id, r.id, shares, shares);
       return r;
     });
-    sendJson(res, 200, { expense: expenseOut(db, ctx.trip.id, restored) });
+    sendJson(res, 200, { expense: await expenseOut(db, ctx.trip.id, restored) });
   });
 
   // ---- receipts -----------------------------------------------------------------------
   router.get('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId);
-    const r = db.get('SELECT mime, size, data FROM receipts WHERE expense_id = ? AND trip_id = ?', req.params.expenseId, ctx.trip.id);
+    const ctx = await tripAccess(db, req, req.params.tripId);
+    const r = await db.get('SELECT mime, size, data FROM receipts WHERE expense_id = ? AND trip_id = ?', req.params.expenseId, ctx.trip.id);
     if (!r) throw err.notFound('Không có hóa đơn');
     const buf = Buffer.from(r.data);
     res.writeHead(200, { 'Content-Type': r.mime, 'Content-Length': buf.length, 'Cache-Control': 'no-store', 'Content-Disposition': 'inline' });
@@ -331,58 +334,58 @@ module.exports = function register(router, { db }) {
   });
 
   router.post('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
     if (Number(req.headers['content-length']) > RECEIPT_BODY_MAX) throw new HttpError(413, 'payload_too_large', 'Ảnh quá lớn: phải nhỏ hơn 450 KB');
     const body = await readJson(req, RECEIPT_BODY_MAX);
-    const e = getExpense(db, ctx.trip.id, req.params.expenseId);
+    const e = await getExpense(db, ctx.trip.id, req.params.expenseId);
     if (!MIMES.includes(body.mime)) throw bad('mime', 'Hóa đơn phải là ảnh JPEG, PNG hoặc WebP');
     if (typeof body.b64 !== 'string' || !/^[A-Za-z0-9+/=\s]+$/.test(body.b64)) throw bad('b64', 'Dữ liệu ảnh không hợp lệ');
     const buf = Buffer.from(body.b64, 'base64');
     if (!buf.length) throw bad('b64', 'Ảnh trống');
     if (buf.length > RECEIPT_MAX) throw new HttpError(413, 'payload_too_large', 'Ảnh vẫn lớn hơn 450 KB dù đã nén: hãy cắt gọn hơn rồi thử lại');
     if (sniff(buf) !== body.mime) throw bad('b64', 'Tệp không đúng loại ảnh như đã khai báo');
-    db.tx(() => {
-      const before = db.get('SELECT mime, size FROM receipts WHERE expense_id = ?', e.id) || null;
-      db.run(`INSERT INTO receipts (expense_id, trip_id, mime, size, data, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    await db.tx(async () => {
+      const before = await db.get('SELECT mime, size FROM receipts WHERE expense_id = ?', e.id) || null;
+      await db.run(`INSERT INTO receipts (expense_id, trip_id, mime, size, data, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?)
               ON CONFLICT (expense_id) DO UPDATE SET mime = excluded.mime, size = excluded.size, data = excluded.data, uploaded_by = excluded.uploaded_by, uploaded_at = excluded.uploaded_at`,
       e.id, ctx.trip.id, body.mime, buf.length, buf, ctx.user.id, repo.now());
-      db.run('UPDATE expenses SET has_receipt = 1 WHERE id = ? AND trip_id = ?', e.id, ctx.trip.id);
-      recordChange(ctx, { entity: 'receipt', entityId: e.id, action: before ? 'update' : 'create', label: e.title, before, after: { mime: body.mime, size: buf.length } });
+      await db.run('UPDATE expenses SET has_receipt = 1 WHERE id = ? AND trip_id = ?', e.id, ctx.trip.id);
+      await recordChange(ctx, { entity: 'receipt', entityId: e.id, action: before ? 'update' : 'create', label: e.title, before, after: { mime: body.mime, size: buf.length } });
     });
     sendJson(res, 200, { ok: true, has_receipt: true, size: buf.length });
   });
 
   router.delete('/api/trips/:tripId/expenses/:expenseId/receipt', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
-    const e = getExpense(db, ctx.trip.id, req.params.expenseId);
-    db.tx(() => {
-      const before = db.get('SELECT mime, size FROM receipts WHERE expense_id = ? AND trip_id = ?', e.id, ctx.trip.id);
+    const e = await getExpense(db, ctx.trip.id, req.params.expenseId);
+    await db.tx(async () => {
+      const before = await db.get('SELECT mime, size FROM receipts WHERE expense_id = ? AND trip_id = ?', e.id, ctx.trip.id);
       if (!before) throw err.notFound('Không có hóa đơn');
-      db.run('DELETE FROM receipts WHERE expense_id = ? AND trip_id = ?', e.id, ctx.trip.id);
-      db.run('UPDATE expenses SET has_receipt = 0 WHERE id = ? AND trip_id = ?', e.id, ctx.trip.id);
-      recordChange(ctx, { entity: 'receipt', entityId: e.id, action: 'delete', label: e.title, before, after: null });
+      await db.run('DELETE FROM receipts WHERE expense_id = ? AND trip_id = ?', e.id, ctx.trip.id);
+      await db.run('UPDATE expenses SET has_receipt = 0 WHERE id = ? AND trip_id = ?', e.id, ctx.trip.id);
+      await recordChange(ctx, { entity: 'receipt', entityId: e.id, action: 'delete', label: e.title, before, after: null });
     });
     sendJson(res, 200, { ok: true, has_receipt: false });
   });
 
   // ---- settlements --------------------------------------------------------------------
   router.post('/api/trips/:tripId/settlements', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
     const body = await readJson(req);
     const b = clean(body, SETTLEMENT_SPEC);
-    const ids = peopleOf(db, ctx.trip.id).map((p) => p.id);
+    const ids = (await peopleOf(db, ctx.trip.id)).map((p) => p.id);
     if (!ids.includes(b.from_person)) throw bad('from_person', 'Chọn người trả (một người đi của chuyến đi này)');
     if (!ids.includes(b.to_person)) throw bad('to_person', 'Chọn người nhận (một người đi của chuyến đi này)');
     if (b.from_person === b.to_person) throw bad('to_person', 'Chọn hai người khác nhau');
     if (!(b.amount > 0) || b.amount >= 1e15) throw bad('amount', 'Nhập số tiền');
     const currency = String(b.currency || ctx.trip.base_currency).toUpperCase();
     if (!CUR.test(currency)) throw bad('currency', 'Dùng mã tiền tệ 3 chữ cái');
-    const fx = resolveRate(db, ctx.trip, currency, b, null);
+    const fx = await resolveRate(db, ctx.trip, currency, b, null);
     const amount = money.round(b.amount, currency);
-    const row = repo.insertRow(ctx, 'settlements', {
+    const row = await repo.insertRow(ctx, 'settlements', {
       from_person: b.from_person, to_person: b.to_person, amount, currency,
       fx_rate_to_base: fx.fx_rate_to_base, fx_source: fx.fx_source,
       base_amount: money.round(amount * fx.fx_rate_to_base, ctx.trip.base_currency),
@@ -392,10 +395,10 @@ module.exports = function register(router, { db }) {
   });
 
   router.delete('/api/trips/:tripId/settlements/:settlementId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chi tiêu');
     const version = expectVersion(await readJson(req));
-    sendJson(res, 200, { settlement: repo.deleteRow(ctx, 'settlements', req.params.settlementId, version) });
+    sendJson(res, 200, { settlement: await repo.deleteRow(ctx, 'settlements', req.params.settlementId, version) });
   });
 };
 

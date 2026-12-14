@@ -89,10 +89,10 @@ test('sections + options CRUD, read API shape and ordering', async () => {
   assert.equal((await a.del(`${T}/stays/sections/${s1.id}`, { version: 2 })).status, 200);
   const after2 = await a.get(`${T}/stays`);
   assert.deepEqual(after2.body.sections.map((s) => s.city), ['Kyoto']);
-  assert.equal(srv.db.get('SELECT COUNT(*) n FROM stay_options WHERE section_id = ?', s1.id).n, 0);
+  assert.equal((await srv.db.get('SELECT COUNT(*) n FROM stay_options WHERE section_id = ?', s1.id)).n, 0);
 
   // change log entries
-  const changes = srv.db.all("SELECT entity, action FROM changes WHERE entity IN ('stay_section','stay_option')");
+  const changes = await srv.db.all("SELECT entity, action FROM changes WHERE entity IN ('stay_section','stay_option')");
   assert.ok(changes.some((c) => c.entity === 'stay_option' && c.action === 'create'));
   assert.ok(changes.some((c) => c.entity === 'stay_section' && c.action === 'delete'));
 });
@@ -259,7 +259,7 @@ test('choose demotes the previous chosen; summary total and nights follow the ch
   assert.deepEqual(sum.nights.entries.map((e) => e.name), ['Hotel B']);
 
   // choose is logged (both rows) in the change log, with the cost delta per person
-  const log = srv.db.all("SELECT entity_id, cost_pp_before, cost_pp_after FROM changes WHERE entity = 'stay_option' AND action = 'update' ORDER BY id");
+  const log = await srv.db.all("SELECT entity_id, cost_pp_before, cost_pp_after FROM changes WHERE entity = 'stay_option' AND action = 'update' ORDER BY id");
   assert.ok(log.some((c) => c.entity_id === A.id));
   assert.ok(log.some((c) => c.entity_id === B.id && c.cost_pp_after === 3000000));
 
@@ -327,7 +327,7 @@ test('read shape: picks[] per section and paid_total per option (linked expenses
   assert.equal(sec.options[0].paid_total, null);
   // an expense linked to the option (written directly: the Money module is not loaded in this run)
   const view = (await a.get(T)).body;
-  srv.db.run(`INSERT INTO expenses (id, trip_id, title, amount, currency, base_amount, paid_by, split_method, spent_on, link_type, link_id, created_at, updated_at)
+  await srv.db.run(`INSERT INTO expenses (id, trip_id, title, amount, currency, base_amount, paid_by, split_method, spent_on, link_type, link_id, created_at, updated_at)
               VALUES ('exp1', ?, 'Hotel', 3900000, 'VND', 3900000, ?, 'equal', '2027-01-01', 'stay_option', ?, '2027-01-01', '2027-01-01')`, tripId, view.people[0].id, o.id);
   sec = (await a.get(`${T}/stays`)).body.sections[0];
   assert.equal(sec.options[0].paid_total, 3900000);

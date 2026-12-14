@@ -52,7 +52,7 @@ const ITEM = {
 };
 
 const bad = (field, msg) => err.badRequest('Dữ liệu chưa hợp lệ', { fields: { [field]: msg } });
-const personInTrip = (db, tripId, id) => !!db.get('SELECT 1 AS ok FROM trip_people WHERE id = ? AND trip_id = ?', id, tripId);
+const personInTrip = async (db, tripId, id) => !!await db.get('SELECT 1 AS ok FROM trip_people WHERE id = ? AND trip_id = ?', id, tripId);
 
 /** Decode the 0/1 flags repo.decode leaves alone, and always return `who` as an array. */
 function decodeItem(row) {
@@ -62,121 +62,121 @@ function decodeItem(row) {
   return row;
 }
 
-function checkGroup(db, tripId, b) {
-  if (b.buyer_person_id && !personInTrip(db, tripId, b.buyer_person_id)) throw bad('buyer_person_id', 'Người này không thuộc chuyến đi');
+async function checkGroup(db, tripId, b) {
+  if (b.buyer_person_id && !await personInTrip(db, tripId, b.buyer_person_id)) throw bad('buyer_person_id', 'Người này không thuộc chuyến đi');
   return b;
 }
 
-function checkItem(db, tripId, b) {
+async function checkItem(db, tripId, b) {
   if (b.link && !/^https?:\/\//i.test(b.link)) throw bad('link', 'Dùng liên kết http(s)');
-  if (b.group_id && !db.get('SELECT 1 AS ok FROM purchase_groups WHERE id = ? AND trip_id = ?', b.group_id, tripId)) throw bad('group_id', 'Not a group of this trip');
+  if (b.group_id && !await db.get('SELECT 1 AS ok FROM purchase_groups WHERE id = ? AND trip_id = ?', b.group_id, tripId)) throw bad('group_id', 'Not a group of this trip');
   if (b.who !== undefined) {
     const list = b.who || [];
     if (!list.every((id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id))) throw bad('who', 'Phải là danh sách id người đi');
     const uniq = [...new Set(list)];
-    if (!uniq.every((id) => personInTrip(db, tripId, id))) throw bad('who', 'Mọi người được chọn phải thuộc chuyến đi này');
+    for (const id of uniq) if (!await personInTrip(db, tripId, id)) throw bad('who', 'Mọi người được chọn phải thuộc chuyến đi này');
     b.who = uniq;
   }
   return b;
 }
 
 module.exports = function register(router, { db }) {
-  const getItem = (ctx, id) => {
-    const row = repo.getRow(db, 'purchases', ctx.trip.id, id);
+  const getItem = async (ctx, id) => {
+    const row = await repo.getRow(db, 'purchases', ctx.trip.id, id);
     if (!row) throw err.notFound('Không tìm thấy mục mua');
     return row;
   };
 
   router.get('/api/trips/:tripId/purchases', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId);
+    const ctx = await tripAccess(db, req, req.params.tripId);
     sendJson(res, 200, {
-      groups: repo.listRows(db, 'purchase_groups', ctx.trip.id),
-      items: repo.listRows(db, 'purchases', ctx.trip.id).map(decodeItem),
+      groups: await repo.listRows(db, 'purchase_groups', ctx.trip.id),
+      items: (await repo.listRows(db, 'purchases', ctx.trip.id)).map(decodeItem),
     });
   });
 
   // ---- groups -------------------------------------------------------------
   router.post('/api/trips/:tripId/purchase-groups', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
-    const b = checkGroup(db, ctx.trip.id, clean(await readJson(req), GROUP));
-    if (b.position === undefined) b.position = repo.nextPosition(db, 'purchase_groups', ctx.trip.id);
-    sendJson(res, 201, { group: repo.insertRow(ctx, 'purchase_groups', b) });
+    const b = await checkGroup(db, ctx.trip.id, clean(await readJson(req), GROUP));
+    if (b.position === undefined) b.position = await repo.nextPosition(db, 'purchase_groups', ctx.trip.id);
+    sendJson(res, 201, { group: await repo.insertRow(ctx, 'purchase_groups', b) });
   });
 
   router.patch('/api/trips/:tripId/purchase-groups/:groupId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
     const body = await readJson(req);
     const version = expectVersion(body);
-    const b = checkGroup(db, ctx.trip.id, clean(body, GROUP, { partial: true }));
-    sendJson(res, 200, { group: repo.updateRow(ctx, 'purchase_groups', req.params.groupId, version, b) });
+    const b = await checkGroup(db, ctx.trip.id, clean(body, GROUP, { partial: true }));
+    sendJson(res, 200, { group: await repo.updateRow(ctx, 'purchase_groups', req.params.groupId, version, b) });
   });
 
   router.delete('/api/trips/:tripId/purchase-groups/:groupId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
     const version = expectVersion(await readJson(req));
     // FK ON DELETE SET NULL keeps the group's items (they move to "Other").
-    sendJson(res, 200, { group: repo.deleteRow(ctx, 'purchase_groups', req.params.groupId, version) });
+    sendJson(res, 200, { group: await repo.deleteRow(ctx, 'purchase_groups', req.params.groupId, version) });
   });
 
   // ---- items --------------------------------------------------------------
   router.post('/api/trips/:tripId/purchases', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
-    const b = checkItem(db, ctx.trip.id, clean(await readJson(req), ITEM));
+    const b = await checkItem(db, ctx.trip.id, clean(await readJson(req), ITEM));
     if (b.who === undefined || b.who === null) b.who = [];
     if (b.optional === undefined) b.optional = false;
     if (b.in_total === undefined) b.in_total = false;
-    if (b.position === undefined) b.position = repo.nextPosition(db, 'purchases', ctx.trip.id);
-    sendJson(res, 201, { item: decodeItem(repo.insertRow(ctx, 'purchases', b)) });
+    if (b.position === undefined) b.position = await repo.nextPosition(db, 'purchases', ctx.trip.id);
+    sendJson(res, 201, { item: decodeItem(await repo.insertRow(ctx, 'purchases', b)) });
   });
 
   router.patch('/api/trips/:tripId/purchases/:id', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
     const body = await readJson(req);
     const version = expectVersion(body);
-    const b = checkItem(db, ctx.trip.id, clean(body, ITEM, { partial: true }));
+    const b = await checkItem(db, ctx.trip.id, clean(body, ITEM, { partial: true }));
     if (b.who === null) b.who = [];
-    sendJson(res, 200, { item: decodeItem(repo.updateRow(ctx, 'purchases', req.params.id, version, b)) });
+    sendJson(res, 200, { item: decodeItem(await repo.updateRow(ctx, 'purchases', req.params.id, version, b)) });
   });
 
   router.delete('/api/trips/:tripId/purchases/:id', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
     const version = expectVersion(await readJson(req));
-    sendJson(res, 200, { item: decodeItem(repo.deleteRow(ctx, 'purchases', req.params.id, version)) });
+    sendJson(res, 200, { item: decodeItem(await repo.deleteRow(ctx, 'purchases', req.params.id, version)) });
   });
 
   router.post('/api/trips/:tripId/purchases/:id/done', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
     const b = clean(await readJson(req), { done: { type: 'bool', required: true } });
-    const item = db.tx(() => {
-      const before = getItem(ctx, req.params.id);
+    const item = await db.tx(async () => {
+      const before = await getItem(ctx, req.params.id);
       if (before.done === b.done) return before;
       const t = repo.now();
       // Paid tick = last-writer-wins, no version bump (an open edit form stays valid; it never sends `done`).
-      db.run('UPDATE purchases SET done = ?, done_by = ?, done_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?',
+      await db.run('UPDATE purchases SET done = ?, done_by = ?, done_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?',
         b.done ? 1 : 0, b.done ? ctx.person?.id ?? null : null, b.done ? t : null, t, ctx.user.id, before.id, ctx.trip.id);
-      const after = repo.getRow(db, 'purchases', ctx.trip.id, before.id);
-      recordChange(ctx, { entity: 'purchase', entityId: before.id, action: 'update', label: after.title, before, after });
+      const after = await repo.getRow(db, 'purchases', ctx.trip.id, before.id);
+      await recordChange(ctx, { entity: 'purchase', entityId: before.id, action: 'update', label: after.title, before, after });
       return after;
     });
     sendJson(res, 200, { item: decodeItem(item) });
   });
 
   router.post('/api/trips/:tripId/purchases/:id/charged', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Mua trước');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = clean(body, { charged: { type: 'number', min: 0, max: 1e13, nullable: true } });
     if (!Object.prototype.hasOwnProperty.call(body, 'charged')) throw bad('charged', 'Cần nhập số tiền đã bị trừ (một số, hoặc null để xóa)');
     const set = b.charged !== null && b.charged !== undefined;
-    const item = repo.updateRow(ctx, 'purchases', req.params.id, version, {
+    const item = await repo.updateRow(ctx, 'purchases', req.params.id, version, {
       charged: set ? b.charged : null,
       charged_by: set ? ctx.person?.id ?? null : null,
       charged_at: set ? repo.now() : null,

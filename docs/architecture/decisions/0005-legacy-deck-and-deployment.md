@@ -1,6 +1,6 @@
 # ADR-0005 — Keep the legacy Japan deck; deploy as one Node service
 
-- Status: Accepted · 2026-11-25
+- Status: Accepted · 2026-11-25 · deployment part superseded by ADR-0007 (Vercel functions + Neon, 2026-12-14)
 
 ## Decision
 - The baseline deck (`index.html`, `home.html`, `budget/`, `data/`, `assets/`, `app.js`, `styles.css`) is **unchanged** and served by the Node server from an explicit allowlist (`server/app.js`). `index-internal.html`, `data/project_state.js`, `tools/`, `docs/`, `server/`, `var/`, prompts are never served.

@@ -64,12 +64,12 @@ function decodeTask(row) {
   return row;
 }
 
-function personInTrip(db, tripId, personId) {
-  return !!db.get('SELECT 1 AS ok FROM trip_people WHERE id = ? AND trip_id = ?', personId, tripId);
+async function personInTrip(db, tripId, personId) {
+  return !!await db.get('SELECT 1 AS ok FROM trip_people WHERE id = ? AND trip_id = ?', personId, tripId);
 }
 
 /** Check URL + currency format and resolve owner_mode/owner_person_id against the merged (before+patch) row. */
-function checkTask(db, tripId, b, before = {}) {
+async function checkTask(db, tripId, b, before = {}) {
   if (b.map_url && !/^https?:\/\//i.test(b.map_url)) throw bad('map_url', 'Dùng liên kết http(s)');
   if (b.est_currency !== undefined && b.est_currency !== null) {
     b.est_currency = b.est_currency.toUpperCase();
@@ -80,7 +80,7 @@ function checkTask(db, tripId, b, before = {}) {
   if (b.owner_mode === undefined && b.owner_person_id === null && mode === 'person') mode = 'none';
   if (mode === 'person') {
     if (!pid) throw bad('owner_person_id', 'Chọn người phụ trách việc này');
-    if (!personInTrip(db, tripId, pid)) throw bad('owner_person_id', 'Người này không thuộc chuyến đi');
+    if (!await personInTrip(db, tripId, pid)) throw bad('owner_person_id', 'Người này không thuộc chuyến đi');
     b.owner_person_id = pid;
   } else {
     b.owner_person_id = null;
@@ -89,66 +89,66 @@ function checkTask(db, tripId, b, before = {}) {
   return b;
 }
 
-function checkPack(db, tripId, b) {
-  if (b.owner_person_id && !personInTrip(db, tripId, b.owner_person_id)) throw bad('owner_person_id', 'Người này không thuộc chuyến đi');
+async function checkPack(db, tripId, b) {
+  if (b.owner_person_id && !await personInTrip(db, tripId, b.owner_person_id)) throw bad('owner_person_id', 'Người này không thuộc chuyến đi');
   return b;
 }
 
 module.exports = function register(router, { db }) {
-  const listTasks = (tripId) => repo.listRows(db, 'checklist_items', tripId, { order: "COALESCE(due_date, '9999-12-31'), position, created_at" }).map(decodeTask);
+  const listTasks = async (tripId) => (await repo.listRows(db, 'checklist_items', tripId, { order: "COALESCE(due_date, '9999-12-31'), position, created_at" })).map(decodeTask);
 
   router.get('/api/trips/:tripId/checklist', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId);
+    const ctx = await tripAccess(db, req, req.params.tripId);
     sendJson(res, 200, {
-      items: listTasks(ctx.trip.id),
-      packing: repo.listRows(db, 'packing_items', ctx.trip.id, { order: 'position, label COLLATE NOCASE, created_at' }),
+      items: await listTasks(ctx.trip.id),
+      packing: await repo.listRows(db, 'packing_items', ctx.trip.id, { order: 'position, lower(label), created_at' }),
     });
   });
 
   // ---- prep tasks ---------------------------------------------------------
   router.post('/api/trips/:tripId/checklist', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chuẩn bị');
-    const b = checkTask(db, ctx.trip.id, clean(await readJson(req), TASK));
-    if (b.position === undefined) b.position = repo.nextPosition(db, 'checklist_items', ctx.trip.id);
+    const b = await checkTask(db, ctx.trip.id, clean(await readJson(req), TASK));
+    if (b.position === undefined) b.position = await repo.nextPosition(db, 'checklist_items', ctx.trip.id);
     for (const c of ['to_decide', 'est_placeholder']) if (b[c] === undefined) b[c] = false;
     if (b.in_total === undefined) b.in_total = true;
-    sendJson(res, 201, { item: decodeTask(repo.insertRow(ctx, 'checklist_items', b)) });
+    sendJson(res, 201, { item: decodeTask(await repo.insertRow(ctx, 'checklist_items', b)) });
   });
 
   router.patch('/api/trips/:tripId/checklist/:itemId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chuẩn bị');
     const body = await readJson(req);
     const version = expectVersion(body);
     const b = clean(body, TASK, { partial: true });
-    const before = repo.getRow(db, 'checklist_items', ctx.trip.id, req.params.itemId);
+    const before = await repo.getRow(db, 'checklist_items', ctx.trip.id, req.params.itemId);
     if (!before) throw err.notFound('Không tìm thấy việc này');
-    checkTask(db, ctx.trip.id, b, before);
-    sendJson(res, 200, { item: decodeTask(repo.updateRow(ctx, 'checklist_items', before.id, version, b)) });
+    await checkTask(db, ctx.trip.id, b, before);
+    sendJson(res, 200, { item: decodeTask(await repo.updateRow(ctx, 'checklist_items', before.id, version, b)) });
   });
 
   router.delete('/api/trips/:tripId/checklist/:itemId', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chuẩn bị');
     const version = expectVersion(await readJson(req));
-    sendJson(res, 200, { item: decodeTask(repo.deleteRow(ctx, 'checklist_items', req.params.itemId, version)) });
+    sendJson(res, 200, { item: decodeTask(await repo.deleteRow(ctx, 'checklist_items', req.params.itemId, version)) });
   });
 
   router.post('/api/trips/:tripId/checklist/:itemId/done', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'editor');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'editor');
     assertTripOpen(ctx, 'trang Chuẩn bị');
     const b = clean(await readJson(req), { done: { type: 'bool', required: true } });
-    const item = db.tx(() => {
-      const before = repo.getRow(db, 'checklist_items', ctx.trip.id, req.params.itemId);
+    const item = await db.tx(async () => {
+      const before = await repo.getRow(db, 'checklist_items', ctx.trip.id, req.params.itemId);
       if (!before) throw err.notFound('Không tìm thấy việc này');
       if (before.done === b.done) return before;
       const t = repo.now();
       // Tick = last-writer-wins and does not bump `version` (an open edit form stays valid; it never sends `done`).
-      db.run('UPDATE checklist_items SET done = ?, done_by = ?, done_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?',
+      await db.run('UPDATE checklist_items SET done = ?, done_by = ?, done_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?',
         b.done ? 1 : 0, b.done ? ctx.person?.id ?? null : null, b.done ? t : null, t, ctx.user.id, before.id, ctx.trip.id);
-      const after = repo.getRow(db, 'checklist_items', ctx.trip.id, before.id);
-      recordChange(ctx, { entity: 'checklist', entityId: before.id, action: 'update', label: after.title, before, after });
+      const after = await repo.getRow(db, 'checklist_items', ctx.trip.id, before.id);
+      await recordChange(ctx, { entity: 'checklist', entityId: before.id, action: 'update', label: after.title, before, after });
       return after;
     });
     sendJson(res, 200, { item: decodeTask(item) });
@@ -156,43 +156,43 @@ module.exports = function register(router, { db }) {
 
   // ---- packing ------------------------------------------------------------
   router.post('/api/trips/:tripId/packing', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'viewer');
     assertTripOpen(ctx, 'trang Chuẩn bị');
-    const b = checkPack(db, ctx.trip.id, clean(await readJson(req), PACK));
-    if (b.position === undefined) b.position = repo.nextPosition(db, 'packing_items', ctx.trip.id);
-    sendJson(res, 201, { item: repo.insertRow(ctx, 'packing_items', b) });
+    const b = await checkPack(db, ctx.trip.id, clean(await readJson(req), PACK));
+    if (b.position === undefined) b.position = await repo.nextPosition(db, 'packing_items', ctx.trip.id);
+    sendJson(res, 201, { item: await repo.insertRow(ctx, 'packing_items', b) });
   });
 
   router.patch('/api/trips/:tripId/packing/:id', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'viewer');
     assertTripOpen(ctx, 'trang Chuẩn bị');
     const body = await readJson(req);
     const version = expectVersion(body);
-    const b = checkPack(db, ctx.trip.id, clean(body, PACK, { partial: true }));
-    sendJson(res, 200, { item: repo.updateRow(ctx, 'packing_items', req.params.id, version, b) });
+    const b = await checkPack(db, ctx.trip.id, clean(body, PACK, { partial: true }));
+    sendJson(res, 200, { item: await repo.updateRow(ctx, 'packing_items', req.params.id, version, b) });
   });
 
   router.delete('/api/trips/:tripId/packing/:id', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'viewer');
     assertTripOpen(ctx, 'trang Chuẩn bị');
     const version = expectVersion(await readJson(req));
-    sendJson(res, 200, { item: repo.deleteRow(ctx, 'packing_items', req.params.id, version) });
+    sendJson(res, 200, { item: await repo.deleteRow(ctx, 'packing_items', req.params.id, version) });
   });
 
   router.post('/api/trips/:tripId/packing/:id/tick', async (req, res) => {
-    const ctx = tripAccess(db, req, req.params.tripId, 'viewer');
+    const ctx = await tripAccess(db, req, req.params.tripId, 'viewer');
     assertTripOpen(ctx, 'trang Chuẩn bị');
     const b = clean(await readJson(req), { packed: { type: 'bool', required: true } });
     if (!ctx.person) throw err.conflict('Hãy cho biết bạn là ai trong chuyến đi trước (Cài đặt → "Bạn là") để dấu tích hiện chữ cái đầu tên bạn.', { code_hint: 'no_person' });
-    const item = db.tx(() => {
-      const before = repo.getRow(db, 'packing_items', ctx.trip.id, req.params.id);
+    const item = await db.tx(async () => {
+      const before = await repo.getRow(db, 'packing_items', ctx.trip.id, req.params.id);
       if (!before) throw err.notFound('Không tìm thấy món đồ này');
       if (!!before.packed_by === b.packed) return before;
       const t = repo.now();
-      db.run('UPDATE packing_items SET packed_by = ?, packed_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?',
+      await db.run('UPDATE packing_items SET packed_by = ?, packed_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND trip_id = ?',
         b.packed ? ctx.person.id : null, b.packed ? t : null, t, ctx.user.id, before.id, ctx.trip.id);
-      const after = repo.getRow(db, 'packing_items', ctx.trip.id, before.id);
-      recordChange(ctx, { entity: 'packing', entityId: before.id, action: 'update', label: after.label, before, after });
+      const after = await repo.getRow(db, 'packing_items', ctx.trip.id, before.id);
+      await recordChange(ctx, { entity: 'packing', entityId: before.id, action: 'update', label: after.label, before, after });
       return after;
     });
     sendJson(res, 200, { item });

@@ -21,7 +21,9 @@ docs/budget/officials/
 
 # Prompt gốc có access code của reference site — chỉ giữ cục bộ
 *.local.md
-# Runtime data (SQLite) + secrets
+# Runtime data (PGlite / old SQLite) + secrets + Vercel build output
 var/
 .env
+.env.local
+public/
 test-results/
