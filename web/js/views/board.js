@@ -3,6 +3,8 @@
 // Flight and Stay columns start collapsed on every load (AC-BO-9; not persisted). Desktop rows have a hover card with
 // everyone's review (AC-BO-12). Whole-board feedback = comment only (AC-BO-17, PUT /feedback/trip/board).
 // Phone (< 760 px): money summary card + per-day lists. Rows open the shared item modal (#card=<id>).
+// Hotel-kind rows are not listed (AC-BO-1: the Stay column covers them). Display options Spacing (Comfortable/Compact)
+// and Row detail (One line/Detailed) are remembered per browser (tp-board-density, tp-board-detail).
 import { html, render, md, safeUrl } from '../core/html.js';
 import { api, isQueued, outbox } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
@@ -25,6 +27,21 @@ const HOVER = '(hover: hover) and (pointer: fine)';
 // ---------------------------------------------------------------- pure helpers (unit-tested)
 /** Core = core flag, flight, priced or paid. */
 export const isCore = (it) => !!(it.core || it.kind === 'flight' || Number(it.price_pp) > 0 || Number(it.paid_amount) > 0);
+
+/**
+ * AC-BO-1: the Board lists every non-hotel row (stays have their own column). An alternative of a hotel row goes too.
+ * `byId` = Map id → item (the timeline model's), to look up the parent.
+ */
+export const onBoard = (it, byId = null) => {
+  if (!it || it.kind === 'hotel') return false;
+  const parent = it.parent_id && byId ? byId.get(it.parent_id) : null;
+  return !(parent && parent.kind === 'hotel');
+};
+
+/** Display options remembered per browser (reference A2): Spacing and Row detail. Unknown stored values → default. */
+export const DENSITIES = [['comfortable', 'Thoáng'], ['compact', 'Gọn']];
+export const DETAILS = [['one', 'Một dòng'], ['detailed', 'Chi tiết']];
+export const pickPref = (v, options, dflt) => (options.some(([k]) => k === v) ? v : dflt);
 
 /** "Core & costed" keeps top-level core rows that are still in the plan. */
 export const inCoreScope = (it, st) => !it.parent_id && isCore(it) && !(st && (st.state === 'hold' || st.state === 'removed'));
@@ -74,6 +91,9 @@ export function footerMoney({ items, plan, type = '', bd = null, summary = null,
   return { total: Math.round(itemsTotal(items, plan, null, cur) + stays), scope: `dự kiến, cả chuyến đi${sections ? ' (gồm chỗ ở)' : ''}` };
 }
 
+/** Detail text → bullet lines (" · "-separated, as the item modal shows them). */
+const bullets = (t) => String(t || '').split(' · ').map((s) => s.trim()).filter(Boolean);
+
 const isPast = (trip) => !!(trip && ((trip.end_date && trip.end_date < todayISO()) || trip.archived_at));
 
 // ---------------------------------------------------------------- view
@@ -86,6 +106,8 @@ export async function mount(el) {
     type: '',
     scope: loadPref('tp-board-scope', 'all'),
     cols: { flight: false, stay: false }, // AC-BO-9: both start collapsed on every load; toggling is not saved
+    density: pickPref(loadPref('tp-board-density', 'comfortable'), DENSITIES, 'comfortable'),
+    detail: pickPref(loadPref('tp-board-detail', 'one'), DETAILS, 'one'),
     phone: window.matchMedia(PHONE).matches,
     modal: null,
   };
@@ -139,10 +161,11 @@ export async function mount(el) {
   const saveFilters = () => savePref(FKEY, { show: S.f.show, act: S.f.act, tiers: S.f.tiers });
   const past = () => isPast(state.view.trip);
 
-  /** Rows in scope (before Show / To action / Price): type + scope. */
+  /** Board rows (no hotel rows, AC-BO-1), then rows in scope (before Show / To action / Price): type + scope. */
+  const boardItems = () => S.model.items.filter((it) => onBoard(it, S.model.byId));
   const scoped = () => {
     const m = S.model;
-    return m.items.filter((it) => (!S.type || it.kind === S.type) && (S.scope === 'all' || inCoreScope(it, m.plan.get(it.id))));
+    return boardItems().filter((it) => (!S.type || it.kind === S.type) && (S.scope === 'all' || inCoreScope(it, m.plan.get(it.id))));
   };
   const visible = (it) => matches(S.model, it, S.f);
 
@@ -151,7 +174,8 @@ export async function mount(el) {
     const m = S.model;
     const prevFocus = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.card : null;
     const typeCount = {};
-    for (const it of m.items) if (S.scope === 'all' || inCoreScope(it, m.plan.get(it.id))) typeCount[it.kind] = (typeCount[it.kind] || 0) + 1;
+    const listed = boardItems().filter((it) => S.scope === 'all' || inCoreScope(it, m.plan.get(it.id)));
+    for (const it of listed) typeCount[it.kind] = (typeCount[it.kind] || 0) + 1;
     const inScope = scoped();
     const counts = filterCounts(m, inScope, S.f);
     const hasFlight = S.journeys.length > 0;
@@ -161,7 +185,7 @@ export async function mount(el) {
       <div class="tools"><div class="toolbar">
         <label class="tb-group"><span class="toolbar-label">Loại</span>
           <select class="bo-type" data-type aria-label="Loại">
-            <option value="">Tất cả loại (${m.items.filter((it) => S.scope === 'all' || inCoreScope(it, m.plan.get(it.id))).length})</option>
+            <option value="">Tất cả loại (${listed.length})</option>
             ${KINDS.filter((k) => typeCount[k] || S.type === k).map((k) => html`<option value="${k}" ${S.type === k ? 'selected' : ''}>${KIND_LABEL[k]} (${typeCount[k] || 0})</option>`)}
           </select></label>
         <div class="seg" role="group" aria-label="Dòng">
@@ -169,7 +193,12 @@ export async function mount(el) {
           <button type="button" data-scope="all" aria-pressed="${S.scope === 'all'}">Tất cả</button>
         </div>
         ${filterBar(S.f, counts)}
-        ${S.phone ? '' : html`<span class="grow"></span>${hasFlight || hasStay ? html`<div class="tb-group bo-display" role="group" aria-label="Cột"><span class="toolbar-label">Cột</span>
+        ${S.phone ? '' : html`<span class="grow"></span>
+          <div class="tb-group bo-display" role="group" aria-label="Giãn dòng"><span class="toolbar-label">Giãn dòng</span>
+            <div class="seg">${DENSITIES.map(([k, l]) => html`<button type="button" data-density="${k}" aria-pressed="${S.density === k}">${l}</button>`)}</div></div>
+          <div class="tb-group bo-display" role="group" aria-label="Chi tiết dòng"><span class="toolbar-label">Chi tiết dòng</span>
+            <div class="seg">${DETAILS.map(([k, l]) => html`<button type="button" data-detail="${k}" aria-pressed="${S.detail === k}" title="${k === 'one' ? 'Mỗi dòng một hàng, ghi chú bị cắt' : 'Hiện đủ ghi chú và các ý chi tiết'}">${l}</button>`)}</div></div>
+          ${hasFlight || hasStay ? html`<div class="tb-group bo-display" role="group" aria-label="Cột"><span class="toolbar-label">Cột</span>
           <div class="seg">${hasFlight ? html`<button type="button" data-col="flight" aria-pressed="${S.cols.flight}" title="Mở rộng hoặc thu gọn cột Chuyến bay">${svgIcon('flight')}Chuyến bay</button>` : ''}${hasStay ? html`<button type="button" data-col="stay" aria-pressed="${S.cols.stay}" title="Mở rộng hoặc thu gọn cột Chỗ ở">${icon('bed')}Chỗ ở</button>` : ''}</div></div>` : ''}
           <button type="button" class="icon-btn bo-keysbtn" data-keys aria-label="Phím tắt" title="Phím tắt (?)">?</button>`}
       </div>
@@ -197,6 +226,7 @@ export async function mount(el) {
       for (const it of m.ordered.get(d.id)) {
         const list = [it, ...(m.altsOf.get(it.id) || [])];
         for (const x of list) {
+          if (!onBoard(x, m.byId)) continue;
           if (!inScopeSet.has(x.id)) { if (S.scope === 'core' && (!S.type || x.kind === S.type)) hiddenHere += 1; continue; }
           if (!visible(x)) continue;
           dayRows.push({ day: d, it: x });
@@ -232,11 +262,12 @@ export async function mount(el) {
     });
     const editor = canEdit();
     const base = m.base;
-    const colsBefore = 6 + (showFlight ? 1 : 0) + (showStay ? 1 : 0);
+    const colsBefore = 7 + (showFlight ? 1 : 0) + (showStay ? 1 : 0);
+    const detailed = S.detail === 'detailed';
     const fbN = S.boardFb.filter((r) => r.note).length;
 
     if (!rows.length) {
-      return emptyState(`Không có dòng nào cho ${[S.type ? KIND_LABEL[S.type] : '', filterSummary(S.f)].filter(Boolean).join(' · ') || 'chế độ xem này'}`, `Có ${plural(m.items.length, 'dòng')} trong Tất cả.`, html`<button type="button" class="btn" data-show-all>Xem tất cả</button>`);
+      return emptyState(`Không có dòng nào cho ${[S.type ? KIND_LABEL[S.type] : '', filterSummary(S.f)].filter(Boolean).join(' · ') || 'chế độ xem này'}`, `Có ${plural(boardItems().length, 'dòng')} trong Tất cả.`, html`<button type="button" class="btn" data-show-all>Xem tất cả</button>`);
     }
     const colHead = (key, label, ic) => {
       const open = S.cols[key];
@@ -244,13 +275,14 @@ export async function mount(el) {
     };
     return html`<div class="bo-card">
       <div class="bo-scroll" tabindex="-1">
-      <table class="bo-sheet">
+      <table class="bo-sheet ${S.density === 'compact' ? 'is-compact' : ''} ${detailed ? 'is-detailed' : ''}">
         <thead><tr>
           <th class="c-date" scope="col"><span class="bo-datehead">Ngày${past() ? '' : html`<button type="button" class="bo-fbpill" data-board-fb title="Góp ý cho cả bảng (chỉ bình luận)">${icon('edit')}Góp ý${fbN ? html`<span class="n">${fbN}</span>` : ''}</button>`}</span></th>
           ${showFlight ? colHead('flight', 'Chuyến bay', svgIcon('flight')) : ''}
           ${showStay ? colHead('stay', 'Chỗ ở', icon('bed')) : ''}
           <th class="c-done" scope="col"><span title="Xong">✓</span></th>
           <th class="c-time" scope="col">Giờ</th>
+          <th class="c-dur" scope="col">Thời lượng</th>
           <th class="c-type" scope="col">Loại</th>
           <th class="c-item" scope="col">Mục</th>
           <th class="c-city" scope="col">Địa điểm</th>
@@ -265,7 +297,7 @@ export async function mount(el) {
           const stayCell = showStay && staySpans[i] ? stayCellHtml(stayForNight(S.sections, d.date), staySpans[i], stayKeys[i]) : '';
           const cityCell = citySpans[i] ? html`<td class="c-city" rowspan="${citySpans[i]}">${cityOf(r) ? html`<span class="bo-city">${d.flag ? html`<span class="flag">${d.flag}</span> ` : ''}<b>${cityOf(r)}</b></span>` : ''}</td>` : '';
           if (!r.it) {
-            return html`<tr class="bo-row bo-empty" data-dayrow="${d.id}">${dateCell}${flightCell}${stayCell}<td class="c-done"></td><td colspan="3" class="small faint">${r.hidden ? html`Đang ẩn ${plural(r.hidden, 'dòng miễn phí')} · chọn <button type="button" class="btn-link" data-scope="all">Tất cả</button> để hiện` : 'Chưa có kế hoạch.'}</td>${cityCell}<td></td><td></td><td></td></tr>`;
+            return html`<tr class="bo-row bo-empty" data-dayrow="${d.id}">${dateCell}${flightCell}${stayCell}<td class="c-done"></td><td colspan="4" class="small faint">${r.hidden ? html`Đang ẩn ${plural(r.hidden, 'dòng miễn phí')} · chọn <button type="button" class="btn-link" data-scope="all">Tất cả</button> để hiện` : 'Chưa có kế hoạch.'}</td>${cityCell}<td></td><td></td><td></td></tr>`;
           }
           const it = r.it;
           const st = m.plan.get(it.id);
@@ -274,14 +306,18 @@ export async function mount(el) {
           return html`<tr class="bo-row t-${it.kind} ${it.parent_id ? 'is-alt' : ''} ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''} ${st.state === 'removed' || st.state === 'swapped' ? 'is-out' : ''} ${st.toDecide ? 'is-decide' : ''} ${it.done ? 'is-done' : ''}" data-card="${it.id}" tabindex="0">
             ${dateCell}${flightCell}${stayCell}
             <td class="c-done ${it.pending ? 'is-pending' : ''}"><input type="checkbox" data-done="${it.id}" ${it.done ? 'checked' : ''} ${editor && !past() ? '' : 'disabled'} aria-label="Xong: ${itemTitle(it)}" title="${it.pending ? 'Đang chờ trên trình duyệt này: sẽ gửi khi có mạng trở lại' : st.booked && !it.done_set ? 'Đã đặt: tính là xong cho đến khi có người bỏ đánh dấu' : it.done ? 'Xong' : 'Chưa xong'}"></td>
-            <td class="c-time">${timeHtml(it, d)}${it.duration ? html`<span class="tiny faint">${it.duration}</span>` : ''}</td>
+            <td class="c-time">${timeHtml(it, d)}</td>
+            <td class="c-dur">${it.duration || html`<span class="faint">–</span>`}</td>
             <td class="c-type"><span class="bo-kind t-${it.kind}">${kindIcon(it.kind)}${KIND_LABEL[it.kind]}</span></td>
             <td class="c-item"><div class="bo-item">${it.parent_id ? html`<span class="bo-alt-mark" aria-label="Phương án khác">↳</span>` : ''}${st.booked ? html`<span class="booked-disc" title="Đã đặt: không cần góp ý">${icon('check')}</span>` : reviewMarks(m, it)}
               <b class="bo-title">${md(itemTitle(it))}</b>${it.is_action ? html`<span class="chip chip-strict chip-xs">${svgIcon('bolt')}Cần làm</span>` : ''}${map ? html`<a class="bo-map" href="${map}" target="_blank" rel="noopener noreferrer" title="Mở bản đồ" aria-label="Mở bản đồ">↗</a>` : ''}</div>
-              ${it.location || it.sub ? html`<div class="tiny muted ellipsis bo-sub">${[it.location, it.sub].filter(Boolean).join(' · ')}</div>` : ''}</td>
+              ${it.location || it.sub ? html`<div class="tiny muted ${detailed ? '' : 'ellipsis'} bo-sub">${[it.location, it.sub].filter(Boolean).join(' · ')}</div>` : ''}
+              ${detailed && bullets(it.detail).length ? html`<ul class="bo-bullets small">${bullets(it.detail).map((b) => html`<li>${md(b)}</li>`)}</ul>` : ''}</td>
             ${cityCell}
             <td class="c-price num">${priceHtml(m, it, { included: S.incl.has(it.id) })}</td>
-            <td class="c-note"><span class="ellipsis bo-note">${st.toDecide ? svgIcon('hourglass') : ''}${brief}</span></td>
+            <td class="c-note">${detailed
+              ? html`<div class="bo-note is-full">${st.toDecide ? svgIcon('hourglass') : ''}${it.brief ? html`<b>${md(it.brief)}</b>` : ''}${it.note ? html`<p>${md(it.note)}</p>` : ''}</div>`
+              : html`<span class="ellipsis bo-note">${st.toDecide ? svgIcon('hourglass') : ''}${brief}</span>`}</td>
             <td class="c-status">${chipsFor(m, it)}</td>
           </tr>`;
         })}</tbody>
@@ -589,6 +625,8 @@ export async function mount(el) {
     el.querySelectorAll('[data-show-all]').forEach((b) => b.addEventListener('click', () => { Object.assign(S.f, emptyFilters(), { bd: null }); S.type = ''; saveFilters(); draw(); }));
     el.querySelector('[data-clear-bd]')?.addEventListener('click', () => { S.f.bd = null; draw(); });
     el.querySelectorAll('[data-col]').forEach((b) => b.addEventListener('click', () => { S.cols[b.dataset.col] = !S.cols[b.dataset.col]; draw(); }));
+    el.querySelectorAll('[data-density]').forEach((b) => b.addEventListener('click', () => { S.density = b.dataset.density; savePref('tp-board-density', S.density); draw(); }));
+    el.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', () => { S.detail = b.dataset.detail; savePref('tp-board-detail', S.detail); draw(); }));
     el.querySelectorAll('[data-board-fb]').forEach((b) => b.addEventListener('click', boardFeedback));
     el.querySelector('[data-keys]')?.addEventListener('click', shortcuts);
     el.querySelectorAll('[data-journey]').forEach((b) => b.addEventListener('click', () => openJourney(b.dataset.journey)));

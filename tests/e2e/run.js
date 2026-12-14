@@ -13,6 +13,7 @@ const path = require('node:path');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
 const { iteration2, signOutWithPending } = require('./iteration2');
+const { visual } = require('./visual');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SHOTS = process.argv.includes('--shots') ? path.join(ROOT, 'docs', 'screenshots', 'app') : null;
@@ -192,6 +193,8 @@ async function scenario(browser, BASE) {
     return { status: r.status, body: await r.json().catch(() => null) };
   }, [method, p, body]);
   try { await iteration2({ a, b, ctxA, ctxB, BASE, tripId, api, apiB, check }); } catch (e) { check('iteration 2 scenario ran to the end', false, e.message.split(String.fromCharCode(10))[0]); }
+  // --- Package C: hero scene, card photos, Board display options + Duration + BO-1, Purchases tile 2
+  try { await visual({ a, BASE, tripId, api, check }); } catch (e) { check('Package C scenario ran to the end', false, e.message.split(String.fromCharCode(10))[0]); }
 
   // --- every page, 3 widths: renders, no errors, no horizontal overflow
   const pages = ['timeline', 'stays', 'money', 'board', 'checklist', 'purchases', 'changes', 'settings'];

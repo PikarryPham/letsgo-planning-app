@@ -23,12 +23,25 @@ function client(base) {
   return { get: (p) => call('GET', p), post: (p, b = {}) => call('POST', p, b), patch: (p, b) => call('PATCH', p, b), put: (p, b) => call('PUT', p, b) };
 }
 
-function legacyLocations() {
-  const file = path.join(__dirname, '..', 'data', 'locations.js');
-  if (!fs.existsSync(file)) return [];
+/** A legacy deck data file (data/<name>.js sets window.<key>); `fallback` when it is missing. */
+function legacyData(name, key, fallback) {
+  const file = path.join(__dirname, '..', 'data', `${name}.js`);
+  if (!fs.existsSync(file)) return fallback;
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox, { timeout: 2000 });
-  return sandbox.window.locationsData || [];
+  return sandbox.window[key] || fallback;
+}
+const legacyLocations = () => legacyData('locations', 'locationsData', []);
+
+/**
+ * Timeline card photo of a legacy place: its deck photo (assets/photos/<id>.jpg, free licence, Wikimedia Commons),
+ * served same-origin under /assets/ → { image_url, image_credit }, or {} when the deck has no photo of that place.
+ */
+function legacyPhoto(images, id) {
+  const img = images && id ? images[id] : null;
+  if (!img || typeof img.file !== 'string' || !/^assets\/photos\/[A-Za-z0-9_-]+\.jpg$/.test(img.file)) return {};
+  const credit = [img.author, img.license, img.source].filter(Boolean).join(' · ').slice(0, 300);
+  return { image_url: `/${img.file}`, image_credit: credit || null };
 }
 
 const KIND = (cat = '') => (/temple|shrine|garden|park|castle|museum|view|street|ward|falls|bridge|lake|road|hill/i.test(cat) ? 'sight' : /restaurant|cafe|food|market/i.test(cat) ? 'resto' : /shop|store|mall/i.test(cat) ? 'shopping' : 'activity');
@@ -58,6 +71,7 @@ async function run(base, password) {
   await binh.post(`${T}/people/${people.find((p) => p.name === 'Bình').id}/claim`);
 
   const locs = legacyLocations();
+  const photos = legacyData('images', 'locationImagesData', {});
   const plan = [
     { date: '2027-11-01', city: 'Osaka', section: 'osaka' },
     { date: '2027-11-02', city: 'Nara', section: 'nara' },
@@ -85,6 +99,7 @@ async function run(base, password) {
           est_amount: (i + 1) * 900, est_currency: 'JPY', est_placeholder: true, city: l.city || p.city, location: l.area || null,
           map_url: l.google_maps_url || null, detail: l.description || null, note: l.user_notes || null, lat: l.latitude, lng: l.longitude,
           to_decide: i === 2,
+          ...legacyPhoto(photos, l.id),
           core: i === 0, // Timeline Compact shows core rows only
           // one booked (pre-paid) row: counts as done on the Board until someone unticks it
           ...(p.date === '2027-11-03' && i === 0 ? { booked: true, paid_amount: 150000, brief: 'Vé vào cửa theo khung giờ, đã mua online' } : {}),
@@ -156,4 +171,4 @@ async function run(base, password) {
   console.log(`  password: ${password}   ← shown once; set SEED_PASSWORD to choose it`);
 }
 
-module.exports = { run };
+module.exports = { run, legacyPhoto, legacyData };

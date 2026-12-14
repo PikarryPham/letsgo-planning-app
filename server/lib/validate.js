@@ -82,4 +82,13 @@ function expectVersion(body) {
   return v;
 }
 
-module.exports = { clean, expectVersion, DATE_RE, TIME_RE, ID_RE };
+/**
+ * Image URL rule (same as safeImageUrl() in web/js/core/html.js): https:// (the CSP's img-src allows https: and 'self')
+ * or a same-origin path under /assets/ (the legacy deck's photos) — never "//host", "..", a query or another path.
+ */
+function isImageUrl(u) {
+  return typeof u === 'string'
+    && (/^https:\/\/[^\s/]+[^\s]*$/i.test(u) || (/^\/assets\/[A-Za-z0-9_\-./]+$/.test(u) && !u.includes('//') && !u.includes('..')));
+}
+
+module.exports = { clean, expectVersion, isImageUrl, DATE_RE, TIME_RE, ID_RE };

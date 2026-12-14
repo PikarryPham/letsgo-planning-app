@@ -40,5 +40,14 @@ export function md(text) {
   return raw(s);
 }
 
-/** Only http(s) URLs may become links or image sources. */
+/** Only http(s) URLs may become links. */
 export const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : '');
+
+/**
+ * Image sources: https:// URLs (the CSP's img-src allows https: and 'self') or a same-origin path under /assets/
+ * (the legacy deck's photos). No protocol-relative "//host", no "..", no query or other path. Same rule as
+ * isImageUrl() in server/lib/validate.js.
+ */
+export const isImageUrl = (u) => typeof u === 'string'
+  && (/^https:\/\/[^\s/]+[^\s]*$/i.test(u) || (/^\/assets\/[A-Za-z0-9_\-./]+$/.test(u) && !u.includes('//') && !u.includes('..')));
+export const safeImageUrl = (u) => (typeof u === 'string' && isImageUrl(u.trim()) ? u.trim() : '');

@@ -1,6 +1,6 @@
 // Purchases page: bookings and purchases to buy, grouped by Country | Person | Site | Due day.
 // Spec: docs/features/reference/money-purchases-checklist.md §2 (AC-PU-1…12).
-//   Tiles (first site's total, optional extras, paid so far, cash still to buy per person), group cards with a table
+//   Tiles (first site's total, the viewer's share of rooms booked by others, paid so far, cash still to buy per person), group cards with a table
 //   (# · Item · Who · Price · Per person · Dates · Paid), booked rows fold at the end of each group, Paid tick
 //   (optimistic, editor), charged amount with variance vs plan, notes + copyable message, editor CRUD for groups/items.
 // Money: "at-a-glance" figures round up to 5,000 only when the base currency is VND; exact figures elsewhere.
@@ -14,6 +14,22 @@ import { openModal, confirmDialog, submitForm, field, icon, toast, emptyState } 
 import { money, dateLong, dateShort, dayShort, plural, daysBetween } from '../core/format.js';
 
 export const title = 'Mua trước';
+
+/**
+ * PU-7 tile 2 (§2.4): the viewer's share of the rooms other people book = Σ spent/pax over non-optional hotel items
+ * whose buyers (`whoOf(item)`, the item's `who` else its site's buyer) do not include the viewer. spent = the charged
+ * amount once ticked, else the plan. `half` when every such item is for 2 people. Without a viewer: null.
+ */
+export function roomsShare(items, viewerId, whoOf = (it) => it.who || []) {
+  if (!viewerId) return null;
+  const num = (v) => (v === null || v === undefined || Number.isNaN(+v) ? 0 : +v);
+  const rooms = (items || []).filter((it) => it.kind === 'hotel' && !it.optional && !whoOf(it).includes(viewerId));
+  const sum = rooms.reduce((a, it) => {
+    const spent = it.done && num(it.charged) > 0 ? num(it.charged) : num(it.amount);
+    return a + spent / Math.max(1, Math.floor(num(it.pax)) || 1);
+  }, 0);
+  return { sum, count: rooms.length, half: rooms.length > 0 && rooms.every((it) => Math.floor(num(it.pax)) === 2) };
+}
 
 const KINDS = { hotel: 'Khách sạn', flight: 'Chuyến bay', train: 'Tàu', tour: 'Tour', ticket: 'Vé', insurance: 'Bảo hiểm', esim: 'eSIM', cash: 'Tiền mặt', gear: 'Đồ dùng', other: 'Khác' };
 const GLYPH = { hotel: '🛏', flight: '✈', train: '🚆', tour: '🧭', ticket: '🎟', insurance: '🛡', esim: '📶', cash: '💴', gear: '🎒', other: '•' };
@@ -186,8 +202,11 @@ export async function mount(el) {
       const [name] = firstGroup.label.split(' · ');
       t1 = html`<div class="pu-tile"><span class="eyebrow">${name}</span><b>${fmtG(mine.reduce((a, i) => a + spent(i), 0))}</b><span class="small muted">${buyer ? html`Thẻ của <span class="person pc-${personColor(buyer)}">${personName(buyer)}</span>` : 'Dùng chung'}${dates.length ? ` · trước ${short(dates[0])}` : ''} · ${plural(mine.length, 'mục')}</span></div>`;
     } else t1 = html`<div class="pu-tile"><span class="eyebrow">Nơi mua đầu tiên</span><b>—</b><span class="small muted">Chưa có nơi mua nào có mục</span></div>`;
-    const opt = items.filter((i) => i.optional);
-    const optSum = opt.reduce((a, i) => a + n(i.amount), 0);
+    const me = state.view.me;
+    const share = roomsShare(items, me && me.person_id, whoIds);
+    const t2 = share
+      ? html`<div class="pu-tile"><span class="eyebrow">${share.half ? 'Nửa tiền phòng' : 'Phần tiền phòng'} của <span class="person pc-${personColor(me.person_id)}">${personName(me.person_id)}</span></span><b>${fmtG(share.sum)}</b><span class="small muted">${share.count ? `${plural(share.count, 'phòng')} người khác đặt` : 'Không có phòng nào người khác đặt'}</span></div>`
+      : html`<div class="pu-tile"><span class="eyebrow">Phần tiền phòng của bạn</span><b>—</b><span class="small muted"><a href="/app/t/${state.trip.id}/settings#you">Chọn bạn là ai</a> để xem phần của bạn</span></div>`;
     const bookedList = items.filter(booked);
     const paidSum = bookedList.reduce((a, i) => a + actual(i), 0);
     const cash = items.filter((i) => i.kind === 'cash' && !i.optional);
@@ -195,7 +214,7 @@ export async function mount(el) {
     const cashSum = cashLeft.reduce((a, i) => a + n(i.amount) / pax(i), 0);
     return html`<div class="pu-tiles">
       ${t1}
-      <div class="pu-tile"><span class="eyebrow">Khoản tùy chọn</span><b>${fmtG(optSum)}</b><span class="small muted">${plural(opt.length, 'mục tùy chọn')} · không tính vào tổng</span></div>
+      ${t2}
       <div class="pu-tile pu-tile-ok"><span class="eyebrow">Đã trả đến nay</span><b>${fmtX(paidSum)}</b><span class="small muted">Đã trả ${bookedList.length}/${items.length}</span></div>
       <div class="pu-tile"><span class="eyebrow">Tiền mặt còn cần đổi</span><b>${fmtG(cashSum)}<small> /người</small></b><span class="small muted">Còn ${cashLeft.length}/${cash.length} khoản cần đổi, mỗi người</span></div>
     </div>`;

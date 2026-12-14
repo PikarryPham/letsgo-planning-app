@@ -14,7 +14,7 @@
 //   POST   /api/trips/:tripId/items/:itemId/move               (editor) { day_id, version } — alternatives follow
 'use strict';
 const { err, readJson, sendJson } = require('../lib/http');
-const { clean, expectVersion, ID_RE } = require('../lib/validate');
+const { clean, expectVersion, isImageUrl, ID_RE } = require('../lib/validate');
 const { tripAccess } = require('../lib/access');
 const { recordChange } = require('../lib/changes');
 const repo = require('../lib/repo');
@@ -24,7 +24,7 @@ repo.defineTable('items', { entity: 'item', json: ['extra'], label: (r) => r.tit
 
 const KINDS = ['flight', 'transport', 'hotel', 'resto', 'sight', 'activity', 'shopping', 'tour', 'visa', 'rest', 'other'];
 const BOOLS = ['time_fixed', 'is_action', 'to_decide', 'core', 'est_placeholder', 'booked', 'done', 'done_set'];
-const URLS = ['map_url', 'link', 'image_url'];
+const URLS = ['map_url', 'link']; // image_url: isImageUrl() (https:// or a same-origin /assets/ path)
 const MAX_DAYS = 400;
 
 const DAY_FIELDS = {
@@ -84,6 +84,7 @@ function item(row) {
 function checkItem(b, { partial }) {
   const fields = {};
   for (const k of URLS) if (b[k] && !/^https?:\/\/[^\s]+$/i.test(b[k])) fields[k] = `${k} phải bắt đầu bằng http:// hoặc https://`;
+  if (b.image_url && !isImageUrl(b.image_url)) fields.image_url = 'Ảnh phải là liên kết https:// hoặc đường dẫn /assets/… của ứng dụng';
   if (b.est_currency) {
     if (!/^[A-Za-z]{3}$/.test(b.est_currency)) fields.est_currency = 'Dùng mã tiền tệ 3 chữ cái, ví dụ JPY';
     else b.est_currency = b.est_currency.toUpperCase();
