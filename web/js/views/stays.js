@@ -835,8 +835,11 @@ export async function mount(el, ctx) {
       },
       onClose: () => {
         detailOpen = null;
+        // Clear only this detail's own hash: a close that lands after a newer #card= (another detail, or a deep link
+        // that re-mounted the page) must not wipe it, or the new detail never opens.
         const h = parseStaysHash(location.hash);
-        if (h && h.kind === 'card') { try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* ignore */ } }
+        const mine = h && h.kind === 'card' && (h.key === optionId || findByCardKey(sections, h.key)?.option.id === optionId);
+        if (mine) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* ignore */ } }
       },
     });
   }
