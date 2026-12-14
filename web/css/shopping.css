@@ -1,0 +1,21 @@
+/* Shopping page (views/shopping.js) */
+.sh-page { display: grid; gap: 14px; }
+.sh-who { display: flex; gap: 6px; align-items: center; }
+.sh-who select { max-width: 180px; }
+.sh-top { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--ink-2); }
+.sh-group-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; font-size: var(--fs-title); margin-bottom: 6px; }
+.sh-list { list-style: none; margin: 0; padding: 0; }
+.sh-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+.sh-row:first-child { border-top: 0; }
+.sh-row.is-done .sh-label { text-decoration: line-through; color: var(--ink-3); }
+.sh-main { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.sh-price { font-size: var(--fs-meta); text-align: right; white-space: nowrap; }
+.sh-tick { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--line-2); border-radius: 50%; background: var(--panel); cursor: pointer; }
+.sh-tick.ro { cursor: default; }
+.sh-tick.is-on { border-color: var(--ok); background: var(--ok-soft); }
+.sh-ini { font-size: 12px; font-weight: 700; }
+@media (max-width: 759px) {
+  .sh-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .sh-price { grid-column: 2; text-align: left; }
+  .sh-row .icon-btn { grid-row: 1; grid-column: 3; }
+}

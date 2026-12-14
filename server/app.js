@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '..');
 const WEB = path.join(ROOT, 'web');
 
 // Route modules, in registration order. Each exports register(router, deps).
-const MODULES = ['auth', 'trips', 'feedback', 'timeline', 'stays', 'money', 'checklist', 'purchases', 'board', 'changes', 'summary'];
+const MODULES = ['auth', 'trips', 'feedback', 'timeline', 'stays', 'money', 'checklist', 'purchases', 'shopping', 'board', 'changes', 'summary'];
 
 // Legacy static deck (pre-multi-user baseline) — explicit allowlist mirroring .vercelignore.
 const LEGACY_FILES = new Set(['/index.html', '/home.html', '/styles.css', '/app.js']);
