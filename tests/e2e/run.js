@@ -60,6 +60,7 @@ async function main() {
     if (serverErr.trim()) console.log('[server stderr]\n' + serverErr.split('\n').filter((l) => !/ExperimentalWarning|--trace-warnings/.test(l)).join('\n'));
   }
   const failed = results.filter((r) => !r.ok);
+  for (const r of failed) console.log(`FAILED: ${r.name}${r.detail ? ` — ${r.detail}` : ''}`); // repeated at the end so a tail of the log shows them
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
   process.exit(failed.length ? 1 : 0);
 }
@@ -192,6 +193,51 @@ async function scenario(browser, BASE) {
     return { status: r.status, body: await r.json().catch(() => null) };
   }, [method, p, body]);
   try { await iteration2({ a, b, ctxA, ctxB, BASE, tripId, api, apiB, check }); } catch (e) { check('iteration 2 scenario ran to the end', false, e.message.split(String.fromCharCode(10))[0]); }
+
+  // --- Changes page: grouped rows + cost badge on desktop; phone list, #<id> opens the sheet, closing clears the hash (AC-CH-1,3,5,10,11)
+  try {
+    await api('POST', `${T}/versions`, { summary: 'E2E: kế hoạch đầu tiên, có giá' });
+    const label = (await api('GET', `${T}/versions`)).body.versions[0].label;
+    await a.goto(`${BASE}/app/t/${tripId}/changes`);
+    await a.waitForSelector('.ch-version .ch-row', { timeout: 8000 });
+    check('Changes: only the newest version is open (AC-CH-1)', (await a.$$('.ch-toggle[aria-expanded="true"]')).length === 1);
+    check('Changes: rows have kind, date column and price delta (AC-CH-5)', !!(await a.$('.ch-version .ch-row .ch-kind')) && !!(await a.$('.ch-version .ch-row .ch-date')) && !!(await a.$('.ch-version .ch-row .ch-pdelta')));
+    check('Changes: version shows the cost-per-person badge (AC-CH-3)', !!(await a.$('.ch-toggle .ch-cost-badge')));
+    await a.setViewportSize({ width: 390, height: 844 });
+    await a.goto(`${BASE}/app/t/${tripId}/timeline`);
+    await a.goto(`${BASE}/app/t/${tripId}/changes#${encodeURIComponent(label)}`);
+    const sheet = await a.waitForSelector('dialog.ch-sheet', { timeout: 8000 }).catch(() => null);
+    check('Changes phone: #<id> opens the version sheet (AC-CH-10)', !!sheet);
+    check('Changes phone: the sheet groups changes by day (AC-CH-11)', !!(await a.$('dialog.ch-sheet .ch-day')));
+    await a.keyboard.press('Escape');
+    await sleep(250);
+    check('Changes phone: closing the sheet clears the hash (AC-CH-10)', (await a.evaluate(() => location.hash)) === '');
+    check('Changes phone: tappable version list (AC-CH-11)', !!(await a.$('.ch-vlist .ch-vbtn')));
+    // a long note edit in its own version: the sheet's Show all / Show less must work (the sheet lives outside the page)
+    if (itemId) {
+      const find = (o) => (o && typeof o === 'object' ? (o.id === itemId ? o : Object.values(o).reduce((f, x) => f || find(x), null)) : null);
+      const cur = find((await api('GET', `${T}/timeline`)).body);
+      const long = (w) => Array.from({ length: 40 }, (_, i) => (i === 20 ? w : `từ${i}`)).join(' ');
+      await api('PATCH', `${T}/items/${itemId}`, { note: long('cũ'), version: cur.version });
+      await api('POST', `${T}/versions`, { summary: 'E2E: ghi chú ngắn' });
+      const mid = find((await api('GET', `${T}/timeline`)).body);
+      await api('PATCH', `${T}/items/${itemId}`, { note: long('mới'), version: mid.version });
+      await api('POST', `${T}/versions`, { summary: 'E2E: ghi chú dài' });
+      const lbl = (await api('GET', `${T}/versions`)).body.versions.find((v) => v.summary === 'E2E: ghi chú dài').label;
+      await a.goto(`${BASE}/app/t/${tripId}/timeline`);
+      await a.goto(`${BASE}/app/t/${tripId}/changes#${encodeURIComponent(lbl)}`);
+      await a.waitForSelector('dialog.ch-sheet', { timeout: 8000 });
+      await a.evaluate(() => document.querySelectorAll('dialog.ch-sheet details').forEach((d) => { d.open = true; }));
+      const btn = 'dialog.ch-sheet [data-showall]';
+      const before = await a.$eval(btn, (b) => b.textContent.trim()).catch(() => '');
+      await a.click(btn);
+      const after = await a.$eval(btn, (b) => b.textContent.trim()).catch(() => '');
+      check('Changes phone: Show all in the sheet expands the long text (AC-CH-7)', before === 'Xem tất cả' && after === 'Thu gọn', `${before} → ${after}`);
+      await a.keyboard.press('Escape');
+      await sleep(250);
+    }
+  } catch (e) { check('Changes page scenario ran to the end', false, e.message.split(String.fromCharCode(10))[0]); }
+  await a.setViewportSize({ width: 1440, height: 900 });
 
   // --- every page, 3 widths: renders, no errors, no horizontal overflow
   const pages = ['timeline', 'stays', 'money', 'board', 'checklist', 'purchases', 'changes', 'settings'];
