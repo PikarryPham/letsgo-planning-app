@@ -35,3 +35,5 @@ vanish between invocations and differ between instances). The data must live in 
 - Each request runs several queries; latency depends on the Neon ↔ function distance (hence the region pin).
 - Receipts stay in the database (BYTEA, ≤ 450 KB each); move to object storage (e.g. Vercel Blob) if volume grows.
 - Neon free tier suspends idle compute: the first request after a pause can take a few seconds.
+- Vercel matches rewrite sources strictly: `/app/:path*` does not match `/app/` (trailing slash, empty rest), so
+  `/app/` has its own rule (first deploy returned 404 NOT_FOUND there). `tests/e2e/vercel-sim.js` matches the same way.
