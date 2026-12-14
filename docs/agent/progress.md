@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-15 — ab-trips parity: Changes, Today / Map / Shopping, visual parity (branch `integrate/ab-trips-parity`)
+| Package | Status | Evidence |
+|---|---|---|
+| A — Changes page (AC-CH-1…13): per-entity rows, Before/After, date column, cost badge, word diff, feedback quotes, phone list + sheet | ✅ | `tests/unit/changes-view.test.js`, `tests/api/reviews-changes.test.js`, E2E |
+| B — Today (`/today`: countdown, today/tomorrow, spent today, local clock), Map (`/map`: OSM tiles, numbered pins per day, lat/lng or Google Maps link in the item editor), Shopping (`/shopping`, migration 006: per-shop subtotals, who/status filters, bought tick per person) | ✅ | `tests/unit/{geo,today}.test.js`, `tests/api/shopping.test.js`, E2E |
+| C — generated animated hero scene (season × hemisphere × motif, reduced-motion safe), card photos from `/assets/photos` (same-origin image rule), Board Spacing / Row detail / Duration column / BO-1 hotel rows hidden, Purchases PU-7 tile 2 (your half of rooms others book) | ✅ | `tests/unit/visual.test.js`, `tests/api/visual.test.js`, `tests/e2e/visual.js` |
+| Fixes: Stays deep link when a detail is already open; Board hover card after a dialog closes (flaky); E2E removes its ~100 MB temp dir per run (filled the disk) | ✅ | E2E stable over 6+ runs |
+| Demo seed: owner is Vinh; shopping list; a room Bình books | ✅ | `scripts/seed-demo.js` |
+
+Validation: lint ✓ 90 files · `npm test` 200/200 · `npm run test:e2e` 107/107 (3 consecutive runs). Production (push / PR / deploy) pending the owner.
+
 ## 2026-12-14 — Postgres (Neon) + Vercel deployment (ADR-0007)
 - DB layer async Postgres: Neon via `DATABASE_URL`, PGlite locally/in tests; migrations ported; all routes ported (orchestrator
   core + 3 parallel agents, codemod-assisted). Vercel: `vercel.json`, `api/index.js`, `scripts/build-vercel.js`, `.vercelignore`;
