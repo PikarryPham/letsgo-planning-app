@@ -1,6 +1,6 @@
 // Change history + published versions.
 //   GET  /api/trips/:tripId/changes?before=<changeId>&limit=100   → { changes: [...], has_more }
-//   GET  /api/trips/:tripId/versions                               → { versions: [...], unreleased: { count, cost_delta_pp } }
+//   GET  /api/trips/:tripId/versions                               → { versions: [{ …, rows_changed, cost_delta_pp, feedback: [...] }], unreleased: { count, rows_changed, cost_delta_pp } }
 //   POST /api/trips/:tripId/versions { label?, summary }            (editor) publish everything since the last version
 'use strict';
 const { err, readJson, sendJson } = require('../lib/http');
@@ -11,25 +11,55 @@ const { diff, costPerPerson } = require('../lib/changes');
 
 const HIDDEN = new Set(['id', 'trip_id', 'position', 'created_at', 'created_by', 'updated_at', 'updated_by', 'version', 'deleted_at', 'deleted_by', 'password_hash', 'code_hash', 'revision', 'done_set']);
 
+const rowDelta = (row) => (row.cost_pp_after !== null && row.cost_pp_before !== null ? Math.round(row.cost_pp_after - row.cost_pp_before) : 0);
+const parse = (s) => (s ? JSON.parse(s) : null);
+function visible(o) { if (!o) return null; const r = {}; for (const [k, v] of Object.entries(o)) if (!HIDDEN.has(k)) r[k] = v; return r; }
+
 function present(row, names) {
-  const before = row.before_json ? JSON.parse(row.before_json) : null;
-  const after = row.after_json ? JSON.parse(row.after_json) : null;
+  const before = parse(row.before_json);
+  const after = parse(row.after_json);
   const fields = diff(before, after).filter((d) => !HIDDEN.has(d.field)).slice(0, 40);
+  const cur = after || before || {};
   return {
     id: row.id, at: row.at, entity: row.entity, entity_id: row.entity_id, action: row.action, label: row.label,
     by: names.user.get(row.user_id) || null, by_person_id: row.person_id,
     fields: row.action === 'update' ? fields : [],
     snapshot: row.action === 'create' ? pick(after) : row.action === 'delete' ? pick(before) : null,
+    before: visible(before), after: visible(after),
+    date: row.entity === 'day' ? cur.date || null : names.day.get(cur.day_id) || null, // the row's day in the plan (date column)
     cost_pp_before: row.cost_pp_before, cost_pp_after: row.cost_pp_after,
-    cost_delta_pp: row.cost_pp_after !== null && row.cost_pp_before !== null ? Math.round(row.cost_pp_after - row.cost_pp_before) : 0,
+    cost_delta_pp: rowDelta(row),
   };
+}
+
+/** Rows changed (distinct entities; a review that moved the cost counts as its target row), Σ cost delta, and the feedback quotes. */
+function versionDetail(rows, people) {
+  const keys = new Set();
+  const quotes = new Map();
+  let delta = 0;
+  for (const r of rows) {
+    const d = rowDelta(r);
+    delta += d;
+    if (r.entity !== 'feedback') { keys.add(`${r.entity}:${r.entity_id}`); continue; }
+    const f = parse(r.after_json);
+    if (!f) continue;
+    if (d) keys.add(`${f.target_type}:${f.target_id}`);
+    if (!f.status && !f.note) continue;
+    const before = parse(r.before_json);
+    if (before && before.status === f.status && before.note === f.note) continue; // e.g. only marked addressed
+    quotes.set(f.id || r.entity_id, { person_id: f.person_id, by: people.get(f.person_id) || null, target: f.target_label || null, target_type: f.target_type, target_id: f.target_id, status: f.status || null, note: f.note || null, at: r.at });
+  }
+  return { rows_changed: keys.size, cost_delta_pp: delta, feedback: [...quotes.values()] };
 }
 // Short summary of a created/deleted row: a few meaningful fields.
 const SNAP = ['title', 'name', 'label', 'date', 'city', 'kind', 'time_start', 'price_pp', 'price_total', 'amount', 'currency', 'status', 'note', 'rate_to_base'];
 function pick(o) { if (!o) return null; const r = {}; for (const k of SNAP) if (o[k] !== undefined && o[k] !== null && o[k] !== '') r[k] = o[k]; return r; }
 
 module.exports = function register(router, { db }) {
-  const names = async (tripId) => ({ user: new Map((await db.all('SELECT u.id, u.display_name FROM users u JOIN changes c ON c.user_id = u.id WHERE c.trip_id = ? GROUP BY u.id', tripId)).map((u) => [u.id, u.display_name])) });
+  const names = async (tripId) => ({
+    user: new Map((await db.all('SELECT u.id, u.display_name FROM users u JOIN changes c ON c.user_id = u.id WHERE c.trip_id = ? GROUP BY u.id', tripId)).map((u) => [u.id, u.display_name])),
+    day: new Map((await db.all('SELECT id, date FROM days WHERE trip_id = ?', tripId)).map((d) => [d.id, d.date])),
+  });
 
   router.get('/api/trips/:tripId/changes', async (req, res) => {
     const ctx = await tripAccess(db, req, req.params.tripId);
@@ -70,20 +100,21 @@ async function versions(db, tripId) {
   const rows = await db.all(`SELECT v.*, u.display_name AS by_name, m.role AS by_role FROM trip_versions v LEFT JOIN users u ON u.id = v.created_by
                        LEFT JOIN trip_members m ON m.trip_id = v.trip_id AND m.user_id = v.created_by
                        WHERE v.trip_id = ? ORDER BY v.last_change_id`, tripId);
+  const people = new Map((await db.all('SELECT id, name FROM trip_people WHERE trip_id = ?', tripId)).map((p) => [p.id, p.name]));
+  const all = await db.all('SELECT id, at, entity, entity_id, before_json, after_json, cost_pp_before, cost_pp_after FROM changes WHERE trip_id = ? ORDER BY id', tripId);
+  const range = (from, to) => all.filter((c) => c.id > from && c.id <= to);
   let prevLast = 0;
-  let prevCost = null;
   const out = [];
   for (const v of rows) {
-    const first = await db.get('SELECT cost_pp_before FROM changes WHERE trip_id = ? AND id > ? ORDER BY id LIMIT 1', tripId, prevLast);
-    const count = (await db.get("SELECT COUNT(*) AS n FROM changes WHERE trip_id = ? AND id > ? AND id <= ? AND entity <> 'feedback'", tripId, prevLast, v.last_change_id)).n;
-    const reviews = (await db.get("SELECT COUNT(*) AS n FROM changes WHERE trip_id = ? AND id > ? AND id <= ? AND entity = 'feedback'", tripId, prevLast, v.last_change_id)).n;
-    const base = prevCost !== null ? prevCost : first ? first.cost_pp_before || 0 : 0;
-    const r = { id: v.id, label: v.label, summary: v.summary, by: v.by_name, by_owner: v.by_role === 'owner', created_at: v.created_at, first_change_id: prevLast + 1, last_change_id: v.last_change_id, changes: count, reviews, cost_pp: v.cost_pp, cost_delta_pp: Math.round((v.cost_pp || 0) - base) };
+    const inV = range(prevLast, v.last_change_id);
+    const count = inV.filter((c) => c.entity !== 'feedback').length;
+    // AC-CH-4: the version's cost delta is the sum of the per-row deltas of its changes
+    const r = { id: v.id, label: v.label, summary: v.summary, by: v.by_name, by_owner: v.by_role === 'owner', created_at: v.created_at, first_change_id: prevLast + 1, last_change_id: v.last_change_id, changes: count, reviews: inV.length - count, cost_pp: v.cost_pp, ...versionDetail(inV, people) };
     prevLast = v.last_change_id;
-    prevCost = v.cost_pp;
     out.unshift(r); // newest first
   }
-  const pending = (await db.get("SELECT COUNT(*) AS n FROM changes WHERE trip_id = ? AND id > ? AND entity <> 'feedback'", tripId, prevLast)).n;
+  const rest = range(prevLast, Infinity);
   const now = await costPerPerson(db, tripId);
-  return { versions: out, unreleased: { count: pending, since_change_id: prevLast, cost_pp: now, cost_delta_pp: prevCost !== null ? Math.round(now - prevCost) : null } };
+  const { rows_changed, cost_delta_pp } = versionDetail(rest, people);
+  return { versions: out, unreleased: { count: rest.filter((c) => c.entity !== 'feedback').length, rows_changed, since_change_id: prevLast, cost_pp: now, cost_delta_pp } };
 }
