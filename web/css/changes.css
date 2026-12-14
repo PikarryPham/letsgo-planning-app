@@ -11,8 +11,6 @@
 .ch-toggle { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
 .ch-toggle[aria-expanded='true'] .ic:last-child { transform: rotate(180deg); }
 .ch-sum { display: grid; gap: 2px; min-width: 0; }
-.ch-delta { font-weight: 650; white-space: nowrap; font-size: 13px; }
-.ch-delta.up { color: var(--bad); } .ch-delta.down { color: var(--ok); }
 .ch-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
 .ch-badge { flex: 0 0 72px; font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--ink-3); padding-top: 2px; }
 .ch-create .ch-badge { color: var(--ok); } .ch-delete .ch-badge { color: var(--bad); } .ch-update .ch-badge { color: var(--accent); }

@@ -1,6 +1,6 @@
 // Changes: what is decided but not yet published, unreleased changes, and published versions with diffs
 // (one row per entity with Before/After lines). Phones get a version list and a bottom sheet per version.
-import { html, render } from '../core/html.js';
+import { html, render, md } from '../core/html.js';
 import { api } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, submitForm, field, icon, emptyState } from '../core/ui.js';
@@ -26,7 +26,7 @@ export async function mount(el) {
   const expanded = new Map(); // version id → changes[]
   let vers = null;
   const load = async (v) => {
-    if (!expanded.has(v.id)) expanded.set(v.id, (await api.get(tripPath(`/changes?after=${v.first_change_id - 1}&before=${v.last_change_id + 1}&limit=500`))).changes);
+    if (!expanded.has(v.id)) expanded.set(v.id, await fetchRange(v.first_change_id - 1, v.last_change_id + 1));
     return expanded.get(v.id);
   };
   // AC-CH-10: #<label> opens and scrolls to that version; on phones it opens the version sheet.
@@ -47,7 +47,8 @@ export async function mount(el) {
     let recent = null;
     let loadError = null;
     try {
-      [vers, recent] = await Promise.all([api.get(tripPath('/versions')), api.get(tripPath('/changes?limit=500'))]);
+      vers = await api.get(tripPath('/versions'));
+      recent = await fetchRange(vers.unreleased.since_change_id); // only what is not in a version yet
     } catch (e) { vers = null; loadError = e; }
     const cur = state.trip.base_currency;
     const latest = vers && vers.versions[0];
@@ -64,7 +65,7 @@ export async function mount(el) {
         ${decidedPanel}</div>`);
       return;
     }
-    const unreleased = recent.changes.filter((c) => c.id > vers.unreleased.since_change_id);
+    const unreleased = recent;
     if (openVersion === undefined) {
       openVersion = latest ? latest.id : null;
       if (latest) await load(latest);
@@ -80,7 +81,7 @@ export async function mount(el) {
       <section class="ch-summary">
         <div><span class="num-label-dark">Hiện tại</span><b>${latest ? latest.label : '—'}</b></div>
         <div><span class="num-label-dark">Phiên bản</span><b>${vers.versions.length}</b></div>
-        ${phone ? html`<div><span class="num-label-dark">Từ</span><b>${first ? dateShort(first.created_at) : '—'}</b></div>` : html`
+        ${phone ? html`<div><span class="num-label-dark">Từ</span><b>${first ? dateShort(localDay(first.created_at)) : '—'}</b></div>` : html`
         <div><span class="num-label-dark">Từ ${latest ? latest.label : 'đầu'}</span><b>${vers.unreleased.count} thay đổi</b></div>
         <div><span class="num-label-dark">Chi phí mỗi người hiện tại</span><b>${money(vers.unreleased.cost_pp, cur, { glance: true })}</b></div>`}
       </section>
@@ -95,7 +96,7 @@ export async function mount(el) {
         <section class="ch-version card" id="${v.label}">
           <button type="button" class="ch-vhead ch-toggle" data-v="${v.id}" aria-expanded="${openVersion === v.id}">
             <span class="chip chip-accent mono">${v.label}</span>
-            <span class="grow ch-sum"><b>${v.summary}</b><span class="tiny faint">${v.by_owner ? 'Bởi' : 'Đề xuất bởi'} ${v.by || '—'} · ${when(v.created_at)}${v === latest ? ` · ${ago(v.created_at)}` : ''} · ${v.rows_changed} mục thay đổi${v.reviews ? ` · ${v.reviews} góp ý` : ''}</span></span>
+            <span class="grow ch-sum"><b>${md(v.summary)}</b><span class="tiny faint">${v.by_owner ? 'Bởi' : 'Đề xuất bởi'} ${v.by || '—'} · ${when(v.created_at)}${v === latest ? ` · ${ago(v.created_at)}` : ''} · ${v.rows_changed} mục thay đổi${v.reviews ? ` · ${v.reviews} góp ý` : ''}</span></span>
             ${costCell(v.cost_delta_pp, cur)}${icon('chevron')}
           </button>
           ${openVersion === v.id ? (expanded.get(v.id) ? changeBody(expanded.get(v.id), v, cur, showAll) : html`<p class="small faint">Đang tải…</p>`) : ''}
@@ -120,12 +121,27 @@ export async function mount(el) {
   };
   const onHash = () => { if (!el.isConnected) { window.removeEventListener('hashchange', onHash); return; } const h = decodeURIComponent(location.hash.slice(1)); if (h) goTo(h); };
   window.addEventListener('hashchange', onHash);
-  mq.addEventListener('change', () => { if (el.isConnected) draw(); }); // crossing 760 px re-renders
+  const onMq = () => { if (el.isConnected) draw(); else mq.removeEventListener('change', onMq); }; // crossing 760 px re-renders
+  mq.addEventListener('change', onMq);
   await draw();
   return { refresh: draw };
 }
 
-const when = (iso) => `${dateLong(iso.slice(0, 10))}, ${new Date(iso).toTimeString().slice(0, 5)}`;
+/** Every change with after < id < before, following `has_more` (the API returns at most 500 per call, newest first). */
+async function fetchRange(after, before = Number.MAX_SAFE_INTEGER) {
+  const out = [];
+  for (let b = before; ;) {
+    const r = await api.get(tripPath(`/changes?after=${after}&before=${b}&limit=500`));
+    out.push(...r.changes);
+    if (!r.has_more || !r.changes.length) return out;
+    b = r.changes[r.changes.length - 1].id;
+  }
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+/** The viewer's local calendar day of an ISO timestamp, as YYYY-MM-DD (the time below is local too). */
+export const localDay = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+export const when = (iso) => `${dateLong(localDay(iso))}, ${new Date(iso).toTimeString().slice(0, 5)}`;
 
 /** AC-CH-3: signed cost badge, rounded up to 5,000 on magnitude (VND); "Không đổi" for 0. */
 export function costBadge(d, cur) {
@@ -221,28 +237,28 @@ export function splitSummary(s) {
   return { lead: t, rest: '' };
 }
 
-function rowDetail(g, cur, showAll) {
+function rowDetail(g, cur, showAll, scope = '') {
   const title = rowLine(g.after || g.before, cur) || g.label || '';
   const type = html`<span class="ch-type">${ENTITY[g.entity] || g.entity}</span>`;
-  if (g.viaFeedback) return html`<div class="ch-line">${type}<span>${g.label}</span></div><div class="ch-also tiny">Chi phí đổi theo góp ý</div>`;
+  if (g.viaFeedback) return html`<div class="ch-line">${type}<span>${md(g.label)}</span></div><div class="ch-also tiny">Chi phí đổi theo góp ý</div>`;
   if (g.lineSame) {
-    return html`<div class="ch-line">${type}<b>${title}</b></div>
+    return html`<div class="ch-line">${type}<b>${md(title)}</b></div>
       <dl class="ch-fields">${g.fields.map((f) => {
-        const k = `${g.key}:${f.field}`;
+        const k = `${scope}${g.key}:${f.field}`; // per version: the same field open in two versions toggles one
         const long = typeof f.before === 'string' && typeof f.after === 'string' && needsCut(f.before, f.after);
         return html`<dt>${FIELD[f.field] || f.field.replace(/_/g, ' ')}</dt><dd>${fieldDiff(f, !long || showAll.has(k))}${long ? html` <button type="button" class="btn-link tiny" data-showall="${k}">${showAll.has(k) ? 'Thu gọn' : 'Xem tất cả'}</button>` : ''}</dd>`;
       })}</dl>`;
   }
-  return html`${g.before ? html`<div class="ch-line"><span class="ch-lab">Trước</span>${type}<del>${rowLine(g.before, cur) || g.label}</del></div>` : ''}
-    ${g.after ? html`<div class="ch-line"><span class="ch-lab">Sau</span>${type}<span>${rowLine(g.after, cur) || g.label}</span></div>` : ''}
+  return html`${g.before ? html`<div class="ch-line"><span class="ch-lab">Trước</span>${type}<del>${md(rowLine(g.before, cur) || g.label)}</del></div>` : ''}
+    ${g.after ? html`<div class="ch-line"><span class="ch-lab">Sau</span>${type}<span>${md(rowLine(g.after, cur) || g.label)}</span></div>` : ''}
     ${g.also.length ? html`<div class="ch-also tiny">Cũng đổi: ${g.also.join(', ')}</div>` : ''}`;
 }
 
-function changeRow(g, cur, showAll) {
+function changeRow(g, cur, showAll, scope) {
   return html`<li class="ch-row ch-${g.kind}" data-row="${g.key}">
     <span class="ch-kind">${KIND[g.kind]}</span>
     <span class="ch-date small">${sectionLabel(g)}</span>
-    <div class="ch-body">${rowDetail(g, cur, showAll)}<div class="tiny faint">${g.by || 'Ai đó'} · ${ago(g.at)}</div></div>
+    <div class="ch-body">${rowDetail(g, cur, showAll, scope)}<div class="tiny faint">${g.by || 'Ai đó'} · ${ago(g.at)}</div></div>
     <span class="ch-pdelta small ${g.delta > 0 ? 'up' : g.delta < 0 ? 'down' : 'faint'}">${rowDelta(g.delta, cur)}</span></li>`;
 }
 
@@ -250,14 +266,16 @@ function changeRow(g, cur, showAll) {
 function quotes(v) {
   if (!v || !v.feedback || !v.feedback.length) return '';
   return html`<section class="ch-fb"><div class="eyebrow">Góp ý dẫn tới phiên bản này</div>
-    ${v.feedback.map((q) => html`<blockquote class="ch-quote"><p>${q.note || STATUS_WORD[q.status] || ''}</p>
-      <footer class="tiny faint"><span class="person pc-${personColor(q.person_id)}">${q.by || personName(q.person_id)}</span>, về “${q.target || 'cả kế hoạch'}”${q.status ? ` · ${STATUS_WORD[q.status]}` : ''}, ${when(q.at)}</footer></blockquote>`)}</section>`;
+    ${v.feedback.map((q) => html`<blockquote class="ch-quote"><p>${q.note ? md(q.note) : STATUS_WORD[q.status] || ''}</p>
+      <footer class="tiny faint"><span class="person pc-${personColor(q.person_id)}">${q.by || personName(q.person_id)}</span>, về “${q.target ? md(q.target) : 'cả kế hoạch'}”${q.status ? ` · ${STATUS_WORD[q.status]}` : ''}, ${when(q.at)}</footer></blockquote>`)}</section>`;
 }
+
+const scopeOf = (v) => `${v ? v.id : 'unreleased'}|`;
 
 function changeBody(changes, v, cur, showAll) {
   const groups = groupChanges(changes);
   return html`${quotes(v)}<div class="eyebrow">${groups.length} mục thay đổi</div>
-    <ol class="ch-list">${groups.map((g) => changeRow(g, cur, showAll))}</ol>`;
+    <ol class="ch-list">${groups.map((g) => changeRow(g, cur, showAll, scopeOf(v)))}</ol>`;
 }
 
 function savesTag(d, cur) {
@@ -274,8 +292,8 @@ function phoneList(vers, unreleased, cur) {
     <div class="eyebrow">Phiên bản · mới nhất trước</div>
     <ul class="ch-vlist">${vers.versions.map((v) => { const s = splitSummary(v.summary); return html`<li><button type="button" class="ch-vbtn card" data-sheet="${v.id}">
       <span class="ch-tile mono">${v.label.replace(/^v/, '')}</span>
-      <span class="grow ch-sum"><b>${s.lead}</b>${s.rest ? html`<span class="small muted">${s.rest}</span>` : ''}
-        <span class="tiny faint">${dateShort(v.created_at)} · ${v.by_owner ? 'Bởi' : 'Đề xuất bởi'} ${v.by || '—'} · ${v.rows_changed} mục</span>${savesTag(v.cost_delta_pp, cur)}</span></button></li>`; })}</ul>`;
+      <span class="grow ch-sum"><b>${md(s.lead)}</b>${s.rest ? html`<span class="small muted">${md(s.rest)}</span>` : ''}
+        <span class="tiny faint">${dateShort(localDay(v.created_at))} · ${v.by_owner ? 'Bởi' : 'Đề xuất bởi'} ${v.by || '—'} · ${v.rows_changed} mục</span>${savesTag(v.cost_delta_pp, cur)}</span></button></li>`; })}</ul>`;
 }
 
 function openSheet(v, changes, cur, showAll) {
@@ -284,14 +302,14 @@ function openSheet(v, changes, cur, showAll) {
   const s = splitSummary(v ? v.summary : 'Thay đổi chưa phát hành');
   if (v) history.replaceState(null, '', `#${encodeURIComponent(v.label)}`);
   openModal({
-    title: v ? `${v.label} · ${s.lead}` : s.lead,
+    title: (v ? `${v.label} · ${s.lead}` : s.lead).replace(/\*\*|==|~~|!!/g, ''), // dialog title is plain text
     className: 'ch-sheet',
     body: html`${v ? html`<p class="tiny faint">${when(v.created_at)} · ${v.by_owner ? 'Bởi' : 'Đề xuất bởi'} ${v.by || '—'} · ${v.rows_changed} mục</p>${savesTag(v.cost_delta_pp, cur)}` : ''}
-      ${s.rest ? html`<p class="small">${s.rest}</p>` : ''}${quotes(v)}
+      ${s.rest ? html`<p class="small">${md(s.rest)}</p>` : ''}${quotes(v)}
       <div class="eyebrow">${groups.length} mục thay đổi</div>
       ${days.map((d) => html`<details class="ch-day" ${days.length === 1 ? 'open' : ''}><summary><b>${d.title}</b> · ${d.rows.length} thay đổi</summary>
-        <ul class="ch-list">${d.rows.map((g) => html`<li><details class="ch-item"><summary>${KIND[g.kind]} · ${rowLine(g.after || g.before, cur) || g.label}</summary>
-          <div class="ch-body"><div data-g="${groups.indexOf(g)}">${rowDetail(g, cur, showAll)}</div><div class="small">Chênh lệch giá: <b>${rowDelta(g.delta, cur)}</b></div></div></details></li>`)}</ul></details>`)}`,
+        <ul class="ch-list">${d.rows.map((g) => html`<li><details class="ch-item"><summary>${KIND[g.kind]} · ${md(rowLine(g.after || g.before, cur) || g.label)}</summary>
+          <div class="ch-body"><div data-g="${groups.indexOf(g)}">${rowDetail(g, cur, showAll, scopeOf(v))}</div><div class="small">Chênh lệch giá: <b>${rowDelta(g.delta, cur)}</b></div></div></details></li>`)}</ul></details>`)}`,
     // The sheet lives on <body>, outside the page's listeners: Show all / Show less re-renders just that row (AC-CH-7).
     onMount: (dlg) => dlg.addEventListener('click', (e) => {
       const b = e.target.closest('[data-showall]');
@@ -299,7 +317,7 @@ function openSheet(v, changes, cur, showAll) {
       if (!box) return;
       const k = b.dataset.showall;
       if (showAll.has(k)) showAll.delete(k); else showAll.add(k);
-      render(box, rowDetail(groups[+box.dataset.g], cur, showAll));
+      render(box, rowDetail(groups[+box.dataset.g], cur, showAll, scopeOf(v)));
       box.querySelector(`[data-showall="${CSS.escape(k)}"]`)?.focus();
     }),
     onClose: () => { if (v && location.hash) history.replaceState(null, '', location.pathname + location.search); },

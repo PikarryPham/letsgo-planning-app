@@ -2,7 +2,7 @@
 // Changes page pure logic (AC-CH-3,5,6,7,11): row grouping, row line, cost badge, cut word diff, sheet day groups.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { groupChanges, rowLine, costBadge, rowDelta, wordDiff, mergeIslands, cutDiff, needsCut, sheetGroups, splitSummary } = require('../../web/js/views/changes.js');
+const { groupChanges, rowLine, costBadge, rowDelta, wordDiff, mergeIslands, cutDiff, needsCut, sheetGroups, splitSummary, localDay, when } = require('../../web/js/views/changes.js');
 
 const ch = (id, action, entity, entityId, before, after, extra = {}) => ({ id, at: `2027-01-01T00:00:0${id}Z`, action, entity, entity_id: entityId, label: (after || before || {}).title || '', before, after, cost_delta_pp: 0, date: null, ...extra });
 
@@ -88,4 +88,11 @@ test('summary lead/rest split', () => {
   assert.deepEqual(splitSummary('New shape: 1 Jan – home 18 Jan'), { lead: 'New shape', rest: '1 Jan – home 18 Jan' });
   assert.deepEqual(splitSummary('Moved the temple visit, added dinner'), { lead: 'Moved the temple visit', rest: 'added dinner' });
   assert.deepEqual(splitSummary('Short'), { lead: 'Short', rest: '' });
+});
+
+test('version times: the date and the time come from the same (local) clock', () => {
+  // 02:43 on 15 Dec local time is still 14 Dec in UTC for any zone east of Greenwich
+  const iso = new Date(2026, 11, 15, 2, 43).toISOString();
+  assert.equal(localDay(iso), '2026-12-15');
+  assert.equal(when(iso), '15 tháng 12, 2026, 02:43');
 });

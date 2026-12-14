@@ -101,8 +101,13 @@ async function versions(db, tripId) {
                        LEFT JOIN trip_members m ON m.trip_id = v.trip_id AND m.user_id = v.created_by
                        WHERE v.trip_id = ? ORDER BY v.last_change_id`, tripId);
   const people = new Map((await db.all('SELECT id, name FROM trip_people WHERE trip_id = ?', tripId)).map((p) => [p.id, p.name]));
-  const all = await db.all('SELECT id, at, entity, entity_id, before_json, after_json, cost_pp_before, cost_pp_after FROM changes WHERE trip_id = ? ORDER BY id', tripId);
-  const range = (from, to) => all.filter((c) => c.id > from && c.id <= to);
+  // Snapshots are only needed for reviews (quotes, the reviewed row); every other row needs just its key and cost.
+  const all = await db.all(`SELECT id, at, entity, entity_id, cost_pp_before, cost_pp_after,
+                              CASE WHEN entity = 'feedback' THEN before_json END AS before_json,
+                              CASE WHEN entity = 'feedback' THEN after_json END AS after_json
+                            FROM changes WHERE trip_id = ? ORDER BY id`, tripId);
+  let at = 0; // `all` is ordered by id and versions by last_change_id: walk it once
+  const range = (from, to) => { const out = []; while (at < all.length && all[at].id <= from) at++; while (at < all.length && all[at].id <= to) out.push(all[at++]); return out; };
   let prevLast = 0;
   const out = [];
   for (const v of rows) {
