@@ -11,8 +11,6 @@
 .ch-toggle { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
 .ch-toggle[aria-expanded='true'] .ic:last-child { transform: rotate(180deg); }
 .ch-sum { display: grid; gap: 2px; min-width: 0; }
-.ch-delta { font-weight: 650; white-space: nowrap; font-size: 13px; }
-.ch-delta.up { color: var(--bad); } .ch-delta.down { color: var(--ok); }
 .ch-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
 .ch-badge { flex: 0 0 72px; font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--ink-3); padding-top: 2px; }
 .ch-create .ch-badge { color: var(--ok); } .ch-delete .ch-badge { color: var(--bad); } .ch-update .ch-badge { color: var(--accent); }
@@ -26,5 +24,39 @@ ins { background: var(--ok-soft); color: var(--ok); text-decoration: none; borde
 .ch-summary b { font-size: 17px; }
 .num-label-dark { font-size: var(--fs-tiny); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
 .ch-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.ch-review q { display: block; margin: 2px 0 4px; color: var(--ink-2); font-style: normal; }
 @media (max-width: 600px) { .ch-summary { grid-template-columns: 1fr 1fr; } }
+/* Grouped change rows: kind · date · Before/After · price delta */
+.ch-list > .ch-row { display: grid; grid-template-columns: 64px 72px minmax(0, 1fr) auto; gap: 4px 10px; }
+.ch-kind { font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; padding-top: 2px; }
+.ch-added .ch-kind { color: var(--ok); } .ch-changed .ch-kind { color: var(--accent); } .ch-removed .ch-kind { color: var(--bad); }
+.ch-date { color: var(--ink-3); padding-top: 1px; }
+.ch-body { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ch-line { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
+.ch-lab { font-size: var(--fs-tiny); color: var(--ink-3); min-width: 30px; }
+.ch-type { font-size: var(--fs-tiny); color: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.ch-also { color: var(--ink-2); }
+.ch-pdelta { font-weight: 650; white-space: nowrap; text-align: right; }
+.ch-pdelta.up, .ch-cost-badge.up { color: var(--bad); } .ch-pdelta.down, .ch-cost-badge.down { color: var(--ok); }
+.ch-cost { display: grid; justify-items: end; gap: 1px; }
+.ch-cost-badge { font-weight: 650; white-space: nowrap; font-size: 13px; }
+.ch-cost-badge.flat { color: var(--ink-3); }
+.ch-same { color: var(--ink-3); }
+.ch-wdiff ins { font-weight: 650; }
+.ch-fb { display: grid; gap: 6px; }
+.ch-quote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line); background: var(--panel-2, var(--panel)); border-radius: 0 6px 6px 0; }
+.ch-quote p { margin: 0 0 2px; }
+.ch-error { padding: 12px 14px; color: var(--bad); }
+@media (max-width: 759px) {
+  .ch-list > .ch-row { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  .ch-list > .ch-row .ch-date { display: none; }
+  .ch-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* phone: version list of buttons, bottom sheet per version */
+  .ch-vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .ch-vbtn { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px 12px; text-align: left; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+  .ch-vbtn .chip { justify-self: start; white-space: normal; }
+  .ch-tile { flex: 0 0 auto; min-width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--ink); color: var(--panel); font-weight: 700; font-size: 13px; }
+  dialog.modal.ch-sheet { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  .ch-sheet .ch-day > summary, .ch-sheet .ch-item > summary { cursor: pointer; padding: 6px 0; }
+  .ch-sheet .ch-day .ch-list { padding-left: 8px; }
+  .ch-sheet .ch-item .ch-body { padding: 4px 0 8px; }
+}

@@ -3,8 +3,9 @@
 // Pages render into the returned <main>. Re-renders itself on store 'trip' events.
 // ≥ 760 px (AC-FR-1): once the hero scrolled away, the trip title, version and total slide into the page bar.
 // Phone (< 760 px, AC-FR-2): a ~192 px hero (dark bar + compact header) folds into the 52 px page bar on scroll
-// (`--p` 0→1 crossfade); sticky place tabs under the bar (Plan: Timeline · Board · Stays, Lists: Checklist · Purchases);
-// page toolbars (.tools) stick under those; a bottom bar of 5 places: Today · Plan · Lists · Money · More.
+// (`--p` 0→1 crossfade); sticky place tabs under the bar (Plan: Timeline · Board · Stays · Map,
+// Lists: Checklist · Purchases · Shopping); page toolbars (.tools) stick under those; a bottom bar of 5 places:
+// Today (the /today page) · Plan · Lists · Money · More.
 // Offline queue (AC-FR-19): a pill "n changes wait on this device" with a sheet (Send now / Discard).
 // Offline notice (AC-MO-15): while the browser is offline, "Offline, showing the last copy" (bar pill + strip).
 import { html, render } from './core/html.js';
@@ -13,27 +14,31 @@ import { icon, toast, confirmDialog } from './core/ui.js';
 import { outbox } from './core/api.js';
 import { money, glance, dateLong, dateRange, plural, ago } from './core/format.js';
 import { cycleTheme, getTheme } from './core/theme.js';
+import { pickScene, sceneHtml } from './components/hero-scene.js';
 
 export const PAGES = [
+  { id: 'today', label: 'Hôm nay', icon: 'today', load: () => import('./views/today.js') },
   { id: 'timeline', label: 'Lịch trình', icon: 'list', load: () => import('./views/timeline.js') },
+  { id: 'map', label: 'Bản đồ', icon: 'map', load: () => import('./views/map.js') },
   { id: 'stays', label: 'Chỗ ở', icon: 'bed', load: () => import('./views/stays.js') },
   { id: 'money', label: 'Chi tiêu', icon: 'money', load: () => import('./views/money.js') },
   { id: 'board', label: 'Bảng tổng', icon: 'drag', load: () => import('./views/board.js') },
   { id: 'checklist', label: 'Chuẩn bị', icon: 'check', load: () => import('./views/checklist.js') },
   { id: 'purchases', label: 'Mua trước', icon: 'receipt', load: () => import('./views/purchases.js') },
+  { id: 'shopping', label: 'Mua sắm', icon: 'checks', load: () => import('./views/shopping.js') },
   { id: 'changes', label: 'Thay đổi', icon: 'undo', load: () => import('./views/changes.js') },
   { id: 'settings', label: 'Cài đặt', icon: 'user', load: () => import('./views/settings.js') },
 ];
 
 /** Phone places (AC-FR-2). Places with `tabs` get sticky place tabs for their pages; More opens a sheet. */
 export const PLACES = [
-  { id: 'today', label: 'Hôm nay', icon: 'today', pages: [] },
-  { id: 'plan', label: 'Kế hoạch', icon: 'map', pages: ['timeline', 'board', 'stays'], tabs: true },
-  { id: 'lists', label: 'Danh sách', icon: 'checks', pages: ['checklist', 'purchases'], tabs: true },
+  { id: 'today', label: 'Hôm nay', icon: 'today', pages: ['today'] },
+  { id: 'plan', label: 'Kế hoạch', icon: 'map', pages: ['timeline', 'board', 'stays', 'map'], tabs: true },
+  { id: 'lists', label: 'Danh sách', icon: 'checks', pages: ['checklist', 'purchases', 'shopping'], tabs: true },
   { id: 'money', label: 'Chi tiêu', icon: 'money', pages: ['money'] },
   { id: 'more', label: 'Thêm', icon: 'more', pages: ['changes', 'settings'] },
 ];
-/** Today opens the Timeline at today's day (main.js resolves the day, see todayDay()). */
+/** Old Today links (Timeline at today's day, main.js resolves the day, see todayDay()) still work; Today is now /today. */
 export const TODAY_HASH = '#today';
 
 /** Which phone place a page belongs to; the Timeline opened through Today counts as Today. */
@@ -116,7 +121,7 @@ export function mountFrame(root, page) {
   return root.querySelector('.frame-main');
 }
 
-const tripHref = (trip, id) => (id === 'today' ? `/app/t/${trip.id}/timeline${TODAY_HASH}` : `/app/t/${trip.id}/${id}`);
+const tripHref = (trip, id) => `/app/t/${trip.id}/${id}`;
 
 function drawFrame(root, page) {
   const { trip, me, latest_version: ver, role } = state.view;
@@ -144,6 +149,7 @@ function drawFrame(root, page) {
   const days = s ? s.days : 0;
   const route = (trip.subtitle || '').split(' · ').filter(Boolean);
   render(root.querySelector('.hero'), html`
+    ${sceneHtml(pickScene(trip))}
     <div class="hero-in">
       <div class="hero-main">
         <div class="hero-title-row">

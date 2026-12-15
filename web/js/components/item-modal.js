@@ -6,13 +6,14 @@
 //     onChanged async () → { days, feedback } | void  (called after every write; return fresh data to redraw)
 //     getOrder  () → [itemId…] page order for ← / → (defaults to every item in day order)
 //   openItemEditor({ item?, dayId?, parent?, days, onSaved })
-import { html, render, md, safeUrl, raw } from '../core/html.js';
+import { html, render, md, safeUrl, safeImageUrl, raw } from '../core/html.js';
 import { api, isQueued } from '../core/api.js';
 import { state, canEdit, tripPath, personName, personColor } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt } from '../core/ui.js';
 import { money, dateLong, dateFull, dateShort, dayName, plural } from '../core/format.js';
 import { computePlan, stateChip, priceTier, tierThresholds } from '../shared/plan.js';
 import { flightOf } from '../shared/journeys.js';
+import { parseLatLng } from '../shared/geo.js';
 import { mountReview } from './review.js';
 
 // ---------------------------------------------------------------- kinds + icons
@@ -458,7 +459,7 @@ export function openItemModal({ itemId, days, feedback, onChanged, getOrder }) {
     dlg.setAttribute('aria-label', `${KIND_LABEL[it.kind]}: ${itemTitle(it)}`);
     dlg.querySelector('.modal-title').textContent = `Ngày ${day.index + 1}/${model.days.length} · ${dayName(day.date)} ${dateShort(day.date)}${day.city ? ` · ${day.city}` : ''}`;
     live.textContent = `Thẻ ${pos + 1}/${seq.length}: ${itemTitle(it)}, ${dateLong(day.date)}`;
-    const img = safeUrl(it.image_url);
+    const img = safeImageUrl(it.image_url);
     const parent = it.parent_id ? model.byId.get(it.parent_id) : null;
     const alts = model.altsOf.get(it.id) || [];
     const editor = canEdit();
@@ -697,14 +698,19 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
       <fieldset class="form" data-flight ${v.kind === 'flight' ? '' : 'hidden'}><legend>Chi tiết chuyến bay</legend>
         <div class="grid3">${X_FIELDS.map(([k, l]) => field(l, html`<input name="x_${k}" maxlength="80" value="${x[k] === undefined || x[k] === null ? '' : x[k]}">`))}</div>
       </fieldset>
-      <details class="item-form-more" ${v.map_url || v.link || v.image_url ? 'open' : ''}><summary>Liên kết và ảnh</summary>
+      <details class="item-form-more" ${v.map_url || v.link || v.image_url || (v.lat !== null && v.lat !== undefined) ? 'open' : ''}><summary>Liên kết, bản đồ và ảnh</summary>
         <div class="form">
           <div class="grid2">
             ${field('Link bản đồ', html`<input name="map_url" type="url" maxlength="2000" value="${val('map_url')}" placeholder="https://maps.google.com/…">`)}
             ${field('Trang web', html`<input name="link" type="url" maxlength="2000" value="${val('link')}" placeholder="https://…">`)}
           </div>
+          <div class="grid3">
+            ${field('Vĩ độ', html`<input name="lat" type="number" data-type="number" step="any" min="-90" max="90" value="${val('lat')}" placeholder="35.0116">`)}
+            ${field('Kinh độ', html`<input name="lng" type="number" data-type="number" step="any" min="-180" max="180" value="${val('lng')}" placeholder="135.7681">`)}
+            ${field('Dán link Google Maps', html`<input data-geo-paste type="text" inputmode="url" placeholder="https://www.google.com/maps/…/@35.01,135.76" aria-describedby="geo-paste-hint">`, html`<span id="geo-paste-hint" data-geo-hint>Tự điền vĩ độ, kinh độ để mục hiện trên Bản đồ</span>`)}
+          </div>
           <div class="grid2">
-            ${field('URL ảnh', html`<input name="image_url" type="url" maxlength="2000" value="${val('image_url')}" placeholder="https://…">`)}
+            ${field('URL ảnh', html`<input name="image_url" type="text" inputmode="url" maxlength="2000" value="${val('image_url')}" placeholder="https://… hoặc /assets/photos/…">`)}
             ${field('Nguồn ảnh', html`<input name="image_credit" maxlength="300" value="${val('image_credit')}">`)}
           </div>
         </div>
@@ -725,6 +731,22 @@ export function openItemEditor({ item = null, dayId = null, parent = null, days,
       };
       syncKind();
       form.elements.kind.addEventListener('change', syncKind);
+      // Map page: a pasted Google Maps / OSM link (or "lat, lng") fills the coordinates; the link becomes map_url.
+      const geoHint = form.querySelector('[data-geo-hint]');
+      const takeGeo = (text, setUrl) => {
+        const p = parseLatLng(text);
+        if (!p) return false;
+        form.elements.lat.value = String(p.lat);
+        form.elements.lng.value = String(p.lng);
+        if (setUrl && !form.elements.map_url.value.trim() && /^https?:\/\//i.test(text.trim())) form.elements.map_url.value = text.trim();
+        geoHint.textContent = `Đã lấy tọa độ ${p.lat}, ${p.lng}`;
+        return true;
+      };
+      form.querySelector('[data-geo-paste]').addEventListener('input', (e) => {
+        if (!e.target.value.trim()) return;
+        if (!takeGeo(e.target.value, true)) geoHint.textContent = 'Link này không có tọa độ. Mở địa điểm trên Google Maps rồi sao chép link đầy đủ (có @vĩ độ,kinh độ).';
+      });
+      form.elements.map_url.addEventListener('change', (e) => { if (!form.elements.lat.value && !form.elements.lng.value) takeGeo(e.target.value, false); });
       form.elements.title.focus();
       form.addEventListener('submit', async (e) => {
         e.preventDefault();

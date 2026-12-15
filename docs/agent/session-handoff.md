@@ -1,4 +1,14 @@
-# Session handoff — 2026-12-14 (Postgres/Neon + Vercel)
+# Session handoff — 2026-12-15 (ab-trips parity)
+
+Latest: local branch `integrate/ab-trips-parity` (not pushed) = main + package A (Changes), B (Today / Map / Shopping,
+migration 006) and C (hero scene, card photos, Board display options, PU-7) + E2E fixes + Vinh demo seed. Green: lint,
+`npm test` 200/200, E2E 107/107. Next: the owner approves the push + PR to `main` (then Vercel deploy runs migration 006).
+Package branches: `vai/20261214183205-dc42` (A), `vai/20261214195334-1451` (B), `vai/20261214195335-6807` (C),
+`fix/stays-deep-link-hash` (E2E fixes).
+
+---
+
+# Earlier — 2026-12-14 (Postgres/Neon + Vercel)
 
 Latest: the app runs on Postgres (ADR-0007) and is ready for Vercel + Neon (README → "Deploy public"). Local data lives in
 PGlite `var/pglite`; the old SQLite file `var/travel.db` is kept as a backup and can be re-imported with
@@ -28,7 +38,7 @@ history. Never commit `*.local.md` (reference credentials) or `var/`.
 ## Open decisions for the product owner
 1. Past trips are fully read-only (as the reference), so settling up after the end date needs the owner to move the end
    date. Allow settlements (and maybe expenses) after the trip? One line per route in `server/domain/trip-state.js` callers.
-2. PU-7 tile 2: reference shows "<person>'s half of the rooms"; ours shows "Optional extras".
+2. ~~PU-7 tile 2~~ done 2026-12-15.
 
 ## Recommended next actions (priority order)
 1. Changes page parity (10 partial ACs, biggest remaining gap): group log rows per entity, Before/After lines + date

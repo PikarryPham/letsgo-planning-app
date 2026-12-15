@@ -1,7 +1,7 @@
 // Timeline page: every day of the trip with its items (cards), in three view modes
 // (Explore = cards grouped into Morning / Afternoon / Evening, Compact = dense rows, Bird's-eye = whole-trip grid),
 // Show / To action / Price filters, breakdown-column filter, item modal with #card= deep link, phone agenda.
-import { html, render, md, safeUrl, raw } from '../core/html.js';
+import { html, render, md, safeImageUrl, raw } from '../core/html.js';
 import { api } from '../core/api.js';
 import { state, canEdit, syncNow, tripPath } from '../core/store.js';
 import { openModal, confirmDialog, submitForm, field, icon, toast, attempt, emptyState } from '../core/ui.js';
@@ -87,7 +87,7 @@ export async function mount(el) {
 
     render(el, html`<div class="page tl-page ${S.phone ? 'is-phone' : ''}">
       <div class="tools tl-tools"><div class="toolbar" ${S.phone && !(editor && S.days.length) ? 'hidden' : ''}>
-        ${S.phone ? '' : html`<div class="seg tl-modes" role="group" aria-label="Chế độ xem">${MODES.map(([v, l], i) => html`<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}" title="${l} (phím ${i + 1})">${l}</button>`)}</div>`}
+        ${S.phone ? '' : html`<div class="seg tl-modes" role="group" aria-label="Chế độ xem">${MODES.map(([v, l], i) => html`<button type="button" data-mode="${v}" aria-pressed="${S.mode === v}" title="${l} (phím ${i + 1})">${l}</button>`)}<a class="seg-link" href="/app/t/${trip.id}/map" role="button" aria-pressed="false" title="Xem các mục trên bản đồ">Bản đồ</a></div>`}
         ${m.items.length && !S.phone ? filterBar(S.f, counts) : ''}
         <span class="grow"></span>
         ${editor && S.days.length ? html`<button type="button" class="btn btn-sm" data-add-day>${icon('plus')}Ngày</button>` : ''}
@@ -173,7 +173,7 @@ export async function mount(el) {
   function card(it, d, { alt = false } = {}) {
     const m = S.model;
     const st = m.plan.get(it.id);
-    const img = safeUrl(it.image_url);
+    const img = safeImageUrl(it.image_url);
     const tier = m.facets.get(it.id).tier;
     const hidden = !visible(it);
     return html`<article class="tl-card t-${it.kind} ${alt ? 'is-alt' : ''} ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''} ${st.state === 'removed' || st.state === 'swapped' ? 'is-out' : ''} ${hidden ? 'is-dim' : ''}"
@@ -318,7 +318,7 @@ export async function mount(el) {
     }
     function arow(it, d, alt = false) {
       const st = m.plan.get(it.id);
-      const img = safeUrl(it.image_url);
+      const img = safeImageUrl(it.image_url);
       const meta = [it.location || it.city, it.duration].filter(Boolean).join(' · ');
       return html`<li class="tl-arow ${alt ? 'is-alt' : ''} ${st.booked ? 'is-booked' : ''} ${st.onHold ? 'is-hold' : ''} ${st.state === 'removed' || st.state === 'swapped' ? 'is-out' : ''}" data-card="${it.id}" tabindex="0" role="button">
         <span class="tl-arow-time">${it.time_start ? html`<b>${it.time_start}</b>` : ''}</span>

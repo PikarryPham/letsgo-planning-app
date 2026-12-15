@@ -114,6 +114,50 @@ test('versions: publish groups changes, cost delta, label rules, roles', async (
   assert.equal(trip.latest_version.label, 'v1.1');
 });
 
+test('versions: rows changed, the feedback that started it, Σ row deltas = version delta (AC-CH-2,4,8)', async () => {
+  const { a, b, tripId, view } = await twoPeopleTrip();
+  const d1 = await addDay(tripId, '2027-01-02');
+  const temple = await addItem(tripId, d1, { title: 'Temple', price_pp: 100000 });
+  await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 170 });
+  await a.post(`/api/trips/${tripId}/versions`, { summary: 'First plan' });
+  await b.put(`/api/trips/${tripId}/feedback/item/${temple}`, { status: 'rejected', note: 'Too pricey' });
+  await a.patch(`/api/trips/${tripId}`, { title: 'Renamed', version: view.trip.version });
+  await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 171 });
+  await a.put(`/api/trips/${tripId}/fx/JPY`, { rate_to_base: 172 });
+  const vers = (await a.post(`/api/trips/${tripId}/versions`, { summary: 'Drop the temple' })).body;
+  const v2 = vers.versions[0];
+  assert.equal(v2.rows_changed, 3, 'trip + fx (two edits, one row) + the temple whose cost moved through feedback');
+  assert.equal(v2.feedback.length, 1);
+  const q = v2.feedback[0];
+  assert.equal(q.by, 'Binh');
+  assert.equal(q.person_id, view.people.find((p) => p.name === 'Binh').id);
+  assert.equal(q.target, 'Temple');
+  assert.equal(q.status, 'rejected');
+  assert.equal(q.note, 'Too pricey');
+  assert.ok(q.at);
+  const ch = (await a.get(`/api/trips/${tripId}/changes?after=${v2.first_change_id - 1}&before=${v2.last_change_id + 1}&limit=500`)).body.changes;
+  assert.equal(v2.cost_delta_pp, -100000);
+  assert.equal(ch.reduce((s, c) => s + c.cost_delta_pp, 0), v2.cost_delta_pp, 'Σ per-row price deltas = version delta');
+  const trip = ch.find((c) => c.entity === 'trip');
+  assert.equal(trip.before.title, 'Test trip');
+  assert.equal(trip.after.title, 'Renamed');
+  assert.ok(!('version' in trip.after) && !('updated_at' in trip.after), 'bookkeeping fields hidden from before/after');
+  assert.equal(vers.versions[1].feedback.length, 0);
+});
+
+test('changes: item rows carry their day date', async () => {
+  const { a, tripId } = await twoPeopleTrip();
+  const d1 = await addDay(tripId, '2027-01-03');
+  const it = await addItem(tripId, d1, { title: 'Temple' });
+  // log an item update the way repo.js does (no timeline module in this suite)
+  const row = await srv.db.get('SELECT * FROM items WHERE id = ?', it);
+  await srv.db.run(`INSERT INTO changes (trip_id, at, entity, entity_id, action, label, before_json, after_json) VALUES (?, ?, 'item', ?, 'update', 'Temple', ?, ?)`,
+    tripId, now(), it, JSON.stringify(row), JSON.stringify({ ...row, note: 'x' }));
+  const c = (await a.get(`/api/trips/${tripId}/changes?limit=1`)).body.changes[0];
+  assert.equal(c.entity, 'item');
+  assert.equal(c.date, '2027-01-03');
+});
+
 test('summary: an expense linked to a plan row replaces that row\'s paid figure (AC-MO-17)', async () => {
   const { a, tripId, view } = await twoPeopleTrip();
   const d1 = await addDay(tripId, '2027-01-01');
